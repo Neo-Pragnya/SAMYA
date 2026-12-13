@@ -12,8 +12,10 @@ import pytest
 
 import samya
 from conftest import guide_model, load, outage, three_cables
+from samya._common import loads_strict
 from samya.cli import main
 from samya.conformance import adapter_main
+from samya.errors import SamyaError
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -146,3 +148,15 @@ def test_repeated_keys_are_refused_not_last_one_wins(tmp_path: Path) -> None:
     assert adapter_main(io.StringIO(text), io.StringIO()) == 2
     for text in ('{"operation":"capacity","input":{"demand":1e999}}', "[" * 100_000):
         assert adapter_main(io.StringIO(text), io.StringIO()) == 2
+
+
+def test_nesting_limit_does_not_depend_on_the_interpreter() -> None:
+    """The loader refuses nesting beyond 128 levels itself: interpreters differ in how deep they parse, and
+    without its own limit the same file would get different error codes on different Python versions."""
+    at_limit = '{"k": "]]{{\\"[[", "a": [' + '{"b": [' * 63 + "1" + "]}" * 63 + "]}"
+    assert loads_strict(at_limit)["k"] == ']]{{"[['
+    assert loads_strict("[" * 128 + "]" * 128) is not None
+    for too_deep in ("[" * 129 + "]" * 129, '{"a":' * 129 + "1" + "}" * 129):
+        with pytest.raises(SamyaError) as info:
+            loads_strict(too_deep)
+        assert info.value.code == "validation.invalid_json"

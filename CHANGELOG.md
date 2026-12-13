@@ -21,7 +21,7 @@ First release.
   enough to recompute a seal without SAMYA.
 - **Typed errors only.** Input that JSON cannot carry exactly (NaN, infinities, integers outside 64 bits given
   to `digest`, unknown enum strings, unencodable values) raises `ValidationError` with a stable code. The CLI
-  and the conformance adapter parse files as strictly as the core (UTF-8, no repeated keys, no `NaN`), and exit
+  and the conformance adapter parse files as strictly as the core (UTF-8, no repeated keys, no `NaN`, at most 128 levels of nesting on every Python version), and exit
   2 with a JSON error otherwise.
 - **Size limits.** A graph given as columns has at most 2^25 vertices; logistics quantities and total supply
   are at most 2^53 - 1, with supply times the arc-cost sum below 2^120; a lattice specification expands to at

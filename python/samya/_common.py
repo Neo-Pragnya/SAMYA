@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
@@ -69,15 +70,36 @@ def _no_constant(name: str) -> Any:
     raise ValidationError("validation.invalid_json", f"{name} is not JSON")
 
 
+_MAX_DEPTH = 128
+_DROP_REST = bytes(i for i in range(256) if i not in b'[]{}"\\')
+_JSON_STRING = re.compile(rb'"(?:[^"\\]|\\.)*"')
+
+
+def _too_deep(text: str) -> bool:
+    """Whether well-formed JSON text nests arrays and objects more than ``_MAX_DEPTH`` deep. Everything but
+    brackets, quotes and backslashes is dropped first, then the strings, then innermost empty pairs once per
+    level, so an ordinary document takes a few passes over a short string."""
+    brackets = _JSON_STRING.sub(b"", text.encode("utf-8").translate(None, _DROP_REST))
+    for _ in range(_MAX_DEPTH):
+        if not brackets:
+            return False
+        brackets = brackets.replace(b"[]", b"").replace(b"{}", b"")
+    return bool(brackets)
+
+
 def loads_strict(data: str | bytes) -> Any:
     """Parse JSON text as the core does: repeated keys, NaN and Infinity are refused (with "last one wins" the
-    core would seal a different document from the one in the file). Bytes must be UTF-8. Every failure is a
+    core would seal a different document from the one in the file). Bytes must be UTF-8, and arrays and
+    objects may nest at most 128 deep, whatever the interpreter's own limit is. Every failure is a
     ``ValidationError`` with code ``validation.invalid_json``."""
     try:
         text = data.decode("utf-8") if isinstance(data, bytes) else data
-        return json.loads(text, object_pairs_hook=_unique_keys, parse_constant=_no_constant)
+        document = json.loads(text, object_pairs_hook=_unique_keys, parse_constant=_no_constant)
     except (UnicodeDecodeError, json.JSONDecodeError, RecursionError) as exc:
         raise ValidationError("validation.invalid_json", str(exc)) from None
+    if _too_deep(text):
+        raise ValidationError("validation.invalid_json", f"nested more than {_MAX_DEPTH} deep")
+    return document
 
 
 def check_integers(document: Any) -> None:
