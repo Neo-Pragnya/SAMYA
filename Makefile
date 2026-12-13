@@ -11,7 +11,9 @@ export PATH := $(HOME)/.cargo/bin:$(PATH)
 
 VERSION := $(shell sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
 PY_MIN := $(shell sed -n 's/^requires-python = ">=\(.*\)"/\1/p' pyproject.toml | head -1)
-# The specification vault (read-only). When set, the conformance targets also run its own runner.
+# Optional path to a local copy of the specification (it is not part of this repository and CI never needs it).
+# When set, the conformance targets also run the specification's own runner (Lab/check_specs.py) against
+# conformance/adapter.py. When unset, that step is skipped and only the vendored vectors in conformance/ run.
 SPEC_VAULT ?=
 PY_DIRS := python tests conformance scripts examples acceptance benchmarks
 
@@ -74,9 +76,10 @@ conformance:
 PY ?= .venv/bin/python
 spec-conformance:
 	@if [ -n "$(SPEC_VAULT)" ]; then \
+	  test -f "$(SPEC_VAULT)/Lab/check_specs.py" || { echo "SPEC_VAULT=$(SPEC_VAULT) has no Lab/check_specs.py"; exit 1; }; \
 	  $(PY) "$(SPEC_VAULT)/Lab/check_specs.py" --suite capacity --adapter conformance/adapter.py && \
 	  $(PY) "$(SPEC_VAULT)/Lab/check_specs.py" --suite fracture --adapter conformance/adapter.py; \
-	else echo "SPEC_VAULT not set: skipped the specification runner (the vendored runner above ran)"; fi
+	else echo "SPEC_VAULT not set: skipped the external specification runner (the vendored conformance vectors ran)"; fi
 
 verify: fmt-check clippy rust-test deny lint format-check typecheck coverage traceability conformance py-compat \
         wheel py-compat-wheel
@@ -113,9 +116,10 @@ dist-linux:
 py-compat:
 	$(UV) run -q --no-project --python $(PY_MIN) python -I scripts/py_compat.py
 
-# The built host wheel on the floor Python, resolved from dist/ only (no index).
+# The built host wheel on the floor Python, resolved from dist/ only (no index). --no-cache stops uv from
+# reusing a cached build of an earlier wheel with the same version number.
 py-compat-wheel:
-	$(UV) run -q --no-project --isolated --python $(PY_MIN) --no-index --find-links dist \
+	$(UV) run -q --no-project --isolated --no-cache --python $(PY_MIN) --no-index --find-links dist \
 	  --with samya==$(VERSION) python -I scripts/py_compat.py --wheel
 
 # ── Acceptance (capability scenarios + release gate) ─────────────────────────
@@ -136,7 +140,7 @@ acceptance-wheel: wheel
 acceptance-dist: conformance-wheel
 	rm -rf $(ACCEPTANCE_VENV)
 	$(UV) venv -q --python 3.12 $(ACCEPTANCE_VENV)
-	$(UV) pip install -q --python $(ACCEPTANCE_VENV)/bin/python --no-index --find-links dist samya==$(VERSION)
+	$(UV) pip install -q --no-cache --python $(ACCEPTANCE_VENV)/bin/python --no-index --find-links dist samya==$(VERSION)
 	$(UV) pip install -q --python $(ACCEPTANCE_VENV)/bin/python pytest pytest-bdd pytest-xdist pyyaml
 	ACCEPTANCE_BIN_DIR=$(CURDIR)/$(ACCEPTANCE_VENV)/bin $(ACCEPTANCE_VENV)/bin/python -m pytest acceptance \
 	  -n auto -p no:cacheprovider $(ACCEPTANCE_ARGS)
@@ -145,7 +149,7 @@ acceptance-dist: conformance-wheel
 conformance-wheel:
 	rm -rf $(WHEEL_ONLY_VENV)
 	$(UV) venv -q --python 3.12 $(WHEEL_ONLY_VENV)
-	$(UV) pip install -q --python $(WHEEL_ONLY_VENV)/bin/python --no-index --find-links dist samya==$(VERSION)
+	$(UV) pip install -q --no-cache --python $(WHEEL_ONLY_VENV)/bin/python --no-index --find-links dist samya==$(VERSION)
 	$(UV) pip list --python $(WHEEL_ONLY_VENV)/bin/python
 	env -u UV_PUBLISH_TOKEN -u UV_PUBLISH_TOKEN_TESTPYPI $(WHEEL_ONLY_VENV)/bin/python -I -c \
 	  "import samya, sys; assert 'site-packages' in samya.__file__, samya.__file__; print('samya', samya.__version__, 'from', samya.__file__)"
