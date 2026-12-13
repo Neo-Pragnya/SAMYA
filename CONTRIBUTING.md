@@ -13,6 +13,9 @@ Read [AGENTS.md](AGENTS.md) first: it sets what SAMYA owns and what it never doe
 4. If you add an acceptance ID, give its test a docstring that starts with the ID and a `Not proven:` paragraph,
    then run `python scripts/traceability.py`.
 5. Update `CHANGELOG.md` under *Unreleased*.
+6. Releases are published from CI-built artifacts only (the release workflow's wheels and sdist), never from
+   local builds: a local build embeds this machine's paths in the wheel's SBOM. `make publish-pypi` and
+   `make publish-testpypi` refuse such a wheel (`scripts/check_release_paths.py`).
 
 Commits use [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`…).
 

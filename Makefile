@@ -1,7 +1,7 @@
 .PHONY: check-uv install develop fmt fmt-check clippy rust-test deny audit lint format format-check typecheck \
         test coverage traceability conformance spec-conformance verify build build-check wheel dist dist-linux \
         py-compat py-compat-wheel acceptance acceptance-wheel acceptance-dist conformance-wheel scan scan-dist \
-        sbom trivy-scan security bench clean publish-testpypi publish-pypi
+        sbom trivy-scan security bench clean release-paths-check publish-testpypi publish-pypi
 
 UV ?= uv
 CARGO ?= cargo
@@ -85,12 +85,17 @@ verify: fmt-check clippy rust-test deny lint format-check typecheck coverage tra
         wheel py-compat-wheel
 
 # ── Build ────────────────────────────────────────────────────────────────────
+# Build-machine paths (the cargo registry, the toolchain, this checkout) would otherwise be embedded in the
+# native module's panic locations; map them to neutral prefixes in every wheel build. (maturin's SBOM in the
+# wheel still names local paths, so only CI-built wheels are published: see release-paths-check.)
+REMAP_PATHS := --remap-path-prefix=$(HOME)/.cargo/registry/src=/cargo-registry \
+  --remap-path-prefix=$(HOME)/.rustup=/rustup --remap-path-prefix=$(CURDIR)=/samya
 # Delete __pycache__ first or .pyc files end up in the wheel.
 build: check-uv
 	rm -rf dist
 	find python -name __pycache__ -prune -exec rm -rf {} +
 	$(UV) run --extra dev maturin sdist --out dist
-	$(UV) run --extra dev maturin build --release --out dist
+	RUSTFLAGS="$(REMAP_PATHS)" $(UV) run --extra dev maturin build --release --out dist
 	ls -lh dist/
 
 build-check: build
@@ -99,7 +104,7 @@ build-check: build
 # The host wheel only (used by verify and acceptance).
 wheel: check-uv
 	find python -name __pycache__ -prune -exec rm -rf {} +
-	$(UV) run --extra dev maturin build --release --out dist
+	RUSTFLAGS="$(REMAP_PATHS)" $(UV) run --extra dev maturin build --release --out dist
 
 # Release set from this machine: sdist + host wheel + manylinux2014 wheels (ESHANA precedent).
 dist: build dist-linux
@@ -107,9 +112,9 @@ dist: build dist-linux
 # manylinux2014 x86_64 and aarch64 through zig (ziglang is in the dev extra; .venv/bin must be on PATH for it).
 dist-linux:
 	rustup target add x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu
-	PATH="$(CURDIR)/.venv/bin:$$PATH" $(UV) run --extra dev maturin build --release --zig \
+	PATH="$(CURDIR)/.venv/bin:$$PATH" RUSTFLAGS="$(REMAP_PATHS)" $(UV) run --extra dev maturin build --release --zig \
 	  --target x86_64-unknown-linux-gnu --compatibility manylinux2014 --out dist
-	PATH="$(CURDIR)/.venv/bin:$$PATH" $(UV) run --extra dev maturin build --release --zig \
+	PATH="$(CURDIR)/.venv/bin:$$PATH" RUSTFLAGS="$(REMAP_PATHS)" $(UV) run --extra dev maturin build --release --zig \
 	  --target aarch64-unknown-linux-gnu --compatibility manylinux2014 --out dist
 
 # ── Oldest supported Python ──────────────────────────────────────────────────
@@ -185,10 +190,15 @@ clean:
 
 # ── Publishing (run by the release owner, never by CI on its own) ────────────
 # Reads only the one token line from .env and uploads only this version's files.
-publish-testpypi: py-compat-wheel
+# Only CI-built artifacts are published: a locally built wheel embeds this machine's paths in its SBOM, so the
+# upload is refused when any wheel in dist/ contains the home directory (scripts/check_release_paths.py).
+release-paths-check:
+	$(UV) run --no-project python scripts/check_release_paths.py dist/samya-$(VERSION)*
+
+publish-testpypi: release-paths-check py-compat-wheel
 	@set -a; eval "$$(grep -E '^UV_PUBLISH_TOKEN_TESTPYPI=' .env)"; set +a; \
 	  $(UV) publish --publish-url https://test.pypi.org/legacy/ --token "$$UV_PUBLISH_TOKEN_TESTPYPI" dist/samya-$(VERSION)*
 
-publish-pypi: py-compat-wheel
+publish-pypi: release-paths-check py-compat-wheel
 	@set -a; eval "$$(grep -E '^UV_PUBLISH_TOKEN=' .env)"; set +a; \
 	  $(UV) publish --token "$$UV_PUBLISH_TOKEN" dist/samya-$(VERSION)*
