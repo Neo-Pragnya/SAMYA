@@ -2,7 +2,7 @@
 
 [![PyPI](https://img.shields.io/pypi/v/samya)](https://pypi.org/project/samya/)
 [![Python](https://img.shields.io/pypi/pyversions/samya)](https://pypi.org/project/samya/)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/Neo-Pragnya/SAMYA/blob/main/LICENSE)
 
 **Simulation and Analysis of Mesh Yield and Adaptation.** A modeling kernel for equilibrium, fracture and load
 redistribution in connected systems. It answers one question: *what can the remaining structure carry, and which
@@ -100,7 +100,7 @@ samya --version
 
 ## Performance
 
-[benchmarks/README.md](benchmarks/README.md) summarizes every measured case, including each case where SAMYA is
+[benchmarks/README.md](https://github.com/Neo-Pragnya/SAMYA/blob/main/benchmarks/README.md) summarizes every measured case, including each case where SAMYA is
 slower than a pure-Python implementation of the same algorithm, and why. The numbers come from the scripts in
 `benchmarks/` and are committed beside them.
 
@@ -109,8 +109,8 @@ slower than a pure-Python implementation of the same algorithm, and why. The num
 - Golden vectors: the specification's capacity (C01–C09) and fracture (F01–F06) suites pass through
   `conformance/adapter.py`, from the development environment and from a fresh virtual environment holding only
   the built wheel.
-- Every acceptance ID maps to a named test: see [docs/traceability.md](docs/traceability.md), which also
+- Every acceptance ID maps to a named test: see [docs/traceability.md](https://github.com/Neo-Pragnya/SAMYA/blob/main/docs/traceability.md), which also
   says what each test does not prove.
 
-Documentation: [docs/](docs/index.md). Changes: [CHANGELOG.md](CHANGELOG.md). Plans:
-[ROADMAP.md](ROADMAP.md). Licence: MIT.
+Documentation: [docs/](https://github.com/Neo-Pragnya/SAMYA/blob/main/docs/index.md). Changes: [CHANGELOG.md](https://github.com/Neo-Pragnya/SAMYA/blob/main/CHANGELOG.md). Plans:
+[ROADMAP.md](https://github.com/Neo-Pragnya/SAMYA/blob/main/ROADMAP.md). Licence: MIT.
