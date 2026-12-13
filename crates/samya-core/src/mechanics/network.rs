@@ -313,7 +313,7 @@ pub fn parse_net(doc: &Value) -> Result<Net> {
     raw.sort_unstable_by(|a, b| a.id.cmp(b.id));
     Ok(Net {
         model_id,
-        sha256: super::canon::digest(doc),
+        sha256: crate::canon::digest(doc),
         dim,
         node_ids,
         x0,
@@ -643,7 +643,7 @@ pub fn parse_net_scenario(doc: &Value, net: &Net, fracture: bool) -> Result<NetS
     };
     Ok(NetScenario {
         scenario_id,
-        sha256: super::canon::digest(doc),
+        sha256: crate::canon::digest(doc),
         loads,
         prescribed,
         tolerance,

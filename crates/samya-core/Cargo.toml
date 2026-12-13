@@ -12,17 +12,17 @@ readme = "README.md"
 
 [dependencies]
 serde.workspace = true
-serde_json.workspace = true
+# float_roundtrip: correctly rounded float parsing, so a float result written by the core and read back (for
+# example a saved run handed to `elastic_display`) parses to the same binary64 value and its seal verifies.
+# Integers and decimal strings are parsed the same way with or without it.
+serde_json = { workspace = true, features = ["float_roundtrip"] }
 thiserror.workspace = true
 sha2.workspace = true
 num-bigint.workspace = true
 num-rational.workspace = true
 num-traits.workspace = true
 num-integer.workspace = true
-# --- discrete (Stage B) ---
 rayon.workspace = true
-sha2-hw.workspace = true
-# --- mechanics (Stage B) ---
 ryu.workspace = true
 
 [dev-dependencies]
@@ -31,12 +31,3 @@ proptest.workspace = true
 [lints]
 workspace = true
 
-# --- mechanics (Stage B) ---
-# On aarch64 the hardware SHA-256 instructions are behind sha2's `asm` feature (x86 detects SHA-NI without it).
-# Digesting a large result runs about ten times faster with them.
-[target.'cfg(target_arch = "aarch64")'.dependencies]
-sha2 = { workspace = true, features = ["asm"] }
-# Correctly rounded float parsing: a float result written by the core and read back (for example a saved run
-# handed to `elastic_display`) must parse to the same binary64 value, or its seal would not verify.
-[target.'cfg(all())'.dependencies]
-serde_json = { workspace = true, features = ["float_roundtrip"] }

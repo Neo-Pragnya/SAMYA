@@ -6,8 +6,8 @@
 //! for a given size only in distribution, not value). Prints one line per phase with milliseconds.
 
 use samya_core::{
-    api, json,
-    mechanics::{canon, fracture, parallel_fast},
+    api, canon, json,
+    mechanics::{fracture, parallel_fast},
 };
 use serde_json::{json, Value};
 use std::time::Instant;

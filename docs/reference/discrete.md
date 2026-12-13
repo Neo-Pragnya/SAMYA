@@ -19,8 +19,8 @@ samya.evaluate_benchmark(manifest: BenchmarkManifest, observations: BenchmarkObs
 
 The JSON operations behind them, through `samya._native.execute` and the conformance adapter, are
 `allocate_capacity`, `allocate_capacity_many`, `solve_logistics`, `component_counts` and
-`evaluate_benchmark`. `samya._native.execute_text` is the same as `execute`, except that sealed results are
-written once as canonical text.
+`evaluate_benchmark`. `samya._native.execute_parts` returns the same envelope as `execute`, except that sealed results
+are written once as canonical text (and a fracture result's `rounds` come back detached).
 
 ## Capacity: new inputs
 

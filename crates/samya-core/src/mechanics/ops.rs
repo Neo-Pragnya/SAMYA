@@ -145,7 +145,7 @@ fn texts(parts: Vec<Vec<u8>>) -> Vec<String> {
 /// `rounds` member and `detached` holds one canonical JSON text per round, in order.
 pub fn execute_parts(operation: &str, request_json: &str) -> (String, Option<Vec<String>>) {
     if operation != "solve_fracture" && operation != "solve_equilibrium" {
-        return (crate::api::execute(operation, request_json), None);
+        return (crate::api::execute_text(operation, request_json), None);
     }
     let request = match parse_strict(request_json) {
         Ok(r) => r,
@@ -175,7 +175,7 @@ pub fn execute_parts(operation: &str, request_json: &str) -> (String, Option<Vec
     match run_bytes(operation, request) {
         Some(Ok(bytes)) => (envelope_with(&bytes), None),
         Some(Err(e)) => (error_envelope(&e), None),
-        None => (crate::api::execute(operation, request_json), None),
+        None => (crate::api::execute_text(operation, request_json), None),
     }
 }
 

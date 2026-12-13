@@ -100,12 +100,16 @@ fn main() {
             .map(|r| canonical::canonical_json(r).len())
             .sum::<usize>()
     });
-    stage("  reference digest of each result (sha2 0.10)", n, || {
-        results
-            .iter()
-            .map(|r| canonical::digest(r).len())
-            .sum::<usize>()
-    });
+    stage(
+        "  reference digest of each result (reference writer)",
+        n,
+        || {
+            results
+                .iter()
+                .map(|r| canonical::digest(r).len())
+                .sum::<usize>()
+        },
+    );
     stage("  one-pass canon::digest of each result", n, || {
         results
             .iter()

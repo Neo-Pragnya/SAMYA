@@ -38,6 +38,7 @@ pub mod json;
 pub mod mechanics;
 pub mod profile;
 pub mod schema;
+pub mod threads;
 pub mod time;
 // --- discrete (Stage B) ---
 pub mod batch;

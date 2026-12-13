@@ -32,9 +32,13 @@ def digest(document: JSONDict) -> str:
 
 
 def call_text(operation: str, request: JSONDict) -> JSONDict:
-    """Like :func:`call`, through the core's one-pass text path (sealed results are written once)."""
+    """Like :func:`call`, through the core's one-pass text path (sealed results are written once).
+
+    Used for operations whose result has no detached record; see ``samya._parts`` for the ones that do.
+    """
     text = json.dumps(request, ensure_ascii=True, allow_nan=False)
-    envelope = json.loads(_native.execute_text(operation, text))
+    envelope_text, _detached = _native.execute_parts(operation, text)
+    envelope = json.loads(envelope_text)
     if envelope.get("ok") is True:
         result = envelope["result"]
         if not isinstance(result, dict):  # pragma: no cover - the core always returns an object

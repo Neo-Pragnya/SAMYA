@@ -31,10 +31,11 @@
 //! The record is written afterwards, round by round (in parallel with `rayon`), straight into canonical JSON
 //! and digested once. Tests compare every byte against the reference engine.
 
-use super::canon::{self, Canon};
 use super::fracture::{
     Control, FractureScenario, FractureState, OverloadRule, ParallelModel, Protocol, Record,
 };
+use crate::canon::{self, Canon};
+use crate::canon::{Digest, Sha256};
 use crate::exact::{self, Exact};
 use crate::schema;
 use num_bigint::BigInt;
@@ -42,7 +43,6 @@ use num_integer::Integer;
 use num_traits::{One, Signed, ToPrimitive, Zero};
 use rayon::prelude::*;
 use serde_json::{json, Map, Value};
-use sha2::{Digest, Sha256};
 
 /// Integer arithmetic the engine needs. `i128` reports overflow as `None`; `BigInt` never does.
 pub trait Int: Clone + Ord + std::fmt::Debug + Send + Sync {

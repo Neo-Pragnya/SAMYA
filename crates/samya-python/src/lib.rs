@@ -22,14 +22,6 @@ fn core_version() -> &'static str {
 use pyo3::types::{PyBool, PyBytes, PyList};
 use samya_core::{batch, ErrorCode, SamyaError};
 
-/// Like `execute`, but sealed results come back as canonical text written once (no second serialization).
-#[pyfunction]
-fn execute_text(py: Python<'_>, operation: &str, request_json: &str) -> String {
-    let operation = operation.to_owned();
-    let request = request_json.to_owned();
-    py.detach(move || samya_core::api::execute_text(&operation, &request))
-}
-
 fn column_error(name: &str, message: &str) -> SamyaError {
     SamyaError::new(ErrorCode::Field, format!("/columns/{name}"), message)
 }
@@ -174,7 +166,8 @@ fn capacity_batch<'py>(
             headroom: h.as_deref(),
             modeled: m.as_deref(),
         };
-        batch::allocate_columns(&cols, &options).map(|out| (out, batch::header(d.len(), &options)))
+        samya_core::threads::install(|| batch::allocate_columns(&cols, &options))
+            .map(|out| (out, batch::header(d.len(), &options)))
     });
     let (out, header) = match outcome {
         Ok(x) => x,
@@ -202,8 +195,9 @@ fn capacity_batch<'py>(
 }
 
 // --- mechanics (Stage B) ---
-/// Like `execute`, but a large result record (a fracture result's `rounds`) comes back separately as a list of
-/// canonical JSON texts, one per element, so Python parses only what it reads. The GIL is released while solving.
+/// Like `execute`, but sealed results are written once as canonical text, and a large result record (a fracture
+/// result's `rounds`) comes back separately as a list of canonical JSON texts, one per element, so Python parses
+/// only what it reads. The GIL is released while solving.
 #[pyfunction]
 fn execute_parts(
     py: Python<'_>,
@@ -221,7 +215,6 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(core_version, m)?)?;
     m.add("__version__", samya_core::VERSION)?;
     // --- discrete (Stage B) ---
-    m.add_function(wrap_pyfunction!(execute_text, m)?)?;
     m.add_function(wrap_pyfunction!(capacity_batch, m)?)?;
     // --- mechanics (Stage B) ---
     m.add_function(wrap_pyfunction!(execute_parts, m)?)?;

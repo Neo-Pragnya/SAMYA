@@ -7,7 +7,6 @@
 //! that contain floats are reproducible by this library, not necessarily by other serializers.
 
 use serde_json::Value;
-use sha2::{Digest, Sha256};
 use std::fmt::Write;
 
 /// Serialize a value to canonical JSON text.
@@ -78,12 +77,7 @@ fn write_string(out: &mut String, s: &str) {
 
 /// Lowercase hex SHA-256 of UTF-8 text.
 pub fn sha256_hex(text: &str) -> String {
-    let digest = Sha256::digest(text.as_bytes());
-    let mut out = String::with_capacity(64);
-    for byte in digest {
-        let _ = write!(out, "{byte:02x}");
-    }
-    out
+    crate::canon::sha256_hex(text.as_bytes())
 }
 
 /// SHA-256 of a value's canonical JSON.

@@ -274,7 +274,7 @@ pub fn parse_parallel(doc: &Value) -> Result<ParallelModel> {
                 })
                 .collect()
         },
-        || super::canon::digest(doc),
+        || crate::canon::digest(doc),
     );
     let mut members: Vec<ParallelMember> = Vec::with_capacity(items.len());
     let mut first_index: std::collections::HashMap<&str, usize> =

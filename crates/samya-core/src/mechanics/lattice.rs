@@ -11,9 +11,9 @@
 //! `h` (horizontal), `v` (vertical, grid), `d`/`e` (grid diagonals), `a`/`b` (triangulated up-left and
 //! up-right), each followed by the `{row}_{col}` of their start node.
 
-use super::canon;
 use super::network::Net;
 use super::{check_units, MemberLaw};
+use crate::canon;
 use crate::error::{ErrorCode, Result, SamyaError};
 use crate::json::{
     as_object, check_keys, check_sources, child, finite_f64, opt_str, req_str, required,

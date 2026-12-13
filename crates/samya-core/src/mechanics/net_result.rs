@@ -16,11 +16,11 @@
 //! under the inclusive rule, and the round marks it `at_threshold`. Sequential removal takes the largest
 //! overload, treating overloads within the band as tied, and breaks ties by the smallest ID.
 
-use super::canon::{self, f64_array, seal_fields, str_array, vec_rows};
 use super::equilibrium::{self, MemberEval, Outcome, Problem, Status};
 use super::fracture::{OverloadRule, Protocol, Record};
 use super::network::{parse_net, parse_net_scenario, Net, NetFracture, NetScenario};
 use super::{MemberLaw, EQUILIBRIUM_RESULT, NETWORK_FRACTURE_RESULT};
+use crate::canon::{self, f64_array, seal_fields, str_array, vec_rows};
 use crate::error::Result;
 use crate::schema;
 use serde_json::{json, Value};

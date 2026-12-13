@@ -1,22 +1,25 @@
-//! Fast canonical JSON: the same bytes as [`crate::canonical`], written once into a reusable buffer and hashed
-//! with hardware SHA-256 where the CPU has it.
+//! Fast canonical JSON and the crate's one SHA-256 helper.
 //!
-//! [`crate::canonical`] stays the reference definition. Everything here is checked against it by tests
-//! (including property tests over random documents), so a digest or a sealed text produced here is byte-identical
-//! to the Stage A one.
+//! Every byte written here equals what [`crate::canonical`] (the slow reference definition) writes; tests,
+//! including property tests over random documents, check this. Digests use the `sha2` crate, which selects the
+//! SHA-NI (x86_64) or ARMv8 SHA2 (aarch64) instructions at run time and falls back to portable code elsewhere,
+//! with no C toolchain and no build-time CPU flags.
 //!
-//! What makes it cheaper:
+//! What makes it cheaper than the reference writer:
 //!
 //! - keys are written in map order when the map is already sorted (serde_json's default map is ordered), so no
 //!   per-object key vector is allocated and sorted; an unsorted map falls back to sorting;
-//! - ASCII strings without escapes are copied as one slice;
-//! - integers are formatted without a heap allocation;
-//! - sealing writes the body once, hashes it, and splices `"result_sha256"` into its sorted position instead of
-//!   cloning the object and serializing it a second time.
+//! - runs of printable ASCII in strings are copied as slices;
+//! - integers and floats are formatted without a heap allocation;
+//! - long arrays can be written in parallel chunks ([`write_value_par`]);
+//! - sealing writes the body once, hashes it, and splices `"result_sha256"` into its sorted position
+//!   ([`seal_text`]) instead of cloning the object and serializing it a second time; [`seal_fields`] does the same
+//!   for objects assembled from already canonical member bytes, and [`Canon`] writes hand-ordered documents.
 
 use serde_json::{Map, Value};
-use sha2_hw::{Digest, Sha256};
+pub use sha2::{Digest, Sha256};
 use std::cell::RefCell;
+use std::collections::BTreeMap;
 
 thread_local! {
     static BUFFER: RefCell<Vec<u8>> = RefCell::new(Vec::with_capacity(4096));
@@ -24,15 +27,19 @@ thread_local! {
 
 const HEX: &[u8; 16] = b"0123456789abcdef";
 
-/// Lowercase hex SHA-256 of bytes.
-pub fn sha256_hex(bytes: &[u8]) -> String {
-    let digest = Sha256::digest(bytes);
-    let mut out = String::with_capacity(64);
-    for b in digest.iter() {
+/// Lowercase hex of a digest (or any bytes).
+pub fn hex(digest: &[u8]) -> String {
+    let mut out = String::with_capacity(digest.len() * 2);
+    for b in digest {
         out.push(HEX[(b >> 4) as usize] as char);
         out.push(HEX[(b & 15) as usize] as char);
     }
     out
+}
+
+/// Lowercase hex SHA-256 of bytes. Every digest in the crate goes through this function or [`Sha256`].
+pub fn sha256_hex(bytes: &[u8]) -> String {
+    hex(&Sha256::digest(bytes))
 }
 
 /// Append the canonical JSON of `value` to `out`.
@@ -45,9 +52,7 @@ pub fn write_value(out: &mut Vec<u8>, value: &Value) {
             if let Some(u) = n.as_u64() {
                 write_u64(out, u);
             } else if let Some(i) = n.as_i64() {
-                // Only negative values reach this branch.
-                out.push(b'-');
-                write_u64(out, i.unsigned_abs());
+                write_i64(out, i);
             } else {
                 out.extend_from_slice(n.to_string().as_bytes());
             }
@@ -63,7 +68,42 @@ pub fn write_value(out: &mut Vec<u8>, value: &Value) {
             }
             out.push(b']');
         }
-        Value::Object(map) => write_object(out, map),
+        Value::Object(map) => write_object(out, map, write_value),
+    }
+}
+
+/// Arrays at least this long are written in parallel chunks by [`write_value_par`].
+const PAR_ARRAY: usize = 4096;
+
+/// [`write_value`], writing long arrays in parallel chunks (the bytes are the same).
+pub fn write_value_par(out: &mut Vec<u8>, value: &Value) {
+    use rayon::prelude::*;
+    match value {
+        Value::Array(items) if items.len() >= PAR_ARRAY => {
+            let chunks: Vec<Vec<u8>> = items
+                .par_chunks(1024)
+                .map(|chunk| {
+                    let mut b = Vec::with_capacity(chunk.len() * 48);
+                    for (i, item) in chunk.iter().enumerate() {
+                        if i > 0 {
+                            b.push(b',');
+                        }
+                        write_value(&mut b, item);
+                    }
+                    b
+                })
+                .collect();
+            out.push(b'[');
+            for (i, c) in chunks.iter().enumerate() {
+                if i > 0 {
+                    out.push(b',');
+                }
+                out.extend_from_slice(c);
+            }
+            out.push(b']');
+        }
+        Value::Object(map) => write_object(out, map, write_value_par),
+        other => write_value(out, other),
     }
 }
 
@@ -81,7 +121,7 @@ fn sorted(map: &Map<String, Value>) -> bool {
     true
 }
 
-fn write_object(out: &mut Vec<u8>, map: &Map<String, Value>) {
+fn write_object(out: &mut Vec<u8>, map: &Map<String, Value>, inner: fn(&mut Vec<u8>, &Value)) {
     out.push(b'{');
     if sorted(map) {
         for (i, (k, v)) in map.iter().enumerate() {
@@ -90,7 +130,7 @@ fn write_object(out: &mut Vec<u8>, map: &Map<String, Value>) {
             }
             write_str(out, k);
             out.push(b':');
-            write_value(out, v);
+            inner(out, v);
         }
     } else {
         let mut keys: Vec<&String> = map.keys().collect();
@@ -101,7 +141,7 @@ fn write_object(out: &mut Vec<u8>, map: &Map<String, Value>) {
             }
             write_str(out, k);
             out.push(b':');
-            write_value(out, &map[k.as_str()]);
+            inner(out, &map[k.as_str()]);
         }
     }
     out.push(b'}');
@@ -122,45 +162,101 @@ pub fn write_u64(out: &mut Vec<u8>, mut n: u64) {
     out.extend_from_slice(&buf[i..]);
 }
 
+/// Append a signed integer in decimal.
+pub fn write_i64(out: &mut Vec<u8>, v: i64) {
+    if v < 0 {
+        out.push(b'-');
+    }
+    write_u64(out, v.unsigned_abs());
+}
+
+/// Append an unsigned 128-bit integer in decimal.
+pub fn write_u128(out: &mut Vec<u8>, mut v: u128) {
+    if let Ok(small) = u64::try_from(v) {
+        write_u64(out, small);
+        return;
+    }
+    let mut tmp = [0u8; 40];
+    let mut i = tmp.len();
+    loop {
+        i -= 1;
+        tmp[i] = b'0' + (v % 10) as u8;
+        v /= 10;
+        if v == 0 {
+            break;
+        }
+    }
+    out.extend_from_slice(&tmp[i..]);
+}
+
+/// Append a float as serde_json writes a finite `f64` (shortest round-trip form); non-finite values are `null`.
+pub fn write_f64(out: &mut Vec<u8>, v: f64) {
+    if v.is_finite() {
+        let mut b = ryu::Buffer::new();
+        out.extend_from_slice(b.format_finite(v).as_bytes());
+    } else {
+        out.extend_from_slice(b"null");
+    }
+}
+
 /// Append a JSON string literal escaped exactly as [`crate::canonical`] does (Python `ensure_ascii`).
 pub fn write_str(out: &mut Vec<u8>, s: &str) {
     out.push(b'"');
-    let plain = s
-        .bytes()
-        .all(|b| (0x20..=0x7e).contains(&b) && b != b'"' && b != b'\\');
-    if plain {
-        out.extend_from_slice(s.as_bytes());
-    } else {
-        for ch in s.chars() {
-            match ch {
-                '"' => out.extend_from_slice(b"\\\""),
-                '\\' => out.extend_from_slice(b"\\\\"),
-                '\n' => out.extend_from_slice(b"\\n"),
-                '\r' => out.extend_from_slice(b"\\r"),
-                '\t' => out.extend_from_slice(b"\\t"),
-                '\u{08}' => out.extend_from_slice(b"\\b"),
-                '\u{0c}' => out.extend_from_slice(b"\\f"),
-                c if (c as u32) < 0x20 || (c as u32) > 0x7e => {
-                    let mut units = [0u16; 2];
-                    for unit in c.encode_utf16(&mut units) {
-                        out.extend_from_slice(b"\\u");
-                        for shift in [12u16, 8, 4, 0] {
-                            out.push(HEX[((*unit >> shift) & 15) as usize]);
-                        }
-                    }
-                }
-                c => out.push(c as u8),
-            }
+    let bytes = s.as_bytes();
+    // Printable ASCII without quote or backslash is copied in runs.
+    let mut start = 0;
+    let mut i = 0;
+    while i < bytes.len() {
+        let b = bytes[i];
+        if (0x20..0x7f).contains(&b) && b != b'"' && b != b'\\' {
+            i += 1;
+            continue;
         }
+        out.extend_from_slice(&bytes[start..i]);
+        if b < 0x80 {
+            match b {
+                b'"' => out.extend_from_slice(b"\\\""),
+                b'\\' => out.extend_from_slice(b"\\\\"),
+                b'\n' => out.extend_from_slice(b"\\n"),
+                b'\r' => out.extend_from_slice(b"\\r"),
+                b'\t' => out.extend_from_slice(b"\\t"),
+                0x08 => out.extend_from_slice(b"\\b"),
+                0x0c => out.extend_from_slice(b"\\f"),
+                _ => escape_unit(out, u16::from(b)),
+            }
+            i += 1;
+        } else {
+            // `i` is at a character boundary: every earlier byte was ASCII or a whole character.
+            let ch = s[i..].chars().next().unwrap_or('\u{fffd}');
+            let mut buf = [0u16; 2];
+            for unit in ch.encode_utf16(&mut buf) {
+                escape_unit(out, *unit);
+            }
+            i += ch.len_utf8();
+        }
+        start = i;
     }
+    out.extend_from_slice(&bytes[start..]);
     out.push(b'"');
+}
+
+fn escape_unit(out: &mut Vec<u8>, unit: u16) {
+    out.extend_from_slice(b"\\u");
+    for shift in [12, 8, 4, 0] {
+        out.push(HEX[((unit >> shift) & 15) as usize]);
+    }
 }
 
 fn with_buffer<T>(f: impl FnOnce(&mut Vec<u8>) -> T) -> T {
     BUFFER.with(|cell| match cell.try_borrow_mut() {
         Ok(mut buf) => {
             buf.clear();
-            f(&mut buf)
+            let out = f(&mut buf);
+            // Do not keep a very large buffer alive on this thread.
+            if buf.capacity() > (1 << 22) {
+                *buf = Vec::with_capacity(4096);
+            }
+            out
         }
         // Re-entrant use (not expected): fall back to a fresh buffer.
         Err(_) => f(&mut Vec::new()),
@@ -169,18 +265,103 @@ fn with_buffer<T>(f: impl FnOnce(&mut Vec<u8>) -> T) -> T {
 
 /// Canonical JSON text of a value (same bytes as [`crate::canonical::canonical_json`]).
 pub fn canonical_json(value: &Value) -> String {
-    let mut out = Vec::with_capacity(256);
-    write_value(&mut out, value);
     // The writer emits ASCII only.
-    String::from_utf8(out).unwrap_or_default()
+    String::from_utf8(bytes(value)).unwrap_or_default()
 }
 
-/// SHA-256 of a value's canonical JSON (same digest as [`crate::canonical::digest`]).
+/// Canonical bytes of a JSON value.
+pub fn bytes(value: &Value) -> Vec<u8> {
+    let mut out = Vec::with_capacity(256);
+    write_value(&mut out, value);
+    out
+}
+
+/// SHA-256 of a value's canonical JSON (same digest as [`crate::canonical::digest`]). Long arrays are written in
+/// parallel chunks.
 pub fn digest(value: &Value) -> String {
     with_buffer(|buf| {
-        write_value(buf, value);
+        write_value_par(buf, value);
         sha256_hex(buf)
     })
+}
+
+/// `[v, v, ...]` of floats.
+pub fn f64_array(values: impl Iterator<Item = f64>) -> Vec<u8> {
+    let mut out = vec![b'['];
+    for (i, v) in values.enumerate() {
+        if i > 0 {
+            out.push(b',');
+        }
+        write_f64(&mut out, v);
+    }
+    out.push(b']');
+    out
+}
+
+/// `[[x, y], ...]`: `dim` floats per row, or `null` for rows where `keep` is false.
+pub fn vec_rows(values: &[f64], dim: usize, keep: impl Fn(usize) -> bool) -> Vec<u8> {
+    let rows = values.len() / dim.max(1);
+    let mut out = Vec::with_capacity(rows * dim * 20 + 2);
+    out.push(b'[');
+    for r in 0..rows {
+        if r > 0 {
+            out.push(b',');
+        }
+        if keep(r) {
+            out.push(b'[');
+            for a in 0..dim {
+                if a > 0 {
+                    out.push(b',');
+                }
+                write_f64(&mut out, values[r * dim + a]);
+            }
+            out.push(b']');
+        } else {
+            out.extend_from_slice(b"null");
+        }
+    }
+    out.push(b']');
+    out
+}
+
+/// `["a", "b", ...]` of strings.
+pub fn str_array<'a>(values: impl Iterator<Item = &'a str>) -> Vec<u8> {
+    let mut out = vec![b'['];
+    for (i, v) in values.enumerate() {
+        if i > 0 {
+            out.push(b',');
+        }
+        write_str(&mut out, v);
+    }
+    out.push(b']');
+    out
+}
+
+/// An object from already canonical member values. `BTreeMap` iteration is byte order, which is canonical.
+pub fn object(fields: &BTreeMap<String, Vec<u8>>) -> Vec<u8> {
+    let size: usize = fields.iter().map(|(k, v)| k.len() + v.len() + 4).sum();
+    let mut out = Vec::with_capacity(size + 2);
+    out.push(b'{');
+    for (i, (k, v)) in fields.iter().enumerate() {
+        if i > 0 {
+            out.push(b',');
+        }
+        write_str(&mut out, k);
+        out.push(b':');
+        out.extend_from_slice(v);
+    }
+    out.push(b'}');
+    out
+}
+
+/// Seal a result: `result_sha256` is the digest of the object without it. Returns the sealed object's bytes.
+pub fn seal_fields(mut fields: BTreeMap<String, Vec<u8>>) -> (Vec<u8>, String) {
+    fields.remove("result_sha256");
+    let digest = sha256_hex(&object(&fields));
+    let mut v = Vec::with_capacity(66);
+    write_str(&mut v, &digest);
+    fields.insert("result_sha256".to_owned(), v);
+    (object(&fields), digest)
 }
 
 /// The key that [`seal_text`] adds.
@@ -251,6 +432,103 @@ pub fn seal(body: Map<String, Value>) -> Value {
     Value::Object(body)
 }
 
+/// A canonical writer for hand-ordered objects. Keys must be written in byte order by the caller.
+#[derive(Debug, Default)]
+pub struct Canon {
+    /// The bytes written so far.
+    pub buf: Vec<u8>,
+    first: Vec<bool>,
+    pending_value: bool,
+}
+
+impl Canon {
+    /// A writer with a capacity hint.
+    pub fn with_capacity(n: usize) -> Self {
+        Canon {
+            buf: Vec::with_capacity(n),
+            first: Vec::new(),
+            pending_value: false,
+        }
+    }
+    fn sep(&mut self) {
+        if let Some(f) = self.first.last_mut() {
+            if *f {
+                *f = false;
+            } else {
+                self.buf.push(b',');
+            }
+        }
+    }
+    /// `{`
+    pub fn begin_object(&mut self) {
+        self.value_start();
+        self.buf.push(b'{');
+        self.first.push(true);
+    }
+    /// `}`
+    pub fn end_object(&mut self) {
+        self.first.pop();
+        self.buf.push(b'}');
+    }
+    /// `[`
+    pub fn begin_array(&mut self) {
+        self.value_start();
+        self.buf.push(b'[');
+        self.first.push(true);
+    }
+    /// `]`
+    pub fn end_array(&mut self) {
+        self.first.pop();
+        self.buf.push(b']');
+    }
+    /// An object key; the next write is its value.
+    pub fn key(&mut self, k: &str) {
+        self.sep();
+        write_str(&mut self.buf, k);
+        self.buf.push(b':');
+        // The value that follows must not write a separator.
+        self.pending_value = true;
+    }
+    fn value_start(&mut self) {
+        if self.pending_value {
+            self.pending_value = false;
+        } else {
+            self.sep();
+        }
+    }
+    /// A string value.
+    pub fn string(&mut self, s: &str) {
+        self.value_start();
+        write_str(&mut self.buf, s);
+    }
+    /// Raw, already canonical JSON text (a number, a pre-escaped string, a nested canonical document).
+    pub fn raw(&mut self, text: &[u8]) {
+        self.value_start();
+        self.buf.extend_from_slice(text);
+    }
+    /// An unsigned integer value.
+    pub fn uint(&mut self, v: u64) {
+        self.value_start();
+        write_u64(&mut self.buf, v);
+    }
+    /// A boolean value.
+    pub fn boolean(&mut self, v: bool) {
+        self.value_start();
+        self.buf
+            .extend_from_slice(if v { b"true" } else { b"false" });
+    }
+    /// `null`
+    pub fn null(&mut self) {
+        self.value_start();
+        self.buf.extend_from_slice(b"null");
+    }
+    /// Any JSON value, canonically.
+    pub fn value(&mut self, v: &Value) {
+        self.value_start();
+        write_value(&mut self.buf, v);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -312,6 +590,57 @@ mod tests {
                 canonical::canonical_json(&reference),
                 "{reference}"
             );
+        }
+    }
+
+    // Writers merged from the mechanics fast path.
+    #[test]
+    fn matches_reference_writer() {
+        let v = json!({"b": 1, "a": [true, null, "é😀\u{7f}\u{1}"], "c": {"z": "x\n\"\\", "y": -2, "Y": 2.5},
+                       "big": u64::MAX, "neg": i64::MIN});
+        assert_eq!(canonical_json(&v), canonical::canonical_json(&v));
+        assert_eq!(digest(&v), canonical::digest(&v));
+        let long: Vec<Value> = (0..10_000)
+            .map(|i| json!({"id": format!("m{i}"), "k": i}))
+            .collect();
+        let big = json!({"members": long, "z": [1, 2]});
+        assert_eq!(digest(&big), canonical::digest(&big));
+    }
+
+    #[test]
+    fn hand_ordered_writer() {
+        let mut c = Canon::default();
+        c.begin_object();
+        c.key("a");
+        c.begin_array();
+        c.uint(1);
+        c.string("x");
+        c.null();
+        c.begin_object();
+        c.key("k");
+        c.boolean(true);
+        c.end_object();
+        c.end_array();
+        c.key("b");
+        c.raw(b"\"7/2\"");
+        c.end_object();
+        assert_eq!(
+            String::from_utf8(c.buf).unwrap(),
+            r#"{"a":[1,"x",null,{"k":true}],"b":"7/2"}"#
+        );
+    }
+
+    proptest! {
+        #[test]
+        fn strings_match_reference(s in any::<String>()) {
+            let v = json!({"s": s});
+            prop_assert_eq!(canonical_json(&v), canonical::canonical_json(&v));
+        }
+        #[test]
+        fn u128_decimal(v in any::<u128>()) {
+            let mut out = Vec::new();
+            write_u128(&mut out, v);
+            prop_assert_eq!(String::from_utf8(out).unwrap(), v.to_string());
         }
     }
 }

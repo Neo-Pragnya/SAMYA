@@ -11,7 +11,6 @@ pub mod fracture;
 pub mod member;
 
 // --- mechanics (Stage B) ---
-pub mod canon;
 pub mod elastic;
 pub mod equilibrium;
 pub mod lattice;

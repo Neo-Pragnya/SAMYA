@@ -41,6 +41,17 @@ samya-core           pure Rust library                               (crates/sam
 Canonical JSON matches Python's `json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=True)`, so
 digests can be checked without SAMYA.
 
+## Threads
+
+Data-parallel steps (the batch capacity pass, parallel canonical writing of long arrays, the network solver's
+reductions, rendering exact fracture rounds) run in one dedicated worker pool, not in rayon's global pool:
+
+- `SAMYA_THREADS=<n>` (a positive integer) sets its size; `SAMYA_THREADS=1` makes every solve serial.
+- Unset, the pool has `min(available cores, 8)` threads.
+
+The variable is read once, when the pool is first used (the first solve in a process). Results never depend on
+the pool size: every parallel reduction is ordered. The cap of 8 is measured: see `benchmarks/README.md`.
+
 ## Where Stage B fits
 
 New solvers are new modules under `samya-core` plus a new arm in `api.rs`; the envelope, digests, schemas and

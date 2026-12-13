@@ -11,9 +11,6 @@ def core_version() -> str:
 # --- discrete (Stage B) ---
 from typing import Any  # noqa: E402
 
-def execute_text(operation: str, request_json: str) -> str:
-    """Like ``execute``; sealed results are written once as canonical text inside the envelope."""
-
 def capacity_batch(
     demand: bytes | list[Any],
     capacity: bytes | list[Any],
@@ -27,5 +24,5 @@ def capacity_batch(
 
 # --- mechanics (Stage B) ---
 def execute_parts(operation: str, request_json: str) -> tuple[str, list[str] | None]:
-    """Like ``execute``; a large result record (a fracture result's ``rounds``) comes back separately, one
+    """Like ``execute``; sealed results are written once, and a large result record (a fracture result's ``rounds``) comes back separately, one
     canonical JSON text per element, and is absent from the envelope's result."""

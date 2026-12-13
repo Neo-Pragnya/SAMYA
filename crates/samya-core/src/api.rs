@@ -93,6 +93,10 @@ pub fn run(operation: &str, request: &Value) -> Result<Value> {
 
 /// Parse, run and wrap in an envelope. Never panics on bad input.
 pub fn execute(operation: &str, request_json: &str) -> String {
+    crate::threads::install(|| execute_in_pool(operation, request_json))
+}
+
+fn execute_in_pool(operation: &str, request_json: &str) -> String {
     let outcome = parse_strict(request_json).and_then(|req| run(operation, &req));
     let envelope = match outcome {
         Ok(result) => json!({"ok": true, "result": result}),
@@ -126,8 +130,13 @@ fn run_text(operation: &str, request: &Value) -> Option<Result<String>> {
 }
 
 /// Like [`execute`], but sealed results are written once as canonical JSON and placed in the envelope as text,
-/// with no second serialization. The envelope's `result` parses to the same value [`execute`] returns.
+/// with no second serialization. The envelope's `result` parses to the same value [`execute`] returns. This is
+/// the non-detaching half of [`execute_parts`].
 pub fn execute_text(operation: &str, request_json: &str) -> String {
+    crate::threads::install(|| execute_text_in_pool(operation, request_json))
+}
+
+fn execute_text_in_pool(operation: &str, request_json: &str) -> String {
     let request = match parse_strict(request_json) {
         Ok(r) => r,
         Err(e) => return json!({"ok": false, "error": e.to_json()}).to_string(),
@@ -152,10 +161,13 @@ pub fn execute_text(operation: &str, request_json: &str) -> String {
 }
 
 // --- mechanics (Stage B) ---
-/// [`execute`], with a large result record (a fracture result's `rounds`) returned separately as one canonical
-/// JSON text per element instead of inside the envelope. See [`mechanics::ops::execute_parts`].
+/// The fast entry point used by the Python package: the same envelope as [`execute`] (its `result` parses to the
+/// same value), with two savings. Sealed results are written once as canonical text ([`execute_text`]), and a
+/// large record (a fracture result's `rounds`) comes back separately as one canonical JSON text per element,
+/// absent from the envelope's `result`; the second item is then `Some`. The seal covers the whole result as if
+/// the record were inside it. See [`mechanics::ops::execute_parts`].
 pub fn execute_parts(operation: &str, request_json: &str) -> (String, Option<Vec<String>>) {
-    mechanics::ops::execute_parts(operation, request_json)
+    crate::threads::install(|| mechanics::ops::execute_parts(operation, request_json))
 }
 
 #[cfg(test)]
