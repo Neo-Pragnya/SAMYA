@@ -29,7 +29,9 @@ changes. Display settings are not part of the manifest.
 - **Tracers**: each sample has an immutable ID, mass `1/count`, its containing triangle and barycentric weights.
   Samples outside the mesh are discarded and counted (`mass.discarded_samples`).
 - **Tears**: around each vertex, triangles joined through an intact bond share one copy of the vertex; a vertex
-  on a tear gains one copy per side (`duplicated_vertices`). A tracer keeps its triangle, so it has exactly one
+  on a tear gains one copy per side (`duplicated_vertices`). Only fractured bonds (`broken_bonds`) tear the mesh.
+  Bonds the cascade prunes because they can carry no force (dangling or unsupported pieces) are listed in
+  `pruned_bonds`; they are not broken, do not tear the mesh and still join components. A tracer keeps its triangle, so it has exactly one
   destination.
 - **Mass**: `mass.retained + mass.discarded_mass + recovery.excluded_mass = 1`, and `mass.invalid_weights`
   counts tracers whose weights are outside `[0, 1]` or do not sum to 1.

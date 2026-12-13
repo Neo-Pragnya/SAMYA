@@ -102,6 +102,7 @@ class ElasticRun:
     invalid_reasons: tuple[str, ...]
     broken_bonds: tuple[str, ...]
     connected_components: int
+    pruned_bonds: tuple[str, ...]
     inverted_triangles: tuple[int, ...]
     recovery: Mapping[str, Any]
     mass: Mapping[str, Any]
@@ -132,6 +133,7 @@ class ElasticRun:
             invalid_reasons=tuple(data["invalid_reasons"]),
             broken_bonds=tuple(data["broken_bonds"]),
             connected_components=int(data["connected_components"]),
+            pruned_bonds=tuple(data.get("pruned_bonds", ())),
             inverted_triangles=tuple(data["inverted_triangles"]),
             recovery=dict(data["recovery"]),
             mass=dict(data["mass"]),

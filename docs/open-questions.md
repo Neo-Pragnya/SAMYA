@@ -83,10 +83,6 @@ Open:
 - **Duplicated vertices** separate only in reconstruction; the network solve keeps one position per node. A
   solve on the split mesh would let the two sides of a tear move apart physically.
 - **`compare` for member reports** is not implemented.
-- **Pruned members in the elastic experiment.** The run lists members the cascade prunes (they can carry no
-  force) in `broken_bonds` and splits the mesh along them, although the cascade itself records them apart from
-  fractured members. Taking `broken_bonds` from the removed batches only would change the bytes of affected
-  runs, so it waits for a decision.
 - **Unknown inputs when the multi-route search budget runs out.** A `resource_limited` result lists an unknown
   that could still raise the total under `unresolved_inputs`, which is documented as "did not matter". Listing
   it under `missing_inputs`, or deciding `unknown` before the budget, would change result bytes.

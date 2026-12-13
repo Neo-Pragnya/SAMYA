@@ -495,12 +495,16 @@ pub fn run(manifest: &Value) -> Result<Value> {
     let scenario = Value::Object(scenario);
     let s = parse_net_scenario(&scenario, net, m.fracture)?;
     let constrained = s.constrained(net);
-    let (x, present, solve_state, newton, residual) = if m.fracture {
+    // `present` is what the cascade left carrying load; `intact` adds back the members it pruned (they can carry
+    // no force but did not fracture), so only fractured bonds tear the mesh.
+    let (x, present, pruned, solve_state, newton, residual) = if m.fracture {
         let c = net_result::cascade(net, &s);
         let res = c.last_residual();
+        let pruned: Vec<u32> = c.pruned().into_iter().map(|(b, _)| b).collect();
         (
             c.x.clone(),
             c.present.clone(),
+            pruned,
             c.state.to_owned(),
             c.newton,
             res,
@@ -513,14 +517,30 @@ pub fn run(manifest: &Value) -> Result<Value> {
             equilibrium::Status::Converged => "equilibrium".to_owned(),
             other => other.as_str().to_owned(),
         };
-        (o.x, present, state, o.newton, Some(o.residual_inf))
+        (
+            o.x,
+            present,
+            Vec::new(),
+            state,
+            o.newton,
+            Some(o.residual_inf),
+        )
     };
+    let mut intact = present.clone();
+    for &b in &pruned {
+        intact[b as usize] = true;
+    }
     let converged = solve_state == "equilibrium";
     let broken: Vec<&str> = (0..net.members())
-        .filter(|&b| !present[b])
+        .filter(|&b| !intact[b])
         .map(|b| net.member_ids[b].as_str())
         .collect();
-    let split = split_vertices(&mesh, &present);
+    let mut pruned_ids: Vec<&str> = pruned
+        .iter()
+        .map(|&b| net.member_ids[b as usize].as_str())
+        .collect();
+    pruned_ids.sort_unstable();
+    let split = split_vertices(&mesh, &intact);
     let copy_x = copy_positions(&split, &x);
     let inverted = inverted_triangles(&split, &copy_x);
     let moved = reconstruct(&tracers, &split, &copy_x);
@@ -575,7 +595,7 @@ pub fn run(manifest: &Value) -> Result<Value> {
         }
         i
     }
-    for b in (0..net.members()).filter(|&b| present[b]) {
+    for b in (0..net.members()).filter(|&b| intact[b]) {
         let (a, c) = (find(&mut parent, net.from[b]), find(&mut parent, net.to[b]));
         parent[a.max(c) as usize] = a.min(c);
     }
@@ -619,6 +639,7 @@ pub fn run(manifest: &Value) -> Result<Value> {
             "tolerance_N": s.tolerance.threshold(),
         },
         "broken_bonds": broken,
+        "pruned_bonds": pruned_ids,
         "connected_components": components,
         "geometry": {
             "max_node_displacement_m": max_dev,

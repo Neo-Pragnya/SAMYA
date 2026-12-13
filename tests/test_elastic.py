@@ -41,8 +41,6 @@ def test_elastic_ac01_tracers_keep_identity_and_mass_across_a_tear() -> None:
 
     Not proven: that the two sides of a tear separate in the solve itself; the network solve keeps one
     position per node, so duplicated vertex copies start together and only reconstruction treats them apart.
-    Also not proven: that only fractured bonds tear the mesh. Members the cascade prunes (they can carry no
-    force) are currently listed in broken_bonds and split like fractured ones (an open question).
     """
     run = samya.run_elastic_experiment(experiment(pressure=65.0))
     assert run.broken_bonds, "the fixture must tear"
@@ -113,3 +111,37 @@ def test_elastic_ac04_inverted_triangles_invalidate_or_record_recovery() -> None
     assert kept.recovery["applied"] is True
     assert kept.recovery["excluded_tracers"] == sum(not r for r in kept.retained) > 0
     assert kept.run_id != bad.run_id
+
+
+def test_pruned_members_are_not_broken_bonds_and_do_not_tear_the_mesh() -> None:
+    """Members the cascade prunes (they can carry no force) are listed in `pruned_bonds`, never in
+    `broken_bonds`, and the mesh is split only along fractured bonds. In this case the same cascade run through
+    `solve_fracture` on the run's crowding loads fractures 70 members and prunes 2 (review scan
+    `elastic_pruned_scan.py`); the run used to report 72 broken bonds."""
+    lattice = Lattice(
+        "L",
+        LatticeKind.TRIANGULATED,
+        9,
+        9,
+        stiffness=100.0,
+        strength=(0.05, 0.15, 3),
+        supports="perimeter",
+    )
+    run = samya.run_elastic_experiment(
+        ElasticExperiment(
+            experiment_id="e",
+            lattice=lattice,
+            sample_count=400,
+            seed=1,
+            mean_m=(4.0, 3.5),
+            std_m=(0.6, 0.6),
+            tolerance=Tolerance(1e-9, 1e-9, 1.0),
+            crowding_pressure_N=3.0,
+            fracture=True,
+            inverted_triangle_rule="exclude_tracers",
+        )
+    ).to_dict()
+    pruned = set(run["pruned_bonds"])
+    assert len(pruned) == 2
+    assert not pruned & set(run["broken_bonds"])
+    assert len(run["broken_bonds"]) == 70
