@@ -10,6 +10,11 @@
 pub mod fracture;
 pub mod member;
 
+// --- mechanics (Stage B) ---
+pub mod canon;
+pub mod ops;
+pub mod parallel_fast;
+
 use crate::error::{ErrorCode, Result, SamyaError};
 use crate::json::{as_object, check_keys, child, opt_str, required};
 use serde_json::{Map, Value};
