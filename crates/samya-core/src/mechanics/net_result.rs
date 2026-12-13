@@ -326,13 +326,52 @@ pub fn fracture_documents(model: &Value, scenario: &Value) -> Result<Vec<u8>> {
     Ok(fracture_result(&net, &s))
 }
 
-/// Run and render.
-pub fn fracture_result(net: &Net, s: &NetScenario) -> Vec<u8> {
+/// The outcome of a network cascade, before rendering.
+pub struct Cascade {
+    /// Terminal state: `equilibrium`, `no_load_path` or `resource_limited`.
+    pub state: &'static str,
+    /// Per-round records.
+    rounds: Vec<NetRound>,
+    /// Members still present at the end.
+    pub present: Vec<bool>,
+    /// Positions of the last converged solve (model positions when none converged).
+    pub x: Vec<f64>,
+    /// The solve that stopped the cascade, when one did.
+    pub stop: Option<Outcome>,
+    /// Whether the equilibrium-solve budget stopped the cascade.
+    pub budget_stop: bool,
+    /// Equilibrium solves made.
+    pub solves: u64,
+    /// Newton iterations over all solves.
+    pub newton: u64,
+    /// Linear iterations over all solves.
+    pub linear: u64,
+}
+
+impl Cascade {
+    /// Members removed, in removal order.
+    pub fn removed(&self) -> Vec<u32> {
+        self.rounds
+            .iter()
+            .flat_map(|r| r.removed.iter().copied())
+            .collect()
+    }
+    /// Number of rounds.
+    pub fn round_count(&self) -> usize {
+        self.rounds.len()
+    }
+    /// Free residual of the last round's solve.
+    pub fn last_residual(&self) -> Option<f64> {
+        self.rounds.last().map(|r| r.residual)
+    }
+}
+
+/// Run the network cascade for a scenario that carries fracture settings.
+pub fn cascade(net: &Net, s: &NetScenario) -> Cascade {
     let fr: &NetFracture = match &s.fracture {
         Some(f) => f,
         None => unreachable_fracture(),
     };
-    let dim = net.dim;
     let band = fr.band_n;
     let constrained = s.constrained(net);
     let targets = s.targets(net);
@@ -431,7 +470,38 @@ pub fn fracture_result(net: &Net, s: &NetScenario) -> Vec<u8> {
             present[m as usize] = false;
         }
     };
+    Cascade {
+        state,
+        rounds,
+        present,
+        x,
+        stop,
+        budget_stop,
+        solves,
+        newton,
+        linear,
+    }
+}
 
+/// Run and render.
+pub fn fracture_result(net: &Net, s: &NetScenario) -> Vec<u8> {
+    let fr: &NetFracture = match &s.fracture {
+        Some(f) => f,
+        None => unreachable_fracture(),
+    };
+    let dim = net.dim;
+    let band = fr.band_n;
+    let Cascade {
+        state,
+        rounds,
+        present,
+        stop,
+        budget_stop,
+        solves,
+        newton,
+        linear,
+        ..
+    } = cascade(net, s);
     let mid = |m: u32| net.member_ids[m as usize].as_str();
     let mut f = Fields::new();
     putv(
