@@ -19,7 +19,7 @@ serde_json = "1"
 thiserror = "2"
 # 0.11 picks the SHA-NI (x86_64) or ARMv8 SHA2 (aarch64) instructions at run time, in pure Rust.
 sha2 = "0.11"
-num-bigint = "0.4"
+num-bigint = "0.5"
 num-rational = { version = "0.4", default-features = false, features = ["std", "num-bigint-std"] }
 num-traits = "0.2"
 num-integer = "0.1"
