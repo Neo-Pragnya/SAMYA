@@ -15,7 +15,7 @@
 //! topology projection: the counts, partitions, persistence and `topology_sha256` are computed from vertices and
 //! distances only, so a strength-only change leaves them unchanged.
 
-use crate::canon::digest;
+use crate::canon::{self, digest};
 use crate::decimal::Decimal;
 use crate::error::{ErrorCode, Result, SamyaError};
 use crate::json::{
@@ -122,38 +122,47 @@ pub fn parse_graph(doc: &Value) -> Result<DistanceGraph> {
     let mut pairs: HashMap<(usize, usize), usize> = HashMap::with_capacity(items.len());
     let mut ids = BTreeSet::new();
     let mut mech = BTreeSet::new();
+    const EDGE_KEYS: [&str; 6] = ["id", "a", "b", "distance", "stiffness", "strength"];
     for (i, item) in items.iter().enumerate() {
-        let ip = index(&ep, i);
-        let eo = as_object(item, &ip)?;
-        check_keys(
-            eo,
-            &["id", "a", "b", "distance", "stiffness", "strength"],
-            &ip,
-        )?;
-        if let Some(id) = opt_str(eo, "id", &ip)? {
+        // Paths are formatted only when something is wrong: the valid path allocates nothing per edge.
+        let ip = || index(&ep, i);
+        let Some(eo) = item.as_object() else {
+            as_object(item, &ip())?;
+            unreachable!("as_object accepts every object");
+        };
+        if eo.keys().any(|k| !EDGE_KEYS.contains(&k.as_str())) {
+            check_keys(eo, &EDGE_KEYS, &ip())?;
+        }
+        if let Some(v) = eo.get("id") {
+            let Some(id) = v.as_str() else {
+                opt_str(eo, "id", &ip())?;
+                unreachable!("opt_str accepts strings");
+            };
             if !ids.insert(id.to_owned()) {
                 return Err(SamyaError::new(
                     ErrorCode::DuplicateId,
-                    child(&ip, "id"),
+                    child(&ip(), "id"),
                     format!("edge `{id}` is listed twice"),
                 ));
             }
         }
         let end = |key: &str| -> Result<usize> {
+            if let Some(&p) = eo.get(key).and_then(Value::as_str).and_then(|v| pos.get(v)) {
+                return Ok(p);
+            }
+            let ip = ip();
             let v = req_str(eo, key, &ip)?;
-            pos.get(v).copied().ok_or_else(|| {
-                SamyaError::new(
-                    ErrorCode::UnknownReference,
-                    child(&ip, key),
-                    format!("unknown vertex `{v}`"),
-                )
-            })
+            Err(SamyaError::new(
+                ErrorCode::UnknownReference,
+                child(&ip, key),
+                format!("unknown vertex `{v}`"),
+            ))
         };
         let (a, b) = (end("a")?, end("b")?);
         if a == b {
             return Err(SamyaError::new(
                 ErrorCode::Domain,
-                &ip,
+                ip(),
                 "an edge must join two different vertices",
             ));
         }
@@ -161,36 +170,64 @@ pub fn parse_graph(doc: &Value) -> Result<DistanceGraph> {
         if let Some(j) = pairs.insert((a, b), i) {
             return Err(SamyaError::new(
                 ErrorCode::DuplicateId,
-                &ip,
+                ip(),
                 format!(
                     "edges {j} and {i} join the same pair ({}, {}); give one distance per pair",
                     vertices[a], vertices[b]
                 ),
             ));
         }
-        let d = Decimal::parse_nonneg(required(eo, "distance", &ip)?, &child(&ip, "distance"))?;
+        let number = |key: &str, v: &Value| -> Result<Decimal> {
+            Decimal::parse_nonneg(v, "").or_else(|_| Decimal::parse_nonneg(v, &child(&ip(), key)))
+        };
+        let Some(dv) = eo.get("distance") else {
+            required(eo, "distance", &ip())?;
+            unreachable!("required accepts present keys");
+        };
+        let d = number("distance", dv)?;
         for key in ["stiffness", "strength"] {
             if let Some(v) = eo.get(key) {
-                Decimal::parse_nonneg(v, &child(&ip, key))?;
-                mech.insert(key.to_owned());
+                number(key, v)?;
+                if !mech.contains(key) {
+                    mech.insert(key.to_owned());
+                }
             }
         }
         edges.push((a, b, d));
     }
     let mut projection: Vec<(usize, usize, Decimal)> = edges.clone();
-    projection.sort_by_key(|x| (x.0, x.1));
-    let topology = json!({
-        "vertices": vertices,
-        "distance_unit": distance_unit,
-        "edges": projection
-            .iter()
-            .map(|(a, b, d)| json!([vertices[*a], vertices[*b], d.to_string()]))
-            .collect::<Vec<_>>(),
-    });
+    projection.sort_unstable_by_key(|x| (x.0, x.1));
+    // Canonical text of {"distance_unit", "edges": [[a, b, d], ...], "vertices"} written directly (keys in
+    // sorted order), equal to digest() of the same JSON value without building it.
+    let mut text: Vec<u8> = Vec::with_capacity(32 * (projection.len() + vertices.len()) + 64);
+    text.extend_from_slice(b"{\"distance_unit\":");
+    canon::write_str(&mut text, &distance_unit);
+    text.extend_from_slice(b",\"edges\":[");
+    for (k, (a, b, d)) in projection.iter().enumerate() {
+        if k > 0 {
+            text.push(b',');
+        }
+        text.push(b'[');
+        canon::write_str(&mut text, &vertices[*a]);
+        text.push(b',');
+        canon::write_str(&mut text, &vertices[*b]);
+        text.push(b',');
+        canon::write_str(&mut text, &d.to_string());
+        text.push(b']');
+    }
+    text.extend_from_slice(b"],\"vertices\":[");
+    for (k, v) in vertices.iter().enumerate() {
+        if k > 0 {
+            text.push(b',');
+        }
+        canon::write_str(&mut text, v);
+    }
+    text.extend_from_slice(b"]}");
+    let topology_sha256 = canon::sha256_hex(&text);
     Ok(DistanceGraph {
         graph_id,
         distance_unit,
-        topology_sha256: digest(&topology),
+        topology_sha256,
         vertices,
         edges,
         mechanical_fields: mech.into_iter().collect(),
@@ -448,6 +485,24 @@ pub fn components_documents(graph: &Value, query: &Value) -> Result<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn topology_digest_equals_the_value_digest() {
+        let doc = json!({"schema": "samya.distance-graph/1", "graph_id": "g", "distance_unit": "m\u{00e9}tre \"q\"",
+            "vertices": ["z\u{00fc}", "a\\b", "m"],
+            "edges": [{"a": "m", "b": "z\u{00fc}", "distance": "2.50"}, {"a": "a\\b", "b": "m", "distance": 3}]});
+        let g = parse_graph(&doc).unwrap();
+        // The value the digest used to be computed from, built the slow way.
+        let mut proj = g.edges.clone();
+        proj.sort_by_key(|x| (x.0, x.1));
+        let expected = digest(&json!({
+            "vertices": g.vertices,
+            "distance_unit": g.distance_unit,
+            "edges": proj.iter().map(|(a, b, d)| json!([g.vertices[*a], g.vertices[*b], d.to_string()])).collect::<Vec<_>>(),
+        }));
+        assert_eq!(g.vertices, ["a\\b", "m", "z\u{00fc}"]);
+        assert_eq!(g.topology_sha256, expected);
+    }
 
     fn six(bridge_strength: &str) -> Value {
         let e = |a: &str, b: &str, d: &str| json!({"a": a, "b": b, "distance": d, "stiffness": "10", "strength": "5"});
