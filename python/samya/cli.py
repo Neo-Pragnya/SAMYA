@@ -47,6 +47,31 @@ _COMMANDS = {
     "fracture": ("solve_fracture", "model", "scenario", "Exact parallel-member fracture cascade."),
     "members": ("evaluate_members", "model", "scenario", "Member forces, residual and reactions."),
     "compare": ("compare", "baseline", "candidate", "Compare two results of the same kind."),
+    # --- discrete (Stage B) ---
+    "capacity-many": (
+        "allocate_capacity_many",
+        "columns",
+        "options",
+        "Allocate many single-route problems given as columns.",
+    ),
+    "logistics": (
+        "solve_logistics",
+        "model",
+        "scenario",
+        "On-time recovery on a time-expanded network (SAM-LOGISTICS).",
+    ),
+    "components": (
+        "component_counts",
+        "graph",
+        "query",
+        "Component counts and persistence of a distance graph (SAM-GEOMETRY).",
+    ),
+    "benchmark": (
+        "evaluate_benchmark",
+        "manifest",
+        "observations",
+        "Paired comparison against a declared baseline (SAM-BENCH).",
+    ),
 }
 
 

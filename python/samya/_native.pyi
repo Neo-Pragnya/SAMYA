@@ -7,3 +7,20 @@ def execute(operation: str, request_json: str) -> str:
 
 def core_version() -> str:
     """Version of the Rust core."""
+
+# --- discrete (Stage B) ---
+from typing import Any  # noqa: E402
+
+def execute_text(operation: str, request_json: str) -> str:
+    """Like ``execute``; sealed results are written once as canonical text inside the envelope."""
+
+def capacity_batch(
+    demand: bytes | list[Any],
+    capacity: bytes | list[Any],
+    used: bytes | list[Any],
+    eligible: bytes | list[Any],
+    headroom: bytes | list[Any] | None,
+    modeled: bytes | list[Any] | None,
+    options_json: str,
+) -> tuple[str, bytes | None, bytes | None, bytes | None, bytes | None, bytes | None]:
+    """Batch capacity allocation: ``(envelope_json, status, recovered, unmet, sealed, offsets)``."""
