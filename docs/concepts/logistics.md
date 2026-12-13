@@ -53,6 +53,15 @@ in `crates/samya-core/src/flow.rs` checks the result against brute-force enumera
 - `limiting` lists the minimum cut: arcs, vertex capacities, storage or delivery quantities that, if raised,
   could raise the on-time total.
 - `flows` gives every declared arc's flow, and `holdovers` every automatic holdover with flow.
+- `cost.total` and `tie_rule.tie_rank_sum` are JSON integers, written as exact decimal text when they
+  exceed 2^64 - 1 (the Python `LogisticsResult.cost_total` is always an `int`).
+
+## Limits
+
+Every capacity, storage, vertex capacity, supply and delivery quantity, and the total supply, is at most
+2^53 - 1; total supply times the sum of all arc costs must stay below 2^120. Larger values are
+`validation.invalid_number`. Within these limits every flow and cost is computed exactly in 64- and 128-bit
+integers.
 
 ## Unknown capacities
 

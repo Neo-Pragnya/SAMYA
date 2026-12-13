@@ -218,3 +218,68 @@ def test_logistics_ac01_property_equals_enumeration(
     assert r.on_time == expected
     assert r.unmet_by_cutoff == supply - expected
     assert r.conservation.balanced
+
+
+def _one_arc(supplies: list[int], cap: int, cost: int) -> dict[str, object]:
+    model = {
+        "schema": "samya.logistics-model/1",
+        "model_id": "m",
+        "quantity_unit": "u",
+        "cost_unit": "usd",
+        "facilities": [{"id": "A"}, {"id": "B"}],
+        "arcs": [
+            {
+                "id": "e",
+                "kind": "transport",
+                "from": "A",
+                "depart": "2026-03-02T08:00:00Z",
+                "to": "B",
+                "arrive": "2026-03-02T09:00:00Z",
+                "capacity": cap,
+                "cost": cost,
+            }
+        ],
+    }
+    scenario = {
+        "schema": "samya.shipment-scenario/1",
+        "scenario_id": "s",
+        "quantity_unit": "u",
+        "supply": [
+            {"id": f"s{i}", "facility": "A", "at": "2026-03-02T08:00:00Z", "quantity": q}
+            for i, q in enumerate(supplies)
+        ],
+        "deliveries": [{"id": "d", "facility": "B", "deadline": "2026-03-02T12:00:00Z"}],
+    }
+    return {"model": model, "scenario": scenario}
+
+
+def test_cost_total_above_64_bits_is_exact_not_saturated() -> None:
+    from samya._bridge import call
+
+    r = call("solve_logistics", _one_arc([2**40], 2**40, 2**30))
+    assert r["status"] == "complete"
+    assert r["cost"]["total"] == str(2**70)
+
+
+@pytest.mark.parametrize(
+    ("supplies", "cap", "cost"),
+    [
+        ([2**62], 2**62, 0),  # was clamped to i64::MAX/4: half the goods reported unmet
+        ([2**63, 2**63], 2**64 - 1, 0),  # supply total wrapped to 0
+        ([2**52, 2**52], 2**53 - 1, 0),  # each fits, the total does not
+        ([2**53 - 1], 2**53 - 1, 2**64 - 1),  # supply x cost within 2^117, accepted below
+    ],
+)
+def test_quantities_beyond_exact_flow_arithmetic_are_refused(
+    supplies: list[int], cap: int, cost: int
+) -> None:
+    from samya._bridge import call
+
+    request = _one_arc(supplies, cap, cost)
+    if supplies == [2**53 - 1]:
+        r = call("solve_logistics", request)
+        assert r["cost"]["total"] == str((2**53 - 1) * (2**64 - 1))
+        return
+    with pytest.raises(samya.ValidationError) as exc:
+        call("solve_logistics", request)
+    assert exc.value.code == "validation.invalid_number"

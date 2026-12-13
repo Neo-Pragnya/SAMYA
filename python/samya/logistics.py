@@ -239,7 +239,7 @@ class LogisticsResult:
             on_time=data["on_time"],
             unmet_by_cutoff=data["unmet_by_cutoff"],
             supply=int(data["supply"]),
-            cost_total=data["cost"]["total"],
+            cost_total=None if data["cost"]["total"] is None else int(data["cost"]["total"]),
             cost_unit=str(data["cost"]["unit"]),
             flows=tuple(ArcFlow(f["arc"], f["flow"]) for f in data["flows"]),
             conservation=Conservation(

@@ -674,6 +674,14 @@ fn unknown_inputs(model: &LogisticsModel, scenario: &ShipmentScenario) -> Vec<Va
     out
 }
 
+/// A cost total as a JSON integer, or as exact decimal text above 2^64 - 1 (as the capacity path writes them).
+fn exact_total(v: i128) -> Value {
+    match u64::try_from(v) {
+        Ok(u) => json!(u),
+        Err(_) => json!(v.to_string()),
+    }
+}
+
 /// Solve and return the unsealed `samya.logistics-result/1` object.
 pub fn solve_body(model: &LogisticsModel, scenario: &ShipmentScenario) -> Map<String, Value> {
     let supply_total: u64 = scenario.supply.iter().map(|s| s.quantity).sum();
@@ -899,14 +907,14 @@ pub fn solve_body(model: &LogisticsModel, scenario: &ShipmentScenario) -> Map<St
     );
     r.insert(
         "cost".into(),
-        json!({"total": if known { json!(u64::try_from(pess.cost.0).unwrap_or(u64::MAX)) } else { Value::Null }, "unit": model.cost_unit}),
+        json!({"total": if known { exact_total(pess.cost.0) } else { Value::Null }, "unit": model.cost_unit}),
     );
     r.insert(
         "tie_rule".into(),
         json!({
             "criteria": ["max_on_time", "min_cost", "min_tie_rank_sum"],
             "tie_order": scenario.tie_order,
-            "tie_rank_sum": if known { json!(u64::try_from(pess.cost.1).unwrap_or(u64::MAX)) } else { Value::Null },
+            "tie_rank_sum": if known { exact_total(pess.cost.1) } else { Value::Null },
         }),
     );
     r.insert("flows".into(), Value::Array(flow_rows));
@@ -950,6 +958,7 @@ pub fn solve_body(model: &LogisticsModel, scenario: &ShipmentScenario) -> Map<St
 pub fn solve_documents_text(model: &Value, scenario: &Value) -> Result<String> {
     let m = parse_model(model)?;
     let s = parse_scenario(scenario, &m)?;
+    check_magnitudes(&m, &s)?;
     Ok(crate::canon::seal_text(solve_body(&m, &s)).0)
 }
 
@@ -957,7 +966,73 @@ pub fn solve_documents_text(model: &Value, scenario: &Value) -> Result<String> {
 pub fn solve_documents(model: &Value, scenario: &Value) -> Result<Value> {
     let m = parse_model(model)?;
     let s = parse_scenario(scenario, &m)?;
+    check_magnitudes(&m, &s)?;
     Ok(crate::canon::seal(solve_body(&m, &s)))
+}
+
+/// The largest quantity (capacity, storage, supply, delivery, and their total supply) the solver accepts:
+/// 2^53 - 1. Flows are `i64` with [`INF`] (about 2.3e18) marking an unbounded arc, so larger values would be
+/// clamped or would wrap; this bound also keeps every quantity exact for readers that hold numbers as doubles.
+pub const MAX_QUANTITY: u64 = (1 << 53) - 1;
+
+/// Total supply times the sum of all arc costs must stay below this, so every cost the solver accumulates (each
+/// is at most that product) fits in its `i128` arithmetic with room to spare.
+const MAX_COST_PRODUCT: u128 = 1 << 120;
+
+/// Refuse magnitudes the integer flow arithmetic cannot carry exactly.
+fn check_magnitudes(model: &LogisticsModel, scenario: &ShipmentScenario) -> Result<()> {
+    let too_large = |path: String, v: u64| {
+        SamyaError::new(
+            ErrorCode::InvalidNumber,
+            path,
+            format!("at most {MAX_QUANTITY} (2^53 - 1), found {v}"),
+        )
+    };
+    let check = |path: String, v: Option<u64>| match v {
+        Some(v) if v > MAX_QUANTITY => Err(too_large(path, v)),
+        _ => Ok(()),
+    };
+    for (id, a) in &model.arcs {
+        check(format!("/model/arcs/{id}/capacity"), a.capacity.value)?;
+    }
+    for (f, storage) in &model.facilities {
+        check(
+            format!("/model/facilities/{f}/storage"),
+            storage.as_ref().and_then(|m| m.value),
+        )?;
+    }
+    for ((f, at), (m, _)) in &model.vertex_capacities {
+        check(format!("/model/vertex_capacities/{f}@{at}"), m.value)?;
+    }
+    let mut total: u64 = 0;
+    for sup in &scenario.supply {
+        check(
+            format!("/scenario/supply/{}/quantity", sup.id),
+            Some(sup.quantity),
+        )?;
+        total = total.saturating_add(sup.quantity);
+    }
+    for d in &scenario.deliveries {
+        check(
+            format!("/scenario/deliveries/{}/quantity", d.id),
+            d.quantity,
+        )?;
+    }
+    if total > MAX_QUANTITY {
+        return Err(too_large("/scenario/supply".to_owned(), total));
+    }
+    let cost_sum: u128 = model.arcs.values().map(|a| u128::from(a.cost)).sum();
+    if cost_sum.saturating_mul(u128::from(total)) >= MAX_COST_PRODUCT {
+        return Err(SamyaError::new(
+            ErrorCode::InvalidNumber,
+            "/model/arcs",
+            format!(
+                "total supply {total} times the sum of arc costs {cost_sum} reaches 2^120; \
+                 the cost accounting would not stay exact"
+            ),
+        ));
+    }
+    Ok(())
 }
 
 #[cfg(test)]
