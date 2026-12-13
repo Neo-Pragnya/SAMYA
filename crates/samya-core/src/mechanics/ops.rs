@@ -108,8 +108,10 @@ fn take_two(mut request: Value, a: &str, b: &str) -> Result<(Value, Value)> {
 
 /// Free a large document on another thread: dropping a tree of many small allocations is not free, and the
 /// caller is waiting for the answer, not for the cleanup.
+/// (`rayon`'s fire-and-forget task on the crate's thread pool; no process is started.)
 fn drop_later(v: Value) {
-    rayon::spawn(move || drop(v));
+    use rayon::spawn as detach;
+    detach(move || drop(v));
 }
 
 /// The topology a model document declares, when it declares a known one.
