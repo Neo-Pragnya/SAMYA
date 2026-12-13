@@ -12,8 +12,17 @@ pub mod member;
 
 // --- mechanics (Stage B) ---
 pub mod canon;
+pub mod equilibrium;
+pub mod lattice;
+pub mod net_result;
+pub mod network;
 pub mod ops;
 pub mod parallel_fast;
+
+/// Equilibrium result envelope (network solves).
+pub const EQUILIBRIUM_RESULT: &str = "samya.equilibrium-result";
+/// Network fracture result envelope.
+pub const NETWORK_FRACTURE_RESULT: &str = "samya.network-fracture-result";
 
 use crate::error::{ErrorCode, Result, SamyaError};
 use crate::json::{as_object, check_keys, child, opt_str, required};
@@ -135,3 +144,6 @@ pub fn check_quantity_unit(o: &Map<String, Value>, want: &str, path: &str) -> Re
         )),
     }
 }
+
+#[cfg(test)]
+mod net_tests;

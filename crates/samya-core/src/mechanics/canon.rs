@@ -139,6 +139,102 @@ pub fn write_u64(out: &mut Vec<u8>, mut v: u64) {
     out.extend_from_slice(&tmp[i..]);
 }
 
+/// Write a float as serde_json writes a finite `f64` (shortest round-trip form); non-finite values are `null`.
+pub fn write_f64(out: &mut Vec<u8>, v: f64) {
+    if v.is_finite() {
+        let mut b = ryu::Buffer::new();
+        out.extend_from_slice(b.format_finite(v).as_bytes());
+    } else {
+        out.extend_from_slice(b"null");
+    }
+}
+
+/// `[v, v, ...]` of floats.
+pub fn f64_array(values: impl Iterator<Item = f64>) -> Vec<u8> {
+    let mut out = vec![b'['];
+    for (i, v) in values.enumerate() {
+        if i > 0 {
+            out.push(b',');
+        }
+        write_f64(&mut out, v);
+    }
+    out.push(b']');
+    out
+}
+
+/// `[[x, y], ...]`: `dim` floats per row, or `null` for rows where `keep` is false.
+pub fn vec_rows(values: &[f64], dim: usize, keep: impl Fn(usize) -> bool) -> Vec<u8> {
+    let rows = values.len() / dim.max(1);
+    let mut out = Vec::with_capacity(rows * dim * 20 + 2);
+    out.push(b'[');
+    for r in 0..rows {
+        if r > 0 {
+            out.push(b',');
+        }
+        if keep(r) {
+            out.push(b'[');
+            for a in 0..dim {
+                if a > 0 {
+                    out.push(b',');
+                }
+                write_f64(&mut out, values[r * dim + a]);
+            }
+            out.push(b']');
+        } else {
+            out.extend_from_slice(b"null");
+        }
+    }
+    out.push(b']');
+    out
+}
+
+/// `["a", "b", ...]` of strings.
+pub fn str_array<'a>(values: impl Iterator<Item = &'a str>) -> Vec<u8> {
+    let mut out = vec![b'['];
+    for (i, v) in values.enumerate() {
+        if i > 0 {
+            out.push(b',');
+        }
+        write_str(&mut out, v);
+    }
+    out.push(b']');
+    out
+}
+
+/// Canonical bytes of a JSON value.
+pub fn bytes(v: &Value) -> Vec<u8> {
+    let mut out = Vec::new();
+    write_value(&mut out, v);
+    out
+}
+
+/// An object from already canonical member values. `BTreeMap` iteration is byte order, which is canonical.
+pub fn object(fields: &std::collections::BTreeMap<String, Vec<u8>>) -> Vec<u8> {
+    let size: usize = fields.iter().map(|(k, v)| k.len() + v.len() + 4).sum();
+    let mut out = Vec::with_capacity(size + 2);
+    out.push(b'{');
+    for (i, (k, v)) in fields.iter().enumerate() {
+        if i > 0 {
+            out.push(b',');
+        }
+        write_str(&mut out, k);
+        out.push(b':');
+        out.extend_from_slice(v);
+    }
+    out.push(b'}');
+    out
+}
+
+/// Seal a result: `result_sha256` is the digest of the object without it. Returns the sealed object's bytes.
+pub fn seal_fields(mut fields: std::collections::BTreeMap<String, Vec<u8>>) -> (Vec<u8>, String) {
+    fields.remove("result_sha256");
+    let digest = hex(&Sha256::digest(object(&fields)));
+    let mut v = Vec::with_capacity(66);
+    write_str(&mut v, &digest);
+    fields.insert("result_sha256".to_owned(), v);
+    (object(&fields), digest)
+}
+
 /// Write a signed integer in decimal.
 pub fn write_i64(out: &mut Vec<u8>, v: i64) {
     if v < 0 {

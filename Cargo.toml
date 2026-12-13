@@ -25,6 +25,7 @@ num-integer = "0.1"
 proptest = "1"
 # --- mechanics (Stage B) ---
 rayon = "1"
+ryu = "1"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

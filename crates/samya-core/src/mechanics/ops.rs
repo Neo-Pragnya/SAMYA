@@ -11,16 +11,50 @@ use crate::json::{as_object, check_keys, parse_strict, required};
 use serde_json::{json, Value};
 
 /// Operations this module answers through [`crate::api::run`].
-pub const OPERATIONS: &[&str] = &[];
+pub const OPERATIONS: &[&str] = &["solve_equilibrium"];
+
+fn parsed(bytes: &[u8]) -> Value {
+    // Canonical JSON written by this crate always parses.
+    serde_json::from_slice(bytes).unwrap_or(Value::Null)
+}
+
+/// The canonical bytes of an operation that writes its result directly, or `None` for other operations.
+fn run_bytes(operation: &str, request: Value) -> Option<Result<Vec<u8>>> {
+    match operation {
+        "solve_equilibrium" => Some(take_two(request, "model", "scenario").and_then(|(m, s)| {
+            let out = super::net_result::equilibrium_documents(&m, &s);
+            drop_later(m);
+            out
+        })),
+        "solve_fracture" => {
+            let is_net = request.get("model").is_some_and(is_network);
+            is_net.then(|| {
+                take_two(request, "model", "scenario").and_then(|(m, s)| {
+                    let out = super::net_result::fracture_documents(&m, &s);
+                    drop_later(m);
+                    out
+                })
+            })
+        }
+        _ => None,
+    }
+}
 
 /// Run one of [`OPERATIONS`].
 pub fn run(operation: &str, request: &Value) -> Result<Value> {
-    Err(SamyaError::new(
-        ErrorCode::UnsupportedOperation,
-        "",
-        format!("unknown operation `{operation}`"),
-    )
-    .with_details(json!({"request_type": crate::json::type_name(request)})))
+    match run_bytes(operation, request.clone()) {
+        Some(bytes) => Ok(parsed(&bytes?)),
+        None => Err(SamyaError::new(
+            ErrorCode::UnsupportedOperation,
+            "",
+            format!("unknown operation `{operation}`"),
+        )),
+    }
+}
+
+/// Whether a model document is solved as a network: `topology: network`, or a lattice specification.
+pub fn is_network(model: &Value) -> bool {
+    declared_topology(model) == Some(Topology::Network) || super::lattice::load_net_kind(model)
 }
 
 /// The two documents of a request, moved out of it (no copy).
@@ -85,28 +119,39 @@ fn texts(parts: Vec<Vec<u8>>) -> Vec<String> {
 /// Split execution: `(envelope_json, detached)`. When `detached` is `Some`, the envelope's result lacks its
 /// `rounds` member and `detached` holds one canonical JSON text per round, in order.
 pub fn execute_parts(operation: &str, request_json: &str) -> (String, Option<Vec<String>>) {
-    if operation == "solve_fracture" {
-        let outcome = parse_strict(request_json)
-            .and_then(|req| take_two(req, "model", "scenario"))
-            .and_then(|(m, s)| {
-                let out = if declared_topology(&m) == Some(Topology::Parallel) {
-                    fracture::solve_documents_rendered(&m, &s).map(Some)
-                } else {
-                    Ok(None)
-                };
-                drop_later(m);
-                out
-            });
-        match outcome {
-            Ok(Some(rendered)) => {
-                let head = rendered.head();
-                return (envelope_with(&head), Some(texts(rendered.rounds)));
-            }
-            Ok(None) => {}
-            Err(e) => return (error_envelope(&e), None),
-        }
+    if operation != "solve_fracture" && operation != "solve_equilibrium" {
+        return (crate::api::execute(operation, request_json), None);
     }
-    (crate::api::execute(operation, request_json), None)
+    let request = match parse_strict(request_json) {
+        Ok(r) => r,
+        Err(e) => return (error_envelope(&e), None),
+    };
+    if operation == "solve_fracture" && !request.get("model").is_some_and(is_network) {
+        // Parallel members: the exact engine, rounds detached.
+        let outcome = take_two(request, "model", "scenario").and_then(|(m, s)| {
+            let out = if declared_topology(&m) == Some(Topology::Parallel) {
+                fracture::solve_documents_rendered(&m, &s).map(Ok)
+            } else {
+                // Not a parallel model either: the Stage A reader reports the exact error.
+                fracture::solve_documents(&m, &s).map(Err)
+            };
+            drop_later(m);
+            out
+        });
+        return match outcome {
+            Ok(Ok(rendered)) => (
+                envelope_with(&rendered.head()),
+                Some(texts(rendered.rounds)),
+            ),
+            Ok(Err(value)) => (json!({"ok": true, "result": value}).to_string(), None),
+            Err(e) => (error_envelope(&e), None),
+        };
+    }
+    match run_bytes(operation, request) {
+        Some(Ok(bytes)) => (envelope_with(&bytes), None),
+        Some(Err(e)) => (error_envelope(&e), None),
+        None => (crate::api::execute(operation, request_json), None),
+    }
 }
 
 #[cfg(test)]

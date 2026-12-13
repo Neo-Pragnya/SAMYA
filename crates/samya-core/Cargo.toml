@@ -21,6 +21,7 @@ num-traits.workspace = true
 num-integer.workspace = true
 # --- mechanics (Stage B) ---
 rayon.workspace = true
+ryu.workspace = true
 
 [dev-dependencies]
 proptest.workspace = true

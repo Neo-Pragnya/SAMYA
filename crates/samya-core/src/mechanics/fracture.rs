@@ -255,7 +255,7 @@ pub fn parse_parallel(doc: &Value) -> Result<ParallelModel> {
         return Err(SamyaError::new(
             ErrorCode::UnsupportedFeature,
             child(path, "topology"),
-            "fracture on general networks is planned for 0.2; this release solves parallel members",
+            "the exact engine solves parallel members; network models use the network cascade",
         ));
     }
     check_sources(o, path)?;
@@ -719,8 +719,13 @@ pub fn solve(model: &ParallelModel, scenario: &FractureScenario) -> Value {
     serde_json::from_slice(&rendered.document()).unwrap_or(Value::Null)
 }
 
-/// Validate both documents and solve.
+/// Validate both documents and solve. A network model (or a lattice specification) runs the network cascade on
+/// the iterative solver ([`super::net_result::fracture_documents`]).
 pub fn solve_documents(model: &Value, scenario: &Value) -> Result<Value> {
+    if super::ops::is_network(model) {
+        let bytes = super::net_result::fracture_documents(model, scenario)?;
+        return Ok(serde_json::from_slice(&bytes).unwrap_or(Value::Null));
+    }
     let m = parse_parallel(model)?;
     let s = parse_scenario(scenario, &m)?;
     Ok(solve(&m, &s))
