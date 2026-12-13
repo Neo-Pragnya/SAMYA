@@ -1,0 +1,15 @@
+{
+  "demand": 30,
+  "eligibility": {
+    "B": true,
+    "C": true
+  },
+  "fallback_routes": [
+    "B",
+    "C"
+  ],
+  "lost_route": "A",
+  "scenario_id": "a-lost",
+  "schema": "samya.outage-scenario/1",
+  "unit": "reads/min"
+}

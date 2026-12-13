@@ -1,0 +1,11 @@
+{
+  "comparison": "inclusive",
+  "partitions": true,
+  "schema": "samya.threshold-query/1",
+  "thresholds": [
+    "0",
+    "1",
+    "3.99",
+    "4"
+  ]
+}

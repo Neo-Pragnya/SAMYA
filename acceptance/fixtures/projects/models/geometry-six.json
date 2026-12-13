@@ -1,0 +1,65 @@
+{
+  "distance_unit": "dimensionless",
+  "edges": [
+    {
+      "a": "A",
+      "b": "B",
+      "distance": 1,
+      "stiffness": "10",
+      "strength": "5"
+    },
+    {
+      "a": "B",
+      "b": "C",
+      "distance": 1,
+      "stiffness": "10",
+      "strength": "5"
+    },
+    {
+      "a": "C",
+      "b": "A",
+      "distance": 1,
+      "stiffness": "10",
+      "strength": "5"
+    },
+    {
+      "a": "D",
+      "b": "E",
+      "distance": 1,
+      "stiffness": "10",
+      "strength": "5"
+    },
+    {
+      "a": "E",
+      "b": "F",
+      "distance": 1,
+      "stiffness": "10",
+      "strength": "5"
+    },
+    {
+      "a": "F",
+      "b": "D",
+      "distance": 1,
+      "stiffness": "10",
+      "strength": "5"
+    },
+    {
+      "a": "C",
+      "b": "D",
+      "distance": 4,
+      "id": "bridge",
+      "stiffness": "10",
+      "strength": "5"
+    }
+  ],
+  "graph_id": "six-node",
+  "schema": "samya.distance-graph/1",
+  "vertices": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F"
+  ]
+}
