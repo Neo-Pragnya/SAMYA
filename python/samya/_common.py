@@ -56,6 +56,30 @@ def encode_json(document: Any, *, sort_keys: bool = False) -> str:
         raise ValidationError("validation.invalid_json", f"not encodable as JSON: {exc}") from None
 
 
+def _unique_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in out:
+            raise ValidationError("validation.invalid_json", f"duplicate JSON key: {key}")
+        out[key] = value
+    return out
+
+
+def _no_constant(name: str) -> Any:
+    raise ValidationError("validation.invalid_json", f"{name} is not JSON")
+
+
+def loads_strict(data: str | bytes) -> Any:
+    """Parse JSON text as the core does: repeated keys, NaN and Infinity are refused (with "last one wins" the
+    core would seal a different document from the one in the file). Bytes must be UTF-8. Every failure is a
+    ``ValidationError`` with code ``validation.invalid_json``."""
+    try:
+        text = data.decode("utf-8") if isinstance(data, bytes) else data
+        return json.loads(text, object_pairs_hook=_unique_keys, parse_constant=_no_constant)
+    except (UnicodeDecodeError, json.JSONDecodeError, RecursionError) as exc:
+        raise ValidationError("validation.invalid_json", str(exc)) from None
+
+
 def check_integers(document: Any) -> None:
     """Refuse integers outside [-2**63, 2**64): the core would read them as binary floating point, so two
     different integers could share a digest."""

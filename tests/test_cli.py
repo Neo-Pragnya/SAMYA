@@ -117,3 +117,32 @@ def test_vendored_runner_passes() -> None:
     )
     summary = json.loads(proc.stdout)
     assert summary["passing_vectors"] == summary["vectors"] == 15
+
+
+@pytest.mark.parametrize(
+    ("raw", "code"),
+    [
+        (b'{"model": NaN}', "validation.invalid_json"),
+        (b'{"model": {"a": 1e999}, "scenario": {}}', "validation.invalid_number"),
+        (b'{"model": "\xff\xfe"}', "validation.invalid_json"),
+        (b"[" * 100_000 + b"]" * 100_000, "validation.invalid_json"),
+        (b'{"model": {}, "model": {}, "scenario": {}}', "validation.invalid_json"),
+    ],
+)
+def test_hostile_files_exit_2_with_a_json_error(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], raw: bytes, code: str
+) -> None:
+    """Non-UTF-8 bytes, NaN, overflowing numbers, deep nesting and repeated keys never escape as tracebacks."""
+    path = tmp_path / "hostile.json"
+    path.write_bytes(raw)
+    assert main(["capacity", "--request", str(path)]) == 2
+    assert json.loads(capsys.readouterr().err)["error"]["code"] == code
+    assert main(["lattice", "--model", str(path)]) == 2
+    assert json.loads(capsys.readouterr().err)["error"]["code"] == code
+
+
+def test_repeated_keys_are_refused_not_last_one_wins(tmp_path: Path) -> None:
+    text = '{"operation":"capacity","input":{"demand":30,"demand":5,"capacity":50,"used":35,"eligible":true,"unit":"reads/min"}}'
+    assert adapter_main(io.StringIO(text), io.StringIO()) == 2
+    for text in ('{"operation":"capacity","input":{"demand":1e999}}', "[" * 100_000):
+        assert adapter_main(io.StringIO(text), io.StringIO()) == 2

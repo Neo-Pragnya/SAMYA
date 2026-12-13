@@ -15,6 +15,7 @@ from typing import Any
 
 from samya import __version__
 from samya._bridge import call
+from samya._common import loads_strict
 from samya.conformance import adapter_main
 from samya.errors import SamyaError
 
@@ -22,8 +23,8 @@ __all__ = ["main"]
 
 
 def _load(path: str) -> Any:
-    text = sys.stdin.read() if path == "-" else Path(path).read_text(encoding="utf-8")
-    return json.loads(text)
+    data = sys.stdin.buffer.read() if path == "-" else Path(path).read_bytes()
+    return loads_strict(data)
 
 
 def _pair(args: argparse.Namespace, first: str, second: str) -> dict[str, Any]:
@@ -104,10 +105,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     operation, first, second, _ = _COMMANDS[args.command]
     try:
         result = call(operation, _pair(args, first, second))
-    except (SamyaError, json.JSONDecodeError, OSError) as exc:
-        code = getattr(
-            exc, "code", "validation.invalid_json" if isinstance(exc, ValueError) else "io"
-        )
+    except (SamyaError, OSError) as exc:
+        code = getattr(exc, "code", "io")
         payload = {"code": code, "message": str(exc), "path": getattr(exc, "path", "")}
         sys.stderr.write(json.dumps({"error": payload}) + "\n")
         return 2
@@ -172,10 +171,8 @@ def main(argv: Sequence[str] | None = None) -> int:  # type: ignore[no-redef]
     operation, doc, _ = _SINGLE[args.command]
     try:
         result = call(operation, {doc: _load(args.a)})
-    except (SamyaError, json.JSONDecodeError, OSError) as exc:
-        code = getattr(
-            exc, "code", "validation.invalid_json" if isinstance(exc, ValueError) else "io"
-        )
+    except (SamyaError, OSError) as exc:
+        code = getattr(exc, "code", "io")
         payload = {"code": code, "message": str(exc), "path": getattr(exc, "path", "")}
         sys.stderr.write(json.dumps({"error": payload}) + "\n")
         return 2

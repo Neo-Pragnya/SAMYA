@@ -13,6 +13,7 @@ import sys
 from typing import Any, TextIO
 
 from samya._bridge import call
+from samya._common import loads_strict
 from samya.errors import SamyaError
 
 __all__ = ["SUITES", "adapter_main", "run_conformance"]
@@ -31,12 +32,12 @@ def adapter_main(stdin: TextIO | None = None, stdout: TextIO | None = None) -> i
     src = stdin if stdin is not None else sys.stdin
     out = stdout if stdout is not None else sys.stdout
     try:
-        request = json.loads(src.read())
+        request = loads_strict(src.read())
         if not isinstance(request, dict):
             raise SamyaError("validation.field", 'expected {"operation": ..., "input": ...}')
         result = run_conformance(str(request.get("operation")), request.get("input"))
-    except (SamyaError, json.JSONDecodeError) as exc:
-        code = getattr(exc, "code", "validation.invalid_json")
+    except SamyaError as exc:
+        code = exc.code
         sys.stderr.write(json.dumps({"error": {"code": code, "message": str(exc)}}) + "\n")
         return 2
     out.write(json.dumps(result) + "\n")
