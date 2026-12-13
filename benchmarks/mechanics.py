@@ -21,7 +21,6 @@ engine, member forces within the convergence tolerance for the network solver. A
 from __future__ import annotations
 
 import argparse
-import importlib.util
 import json
 import math
 import os
@@ -60,7 +59,11 @@ def sequential_reference(case: dict[str, Any]) -> dict[str, Any]:
         x = value / total
         over = [(k * x - s, i) for i, (k, s) in members.items() if k * x > s]
         if not over:
-            return {"state": "equilibrium", "removed_batches": batches, "reaction_N": str(total * x)}
+            return {
+                "state": "equilibrium",
+                "removed_batches": batches,
+                "reaction_N": str(total * x),
+            }
         top = max(v for v, _ in over)
         pick = min(i for v, i in over if v == top)
         batches.append([pick])
@@ -82,7 +85,8 @@ def fracture_worker(sizes: list[int], records: list[str], repeat: int) -> list[d
                 "units": {"force": "N", "length": "m"},
                 "topology": "parallel",
                 "members": [
-                    {"id": m["id"], "stiffness": m["k"], "strength": m["limit"]} for m in case["members"]
+                    {"id": m["id"], "stiffness": m["k"], "strength": m["limit"]}
+                    for m in case["members"]
                 ],
             }
         )
@@ -157,7 +161,9 @@ def run_fracture(sizes: list[int], repeat: int, before: str | None) -> list[str]
         match = [
             o
             for o in old
-            if o["n"] == row["n"] and o["record"] == row["record"] and o["protocol"] == row["protocol"]
+            if o["n"] == row["n"]
+            and o["record"] == row["record"]
+            and o["protocol"] == row["protocol"]
         ]
         if match:
             check(match[0]["batches"] == row["batches"], "before and after disagree")
@@ -192,7 +198,8 @@ def lattice_case(nx: int, strength: bool) -> tuple[dict[str, Any], dict[str, Any
         "schema": "samya.load-scenario/1",
         "scenario_id": "pull",
         "loads": [
-            {"node": f"n{nx - 1:05d}_{c:05d}", "force": [0.2 * per, per], "unit": "N"} for c in range(nx)
+            {"node": f"n{nx - 1:05d}_{c:05d}", "force": [0.2 * per, per], "unit": "N"}
+            for c in range(nx)
         ],
         "tolerance": {"absolute_N": 1e-6, "relative": 1e-8, "reference_force_N": 30.0},
     }
@@ -203,7 +210,9 @@ def lattice_case(nx: int, strength: bool) -> tuple[dict[str, Any], dict[str, Any
     return model, scenario
 
 
-def build_lattice_py(nx: int) -> tuple[list[tuple[float, float]], list[tuple[int, int, float]], list[bool]]:
+def build_lattice_py(
+    nx: int,
+) -> tuple[list[tuple[float, float]], list[tuple[int, int, float]], list[bool]]:
     """Nodes, bonds (from, to, rest) and supported flags of the triangulated lattice, as the core builds it."""
     h, row_h = 1.0, math.sqrt(3) / 2
     nodes = [((c + (0.5 if r % 2 else 0.0)) * h, r * row_h) for r in range(nx) for c in range(nx)]
@@ -215,7 +224,7 @@ def build_lattice_py(nx: int) -> tuple[list[tuple[float, float]], list[tuple[int
             if c + 1 < nx:
                 bonds.append((a, a + 1))
             if r + 1 < nx:
-                left, right = ((c - 1, c) if r % 2 == 0 else (c, c + 1))
+                left, right = (c - 1, c) if r % 2 == 0 else (c, c + 1)
                 for cc in (left, right):
                     if 0 <= cc < nx:
                         bonds.append((a, (r + 1) * nx + cc))
@@ -237,7 +246,9 @@ def python_equilibrium(nx: int, k: float = 1000.0) -> tuple[list[float], int]:
     x = [v for p in nodes for v in p]
     tol = 1e-6 + 1e-8 * 30.0
 
-    def evaluate(x: list[float]) -> tuple[float, list[float], list[tuple[float, float, float, float]]]:
+    def evaluate(
+        x: list[float],
+    ) -> tuple[float, list[float], list[tuple[float, float, float, float]]]:
         e, r, ev = 0.0, f[:], []
         for a, b, rest in bonds:
             dx, dy = x[2 * b] - x[2 * a], x[2 * b + 1] - x[2 * a + 1]
@@ -267,12 +278,14 @@ def python_equilibrium(nx: int, k: float = 1000.0) -> tuple[list[float], int]:
             g = t / d
             u = (ux, uy)
             blk = [[k * u[p] * u[q] + g * ((p == q) - u[p] * u[q]) for q in (0, 1)] for p in (0, 1)]
-            for (i, j, s) in ((a, a, 1), (b, b, 1), (a, b, -1), (b, a, -1)):
+            for i, j, s in ((a, a, 1), (b, b, 1), (a, b, -1), (b, a, -1)):
                 if i in row and j in row:
                     for p in (0, 1):
                         for q in (0, 1):
                             key = 2 * row[j] + q
-                            mat[2 * row[i] + p][key] = mat[2 * row[i] + p].get(key, 0.0) + s * blk[p][q]
+                            mat[2 * row[i] + p][key] = (
+                                mat[2 * row[i] + p].get(key, 0.0) + s * blk[p][q]
+                            )
         mean_diag = sum(mat[i][i] for i in range(n)) / n
         for i in range(n):
             mat[i][i] += 1e-10 * mean_diag
@@ -294,7 +307,9 @@ def python_equilibrium(nx: int, k: float = 1000.0) -> tuple[list[float], int]:
             lcol.append(cols)
             lval.append(vals)
 
-        def precond(v: list[float]) -> list[float]:
+        def precond(
+            v: list[float], n: int = n, lcol: list[list[int]] = lcol, lval: list[list[float]] = lval
+        ) -> list[float]:
             z = v[:]
             for i in range(n):
                 s = z[i]
@@ -344,8 +359,6 @@ def python_equilibrium(nx: int, k: float = 1000.0) -> tuple[list[float], int]:
 
 
 def run_network(sizes: list[int], repeat: int, python_limit: int, cascade_limit: int) -> list[str]:
-    import samya
-
     subprocess.run(
         ["cargo", "build", "-q", "--release", "-p", "samya-core", "--example", "network_profile"],
         cwd=REPO,
@@ -368,12 +381,10 @@ def run_network(sizes: list[int], repeat: int, python_limit: int, cascade_limit:
             from samya._bridge import call
 
             reps = 1 if target >= 100_000 else repeat
-            t_api, out = timed(lambda m=model, s=scenario, o=op: call(o, {"model": m, "scenario": s}), reps)
-            members = (
-                len(out["members"]["id"])
-                if not cascade
-                else (3 * nx * nx - 4 * nx + 1)
+            t_api, out = timed(
+                lambda m=model, s=scenario, o=op: call(o, {"model": m, "scenario": s}), reps
             )
+            members = len(out["members"]["id"]) if not cascade else (3 * nx * nx - 4 * nx + 1)
             if not cascade:
                 check(out["status"] == "converged", f"not converged at {nx}")
                 iters = f"{out['diagnostics']['newton_iterations']} / {out['diagnostics']['linear_iterations']}"
@@ -426,7 +437,9 @@ def main(argv: list[str] | None = None) -> int:
     fsizes = [int(s) for s in opts.fracture_sizes.split(",") if s]
     nsizes = [int(s) for s in opts.network_sizes.split(",") if s]
     frac = run_fracture(fsizes, opts.repeat, opts.before)
-    net = list(dict.fromkeys(run_network(nsizes, opts.repeat, opts.python_limit, opts.cascade_limit)))
+    net = list(
+        dict.fromkeys(run_network(nsizes, opts.repeat, opts.python_limit, opts.cascade_limit))
+    )
     info = machine()
     text = "\n".join(
         [
