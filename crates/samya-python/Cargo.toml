@@ -1,0 +1,25 @@
+[package]
+name = "samya-python"
+description = "SAMYA Python bindings (PyO3): a thin JSON bridge over samya-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+name = "_native"
+crate-type = ["cdylib"]
+# The bridge has no Rust tests (it is exercised from pytest); a test binary would need libpython at link time.
+test = false
+doctest = false
+
+[dependencies]
+samya-core.workspace = true
+pyo3 = { version = "0.30", features = ["abi3-py311"] }
+
+# Not `lints.workspace = true`: PyO3 macros expand to unsafe code, so the workspace `forbid(unsafe_code)`
+# applies to samya-core only.
+[lints.clippy]
+all = { level = "warn", priority = -1 }
