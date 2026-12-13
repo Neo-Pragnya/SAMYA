@@ -732,6 +732,10 @@ fn density(points: &[([f64; 2], f64)], bw: f64, bbox: [f64; 4], n: usize) -> (Ve
     (d, modes)
 }
 
+/// Most bandwidths one display may request. Each one costs tracers x grid^2 kernel evaluations (about 14 s for
+/// 20,000 tracers on a 512 grid), so the list is capped to keep one request bounded.
+pub const MAX_BANDWIDTHS: usize = 16;
+
 /// `elastic_display`: re-estimate density of a saved run at several bandwidths. The run is verified against its
 /// seal and never re-solved; the result keeps the run's ID and is labelled a display-sensitivity result.
 pub fn display_documents(request: &Value) -> Result<Value> {
@@ -766,6 +770,15 @@ pub fn display_documents(request: &Value) -> Result<Value> {
         return Err(domain(
             child(dp, "bandwidths_m"),
             "give at least one bandwidth",
+        ));
+    }
+    if bws.len() > MAX_BANDWIDTHS {
+        return Err(domain(
+            child(dp, "bandwidths_m"),
+            format!(
+                "at most {MAX_BANDWIDTHS} bandwidths per display (each costs tracers x grid^2), found {}",
+                bws.len()
+            ),
         ));
     }
     let grid = match d.get("grid").map(Value::as_u64) {

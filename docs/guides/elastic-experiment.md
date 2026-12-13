@@ -59,6 +59,9 @@ display.result_kind                   # "display_sensitivity"
 display.modes                         # mode counts per bandwidth
 ```
 
+At most 16 bandwidths per display; `grid` is 8 to 512 (default 64). The cost is tracers x grid² per bandwidth
+(about 14 s for 20,000 tracers at grid 512, `docs/concepts/resource-use.md`).
+
 The run is verified against its seal and never re-solved. Every estimate keeps the run's ID and is labelled a
 display-sensitivity result: a mode that appears at one bandwidth and not another is a property of the display,
 not additional evidence.

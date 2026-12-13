@@ -24,8 +24,16 @@ use std::collections::HashMap;
 
 /// Lattice specification schema kind.
 pub const LATTICE: &str = "samya.lattice";
-/// Largest number of bonds a specification may expand to.
-pub const MAX_BONDS: usize = 20_000_000;
+/// Working memory one bond costs on the costliest path, measured: expanding a triangulated lattice and building
+/// it as Python objects (`samya.build_lattice`) peaks at about 3.7 KB per bond (2.6 KB for the core's JSON
+/// expansion alone, 2.0 KB for an equilibrium solve).
+pub const BYTES_PER_BOND: usize = 3_700;
+/// Working memory a lattice specification (a request of a few bytes) may ask for: 2 GiB.
+pub const MEMORY_BUDGET_BYTES: usize = 2 << 30;
+/// Largest number of bonds a specification may expand to: the memory budget over the measured bytes per bond
+/// (580,400). Larger networks can still be given as an explicit `samya.elastic-model/1`, whose size the caller
+/// pays for in input.
+pub const MAX_BONDS: usize = MEMORY_BUDGET_BYTES / BYTES_PER_BOND;
 /// Largest number of nodes along one axis.
 pub const MAX_AXIS: u64 = 100_000;
 
@@ -306,7 +314,11 @@ pub fn parse_spec(doc: &Value) -> Result<Spec> {
     if nx.saturating_mul(ny).saturating_mul(per_cell) > MAX_BONDS {
         return Err(domain(
             path.to_owned(),
-            format!("the lattice would exceed {MAX_BONDS} bonds"),
+            format!(
+                "the lattice would exceed {MAX_BONDS} bonds (about {} GiB of working memory at {BYTES_PER_BOND} \
+                 bytes per bond)",
+                MEMORY_BUDGET_BYTES >> 30
+            ),
         ));
     }
     Ok(Spec {

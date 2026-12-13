@@ -55,7 +55,7 @@ so the comparison includes work the references do not do.
   depending on machine load. With a budget of 40 the lattice tears apart and the cascade ends `resource_limited`
   after 14 rounds (78 s); pruning dangling members adds one or two rounds but does not reach a terminal state
   (mechanics-results.md).
-- Network equilibrium at 10^6 members takes about 44 s; conjugate-gradient iterations grow with the lattice's
+- Network equilibrium at 10^6 members takes about 44 s (measured before lattice specifications were capped at 580,400 bonds; a network that size must now be passed as an explicit `samya.elastic-model/1`); conjugate-gradient iterations grow with the lattice's
   linear size.
 - Multi-route search at 24 routes and more: no seed was proved optimal within the default budget of 10^6 nodes;
   the result is `resource_limited` with bounds (search-results.md).

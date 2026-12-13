@@ -43,7 +43,7 @@ Machine: {'machine': 'Darwin 27.2.0 arm64, Apple M3 Ultra, 32 logical CPUs', 'py
   full record is 58.6x faster.
 - Network equilibrium of 10^5 members: **3.4 s** through the Python API (target: seconds): met. Separate runs on
   the same machine measured 1.6–3.6 s, depending mostly on how many cores rayon used and how loaded they were.
-- 10^6 members: 44 s (API) / 37 s (Rust only), well outside "seconds". CG iterations grow with the lattice's
+- 10^6 members: 44 s (API) / 37 s (Rust only), well outside "seconds" (measured before lattice specifications were capped at 580,400 bonds; a network that size must now be passed as an explicit `samya.elastic-model/1`). CG iterations grow with the lattice's
   linear size (71 → 270 → 707 → 2446).
 - Network cascade: 12 s for 10^5 members with five rounds (bounded by a budget of five equilibrium solves). The
   10^6 cascade was not run. Rounds after heavy breakage often end `resource_limited` (see

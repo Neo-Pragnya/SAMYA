@@ -455,3 +455,11 @@ def test_bundles_as_networks_agree_with_the_exact_cascade_on_400_cases() -> None
         if (str(r.state), [list(b) for b in r.removed_batches]) != (state, expected):
             disagreements.append((ks, ss, load, protocol, rule, str(r.state)))
     assert disagreements == []
+
+
+def test_lattice_size_is_capped_by_a_memory_budget() -> None:
+    """A lattice specification of a few bytes cannot expand past about 2 GB of working memory: at the
+    measured 3.7 KB per bond (the costliest path, `build_lattice` into Python objects) that is 580,400 bonds."""
+    with pytest.raises(samya.ValidationError) as exc:
+        samya.build_lattice(samya.Lattice("big", samya.LatticeKind.TRIANGULATED, 450, 450))
+    assert exc.value.code == "validation.domain"

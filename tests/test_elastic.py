@@ -145,3 +145,12 @@ def test_pruned_members_are_not_broken_bonds_and_do_not_tear_the_mesh() -> None:
     assert len(pruned) == 2
     assert not pruned & set(run["broken_bonds"])
     assert len(run["broken_bonds"]) == 70
+
+
+def test_display_refuses_more_than_sixteen_bandwidths() -> None:
+    """The display costs tracers x grid^2 per bandwidth, so the bandwidth list is capped at 16."""
+    run = samya.run_elastic_experiment(experiment())
+    samya.display_elastic_run(run, [0.1 * (i + 1) for i in range(16)], grid=8)
+    with pytest.raises(samya.ValidationError) as exc:
+        samya.display_elastic_run(run, [0.1 * (i + 1) for i in range(17)], grid=8)
+    assert exc.value.code == "validation.domain"
