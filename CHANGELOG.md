@@ -24,7 +24,21 @@ First release.
   and the conformance adapter parse files as strictly as the core (UTF-8, no repeated keys, no `NaN`), and exit
   2 with a JSON error otherwise.
 - **Size limits.** A graph given as columns has at most 2^25 vertices; logistics quantities and total supply
-  are at most 2^53 - 1, with supply times the arc-cost sum below 2^120.
+  are at most 2^53 - 1, with supply times the arc-cost sum below 2^120; a lattice specification expands to at
+  most 580,400 bonds (2 GiB at the measured 3.7 KB per bond); an elastic display takes at most 16 bandwidths.
+  `docs/concepts/resource-use.md` lists the enforced limits and the measured costs of the paths that have no
+  budget, which callers handling untrusted input must limit themselves.
+- **Finite numbers only.** An equilibrium is never `converged` unless every reported number is finite: values
+  beyond binary64 end it `resource_limited` with stop reason `non_finite_values`, and `evaluate_members`
+  refuses such a configuration with `validation.domain`.
+- **Line search at the floating-point floor.** Where the Armijo decrease is below the energy's rounding error,
+  Newton steps are judged by the free residual, so tolerances near that floor no longer stall trivial solves;
+  parallel bundles written as networks agree with the exact cascade on 1,600 random cases.
+- **Elastic runs keep pruned and broken apart.** `broken_bonds` holds fractured bonds only, only they tear the
+  mesh, and members the cascade pruned are listed in `pruned_bonds`.
+- **Unknowns under an exhausted search budget.** A `resource_limited` multi-route result that falls short of
+  demand lists its unknowns in `missing_inputs`; they are `unresolved_inputs` only when the incumbent meets the
+  demand.
 - **Releases come from CI-built artifacts only.** `make publish-pypi` refuses a wheel that contains the local
   home directory (`scripts/check_release_paths.py`), and local wheel builds remap build paths out of the
   native module.

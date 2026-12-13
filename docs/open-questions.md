@@ -84,7 +84,8 @@ Open:
   solve on the split mesh would let the two sides of a tear move apart physically.
 - **`compare` for member reports** is not implemented.
 - **Exact fracture with long denominators** has no size budget: the common denominators grow with the number of
-  members times the digits per member (50 members with 4000-digit stiffnesses take about two minutes).
+  members times the digits per member (measured costs in `docs/concepts/resource-use.md`). Logistics and the
+  costed multi-route search have no time budget either; the same page gives their costs.
 
 ## Questions for the specification owner
 
