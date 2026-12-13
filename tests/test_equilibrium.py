@@ -294,3 +294,31 @@ def test_float_results_verify_after_a_python_round_trip() -> None:
     doc = r.to_dict()
     sealed = doc.pop("result_sha256")
     assert samya.digest(doc) == sealed
+
+
+@pytest.mark.parametrize("disp", [0.1, 1e9, 1e15])
+def test_seal_recomputes_for_floats_of_every_magnitude(disp: float) -> None:
+    """The seal is over the canonical bytes `digest` writes, also for floats of 1e16 and more (``5e+29``)."""
+    model = samya.ElasticModel(
+        model_id="o",
+        topology=samya.Topology.NETWORK,
+        dimension=1,
+        nodes=(Node("S", (0.0,)), Node("P", (1.0,))),
+        supports=("S",),
+        members=(
+            Member(
+                id="a",
+                law=MemberLaw.SPRING,
+                from_node="S",
+                to_node="P",
+                rest_length=1.0,
+                stiffness=1.0,
+            ),
+        ),
+    )
+    scenario = NetworkScenario(
+        "s", Tolerance(1e-9, 1e-12, 1.0), prescribed=(Prescribed("P", (disp,)),)
+    )
+    doc = samya.solve_equilibrium(model, scenario).to_dict()
+    seal = doc.pop("result_sha256")
+    assert samya.digest(doc) == seal

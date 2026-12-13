@@ -189,12 +189,12 @@ pub fn write_u128(out: &mut Vec<u8>, mut v: u128) {
     out.extend_from_slice(&tmp[i..]);
 }
 
-/// Append a float as serde_json writes a finite `f64` (shortest round-trip form); non-finite values are `null`.
+/// Append a float exactly as serde_json writes a finite `f64` (shortest round-trip form, `5e+29` style
+/// exponents); non-finite values are `null`. It goes through serde_json's own writer so these bytes and
+/// [`crate::canonical`] (which seals and verifies through `serde_json::Value`) can never spell a float
+/// differently.
 pub fn write_f64(out: &mut Vec<u8>, v: f64) {
-    if v.is_finite() {
-        let mut b = ryu::Buffer::new();
-        out.extend_from_slice(b.format_finite(v).as_bytes());
-    } else {
+    if !v.is_finite() || serde_json::to_writer(&mut *out, &v).is_err() {
         out.extend_from_slice(b"null");
     }
 }
@@ -535,6 +535,37 @@ mod tests {
     use crate::canonical;
     use proptest::prelude::*;
     use serde_json::json;
+
+    #[test]
+    fn write_f64_spells_floats_as_the_canonical_writer() {
+        let mut values = vec![
+            0.0,
+            -0.0,
+            0.1,
+            1.5,
+            5e29,
+            -5e29,
+            1e16,
+            1e15,
+            1e-5,
+            1e-9,
+            1e-300,
+            f64::MAX,
+        ];
+        values.extend((-320..=308).map(|e| 1.234_567 * 10f64.powi(e)));
+        for v in values.into_iter().filter(|v| v.is_finite()) {
+            let mut out = Vec::new();
+            write_f64(&mut out, v);
+            assert_eq!(
+                String::from_utf8(out).unwrap(),
+                canonical::canonical_json(&json!(v)),
+                "{v:e}"
+            );
+        }
+        let mut out = Vec::new();
+        write_f64(&mut out, f64::NAN);
+        assert_eq!(out, b"null");
+    }
 
     fn arb_value() -> impl Strategy<Value = Value> {
         let leaf = prop_oneof![

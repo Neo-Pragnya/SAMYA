@@ -26,8 +26,6 @@ num-integer = "0.1"
 proptest = "1"
 # Data-parallel solves and batch passes.
 rayon = "1"
-# Shortest round-trip float formatting for canonical JSON.
-ryu = "1"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
