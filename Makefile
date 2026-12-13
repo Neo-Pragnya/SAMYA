@@ -86,8 +86,8 @@ verify: fmt-check clippy rust-test deny lint format-check typecheck coverage tra
 build: check-uv
 	rm -rf dist
 	find python -name __pycache__ -prune -exec rm -rf {} +
-	$(UV) run maturin sdist --out dist
-	$(UV) run maturin build --release --out dist
+	$(UV) run --extra dev maturin sdist --out dist
+	$(UV) run --extra dev maturin build --release --out dist
 	ls -lh dist/
 
 build-check: build
@@ -96,7 +96,7 @@ build-check: build
 # The host wheel only (used by verify and acceptance).
 wheel: check-uv
 	find python -name __pycache__ -prune -exec rm -rf {} +
-	$(UV) run maturin build --release --out dist
+	$(UV) run --extra dev maturin build --release --out dist
 
 # Release set from this machine: sdist + host wheel + manylinux2014 wheels (ESHANA precedent).
 dist: build dist-linux
@@ -104,9 +104,9 @@ dist: build dist-linux
 # manylinux2014 x86_64 and aarch64 through zig (ziglang is in the dev extra; .venv/bin must be on PATH for it).
 dist-linux:
 	rustup target add x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu
-	PATH="$(CURDIR)/.venv/bin:$$PATH" $(UV) run maturin build --release --zig \
+	PATH="$(CURDIR)/.venv/bin:$$PATH" $(UV) run --extra dev maturin build --release --zig \
 	  --target x86_64-unknown-linux-gnu --compatibility manylinux2014 --out dist
-	PATH="$(CURDIR)/.venv/bin:$$PATH" $(UV) run maturin build --release --zig \
+	PATH="$(CURDIR)/.venv/bin:$$PATH" $(UV) run --extra dev maturin build --release --zig \
 	  --target aarch64-unknown-linux-gnu --compatibility manylinux2014 --out dist
 
 # ── Oldest supported Python ──────────────────────────────────────────────────
