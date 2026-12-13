@@ -1,0 +1,597 @@
+//! Batch capacity allocation: many independent single-route problems in one call.
+//!
+//! The input is columnar: one integer column per quantity, with `-1` meaning unknown (`null`). Row `i` stands
+//! for the documents [`row_documents`] builds (model `model_id`, route `fallback`, optional resource `shared`,
+//! scenario `<scenario_prefix><i>`), so its answer is defined by the single call on those documents.
+//!
+//! Output is columnar too: a status code, recovered and unmet per row (`-1` when unknown). With `seal` set, each
+//! row's full sealed `samya.allocation-result/1` is also produced, byte-identical to
+//! [`crate::capacity::allocate_documents_text`] on the row's documents (the batch calls exactly that, in
+//! parallel). Without `seal` no digest is computed: that is the explicitly unsealed bulk mode.
+//!
+//! Column sentinels below `-1` are reserved for a host bridge: [`NEGATIVE`] (a negative integer was supplied),
+//! [`NOT_AN_INTEGER`] and [`TOO_LARGE`]. Each one is reported as the matching validation error at its row.
+
+use crate::capacity;
+use crate::error::{ErrorCode, Result, SamyaError};
+use crate::json::{as_array, as_object, check_keys, nonneg_int, opt_str, required};
+use rayon::prelude::*;
+use serde_json::{json, Value};
+use std::sync::atomic::{AtomicBool, Ordering};
+
+/// Unknown (`null`).
+pub const NULL: i64 = -1;
+/// A host bridge saw a negative integer.
+pub const NEGATIVE: i64 = i64::MIN;
+/// A host bridge saw something that is not an integer (or `null`).
+pub const NOT_AN_INTEGER: i64 = i64::MIN + 1;
+/// A host bridge saw an integer above `i64::MAX`.
+pub const TOO_LARGE: i64 = i64::MIN + 2;
+
+/// Status codes of the `status` column, in code order.
+pub const STATUS_CODES: [&str; 3] = ["complete", "partial", "unknown"];
+
+/// Schema of the batch header.
+pub const BATCH_SCHEMA: &str = "samya.allocation-batch/1";
+
+/// Input columns. All have the same length.
+#[derive(Debug, Clone, Copy)]
+pub struct Columns<'a> {
+    /// Displaced demand per row (never unknown).
+    pub demand: &'a [i64],
+    /// Route capacity (`-1` unknown).
+    pub capacity: &'a [i64],
+    /// Existing load (`-1` unknown).
+    pub used: &'a [i64],
+    /// Eligibility: 0 or 1 (anything else is invalid).
+    pub eligible: &'a [u8],
+    /// Shared headroom (`-1` unknown); `None` when no row models a shared resource.
+    pub headroom: Option<&'a [i64]>,
+    /// Whether the row models the shared resource (0/1); `None` means every row does when `headroom` is given.
+    pub modeled: Option<&'a [u8]>,
+}
+
+/// Batch options.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Options {
+    /// Unit of every quantity.
+    pub unit: String,
+    /// Model ID of every row's model document.
+    pub model_id: String,
+    /// Scenario ID prefix; row `i` gets `<prefix><i>`.
+    pub scenario_prefix: String,
+    /// Produce each row's sealed result document.
+    pub seal: bool,
+}
+
+impl Default for Options {
+    fn default() -> Self {
+        Options {
+            unit: "reads/min".to_owned(),
+            model_id: "capacity-batch".to_owned(),
+            scenario_prefix: "row-".to_owned(),
+            seal: true,
+        }
+    }
+}
+
+/// Batch output.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Output {
+    /// Status code per row (index into [`STATUS_CODES`]).
+    pub status: Vec<u8>,
+    /// Recovered per row (`-1` unknown).
+    pub recovered: Vec<i64>,
+    /// Unmet per row (`-1` unknown).
+    pub unmet: Vec<i64>,
+    /// With `seal`: every row's sealed result text, concatenated.
+    pub sealed: Option<Vec<u8>>,
+    /// With `seal`: `n + 1` byte offsets into `sealed`.
+    pub offsets: Option<Vec<u64>>,
+}
+
+fn quantity(col: &str, i: usize, v: i64, nullable: bool) -> Result<Option<u64>> {
+    if v >= 0 {
+        return Ok(Some(v as u64));
+    }
+    if v == NULL && nullable {
+        return Ok(None);
+    }
+    let path = format!("/columns/{col}/{i}");
+    match v {
+        NULL if nullable => Ok(None),
+        NOT_AN_INTEGER => Err(SamyaError::new(
+            ErrorCode::Field,
+            path,
+            "expected an integer or null",
+        )),
+        TOO_LARGE => Err(SamyaError::new(
+            ErrorCode::InvalidNumber,
+            path,
+            "integers in a batch column must fit in a signed 64-bit integer",
+        )),
+        v if v < 0 => Err(SamyaError::new(
+            ErrorCode::NegativeQuantity,
+            path,
+            if nullable {
+                "must be a nonnegative integer, or -1 for unknown"
+            } else {
+                "must be a nonnegative integer"
+            },
+        )),
+        v => Ok(Some(v as u64)),
+    }
+}
+
+fn flag(col: &str, i: usize, b: u8) -> Result<bool> {
+    match b {
+        0 => Ok(false),
+        1 => Ok(true),
+        _ => Err(SamyaError::new(
+            ErrorCode::Field,
+            format!("/columns/{col}/{i}"),
+            "must be true or false",
+        )),
+    }
+}
+
+/// One validated row.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RowInput {
+    /// Demand.
+    pub demand: u64,
+    /// Capacity (`None` unknown).
+    pub capacity: Option<u64>,
+    /// Used (`None` unknown).
+    pub used: Option<u64>,
+    /// Eligibility.
+    pub eligible: bool,
+    /// `None`: no shared resource modeled; `Some(None)`: modeled, unknown; `Some(Some(h))`: measured.
+    pub headroom: Option<Option<u64>>,
+}
+
+fn check_lengths(cols: &Columns<'_>) -> Result<()> {
+    let n = cols.demand.len();
+    let mut lens = vec![
+        ("capacity", cols.capacity.len()),
+        ("used", cols.used.len()),
+        ("eligible", cols.eligible.len()),
+    ];
+    if let Some(h) = cols.headroom {
+        lens.push(("shared_headroom", h.len()));
+    }
+    if let Some(m) = cols.modeled {
+        if cols.headroom.is_none() {
+            return Err(SamyaError::new(
+                ErrorCode::Field,
+                "/columns/shared_modeled",
+                "shared_modeled needs a shared_headroom column",
+            ));
+        }
+        lens.push(("shared_modeled", m.len()));
+    }
+    for (name, len) in lens {
+        if len != n {
+            return Err(SamyaError::new(
+                ErrorCode::Field,
+                format!("/columns/{name}"),
+                format!("column has {len} rows but demand has {n}"),
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Validate row `i` (lengths already checked).
+pub fn row(cols: &Columns<'_>, i: usize) -> Result<RowInput> {
+    let headroom = match cols.headroom {
+        None => None,
+        Some(h) => {
+            let modeled = match cols.modeled {
+                None => true,
+                Some(m) => flag("shared_modeled", i, m[i])?,
+            };
+            if modeled {
+                Some(quantity("shared_headroom", i, h[i], true)?)
+            } else {
+                None
+            }
+        }
+    };
+    Ok(RowInput {
+        demand: quantity("demand", i, cols.demand[i], false)?.unwrap_or(0),
+        capacity: quantity("capacity", i, cols.capacity[i], true)?,
+        used: quantity("used", i, cols.used[i], true)?,
+        eligible: flag("eligible", i, cols.eligible[i])?,
+        headroom,
+    })
+}
+
+/// The single-route answer for one row: `(status code, recovered, unmet)`, the same as the single call gives.
+pub fn answer(r: &RowInput) -> (u8, Option<u64>) {
+    if r.demand == 0 {
+        return (0, Some(0));
+    }
+    if !r.eligible {
+        return (1, Some(0));
+    }
+    let (Some(c), Some(u)) = (r.capacity, r.used) else {
+        return (2, None);
+    };
+    let mut x = r.demand.min(c.saturating_sub(u));
+    match r.headroom {
+        Some(None) => return (2, None),
+        Some(Some(h)) => x = x.min(h),
+        None => {}
+    }
+    (if x == r.demand { 0 } else { 1 }, Some(x))
+}
+
+fn opt(v: Option<u64>) -> Value {
+    v.map_or(Value::Null, |x| json!(x))
+}
+
+/// The model and scenario documents that row `i` stands for.
+pub fn row_documents(r: &RowInput, i: usize, options: &Options) -> (Value, Value) {
+    let mut route = json!({"id": "fallback", "capacity": opt(r.capacity), "used": opt(r.used)});
+    let mut model = json!({
+        "schema": "samya.capacity-model/1",
+        "model_id": options.model_id,
+        "unit": options.unit,
+    });
+    if let Some(h) = r.headroom {
+        route["resources"] = json!(["shared"]);
+        model["resources"] = json!([{"id": "shared", "headroom": opt(h)}]);
+    }
+    model["routes"] = json!([route]);
+    let scenario = json!({
+        "schema": "samya.outage-scenario/1",
+        "scenario_id": format!("{}{i}", options.scenario_prefix),
+        "demand": r.demand,
+        "unit": options.unit,
+        "fallback_routes": ["fallback"],
+        "eligibility": {"fallback": r.eligible},
+    });
+    (model, scenario)
+}
+
+/// The sealed result text of row `i` (the single call on the row's documents).
+pub fn row_sealed(r: &RowInput, i: usize, options: &Options) -> Result<String> {
+    let (m, s) = row_documents(r, i, options);
+    capacity::allocate_documents_text(&m, &s)
+}
+
+/// Rows below this count are solved on the calling thread.
+const PARALLEL_MIN: usize = 4096;
+
+fn check_options(options: &Options) -> Result<()> {
+    for (name, v) in [("unit", &options.unit), ("model_id", &options.model_id)] {
+        if v.is_empty() {
+            return Err(SamyaError::new(
+                ErrorCode::Field,
+                format!("/options/{name}"),
+                "must not be empty",
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Solve every row. Invalid input anywhere is a validation error naming the first offending row.
+pub fn allocate_columns(cols: &Columns<'_>, options: &Options) -> Result<Output> {
+    check_options(options)?;
+    check_lengths(cols)?;
+    let n = cols.demand.len();
+    let mut status = vec![0u8; n];
+    let mut recovered = vec![NULL; n];
+    let mut unmet = vec![NULL; n];
+    let invalid = AtomicBool::new(false);
+    let fill = |(i, ((s, rec), un)): (usize, ((&mut u8, &mut i64), &mut i64))| {
+        let Ok(r) = row(cols, i) else {
+            invalid.store(true, Ordering::Relaxed);
+            return;
+        };
+        let (code, x) = answer(&r);
+        *s = code;
+        if let Some(x) = x {
+            *rec = x as i64;
+            *un = (r.demand - x) as i64;
+        }
+    };
+    if n >= PARALLEL_MIN {
+        status
+            .par_iter_mut()
+            .zip(recovered.par_iter_mut())
+            .zip(unmet.par_iter_mut())
+            .enumerate()
+            .with_min_len(PARALLEL_MIN / 4)
+            .for_each(fill);
+    } else {
+        status
+            .iter_mut()
+            .zip(recovered.iter_mut())
+            .zip(unmet.iter_mut())
+            .enumerate()
+            .for_each(fill);
+    }
+    if invalid.load(Ordering::Relaxed) {
+        // Report the first offending row, whichever thread saw an error first.
+        for i in 0..n {
+            row(cols, i)?;
+        }
+    }
+    let (sealed, offsets) = if options.seal {
+        let texts: Vec<String> = (0..n)
+            .into_par_iter()
+            .with_min_len(64)
+            .map(|i| row_sealed(&row(cols, i)?, i, options))
+            .collect::<Result<Vec<_>>>()?;
+        let total: usize = texts.iter().map(String::len).sum();
+        let mut blob = Vec::with_capacity(total);
+        let mut offsets = Vec::with_capacity(n + 1);
+        offsets.push(0u64);
+        for t in &texts {
+            blob.extend_from_slice(t.as_bytes());
+            offsets.push(blob.len() as u64);
+        }
+        (Some(blob), Some(offsets))
+    } else {
+        (None, None)
+    };
+    Ok(Output {
+        status,
+        recovered,
+        unmet,
+        sealed,
+        offsets,
+    })
+}
+
+/// The batch header: schema, count, unit, IDs, status codes and whether rows are sealed.
+pub fn header(n: usize, options: &Options) -> Value {
+    json!({
+        "schema": BATCH_SCHEMA,
+        "count": n,
+        "unit": options.unit,
+        "model_id": options.model_id,
+        "scenario_prefix": options.scenario_prefix,
+        "status_codes": STATUS_CODES,
+        "null": NULL,
+        "sealed": options.seal,
+        "solver": {"name": capacity::SOLVER, "version": crate::VERSION},
+    })
+}
+
+/// Parse batch options from JSON (`{"unit", "model_id", "scenario_prefix", "seal"}`, all optional).
+pub fn parse_options(v: Option<&Value>) -> Result<Options> {
+    let mut o = Options::default();
+    let Some(v) = v else {
+        return Ok(o);
+    };
+    let path = "/options";
+    let obj = as_object(v, path)?;
+    check_keys(obj, &["unit", "model_id", "scenario_prefix", "seal"], path)?;
+    if let Some(u) = opt_str(obj, "unit", path)? {
+        o.unit = u.to_owned();
+    }
+    if let Some(m) = opt_str(obj, "model_id", path)? {
+        o.model_id = m.to_owned();
+    }
+    if let Some(p) = obj.get("scenario_prefix") {
+        o.scenario_prefix = p
+            .as_str()
+            .ok_or_else(|| {
+                SamyaError::new(
+                    ErrorCode::Field,
+                    "/options/scenario_prefix",
+                    "expected a string",
+                )
+            })?
+            .to_owned();
+    }
+    if let Some(s) = obj.get("seal") {
+        o.seal = s.as_bool().ok_or_else(|| {
+            SamyaError::new(ErrorCode::Field, "/options/seal", "expected true or false")
+        })?;
+    }
+    Ok(o)
+}
+
+fn int_column(v: &Value, name: &str) -> Result<Vec<i64>> {
+    let path = format!("/columns/{name}");
+    as_array(v, &path)?
+        .iter()
+        .enumerate()
+        .map(|(i, x)| match x {
+            Value::Null => Ok(NULL),
+            other => {
+                let u = nonneg_int(other, &format!("{path}/{i}"))?;
+                i64::try_from(u).or(Ok(TOO_LARGE))
+            }
+        })
+        .collect()
+}
+
+fn bool_column(v: &Value, name: &str) -> Result<Vec<u8>> {
+    let path = format!("/columns/{name}");
+    as_array(v, &path)?
+        .iter()
+        .map(|x| Ok(x.as_bool().map_or(2, u8::from)))
+        .collect()
+}
+
+/// JSON form (for the CLI and non-Python hosts): `{"columns": {...}, "options": {...}}` →
+/// `{header..., "status": [...], "recovered": [...], "unmet": [...], "results": [...]?}`.
+pub fn allocate_json(request: &Value) -> Result<Value> {
+    let o = as_object(request, "")?;
+    check_keys(o, &["columns", "options"], "")?;
+    let options = parse_options(o.get("options"))?;
+    let c = as_object(required(o, "columns", "")?, "/columns")?;
+    check_keys(
+        c,
+        &[
+            "demand",
+            "capacity",
+            "used",
+            "eligible",
+            "shared_headroom",
+            "shared_modeled",
+        ],
+        "/columns",
+    )?;
+    let demand = int_column(required(c, "demand", "/columns")?, "demand")?;
+    let capacity = int_column(required(c, "capacity", "/columns")?, "capacity")?;
+    let used = int_column(required(c, "used", "/columns")?, "used")?;
+    let eligible = bool_column(required(c, "eligible", "/columns")?, "eligible")?;
+    let headroom = c
+        .get("shared_headroom")
+        .map(|v| int_column(v, "shared_headroom"))
+        .transpose()?;
+    let modeled = c
+        .get("shared_modeled")
+        .map(|v| bool_column(v, "shared_modeled"))
+        .transpose()?;
+    let cols = Columns {
+        demand: &demand,
+        capacity: &capacity,
+        used: &used,
+        eligible: &eligible,
+        headroom: headroom.as_deref(),
+        modeled: modeled.as_deref(),
+    };
+    let out = allocate_columns(&cols, &options)?;
+    let mut h = header(demand.len(), &options);
+    let nullable = |v: &[i64]| -> Value {
+        Value::Array(
+            v.iter()
+                .map(|&x| if x == NULL { Value::Null } else { json!(x) })
+                .collect(),
+        )
+    };
+    h["status"] = Value::Array(
+        out.status
+            .iter()
+            .map(|&s| json!(STATUS_CODES[s as usize]))
+            .collect(),
+    );
+    h["recovered"] = nullable(&out.recovered);
+    h["unmet"] = nullable(&out.unmet);
+    if let (Some(blob), Some(offsets)) = (&out.sealed, &out.offsets) {
+        let mut results = Vec::with_capacity(demand.len());
+        for w in offsets.windows(2) {
+            let text = std::str::from_utf8(&blob[w[0] as usize..w[1] as usize]).unwrap_or("null");
+            results.push(crate::json::parse_strict(text)?);
+        }
+        h["results"] = Value::Array(results);
+    }
+    Ok(h)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::capacity::allocate_documents;
+    use proptest::prelude::*;
+
+    fn arb_row() -> impl Strategy<Value = RowInput> {
+        (
+            0u64..60,
+            prop::option::of(0u64..60),
+            prop::option::of(0u64..60),
+            any::<bool>(),
+            prop::option::of(prop::option::of(0u64..60)),
+        )
+            .prop_map(|(demand, capacity, used, eligible, headroom)| RowInput {
+                demand,
+                capacity,
+                used,
+                eligible,
+                headroom,
+            })
+    }
+
+    proptest! {
+        #[test]
+        fn columns_equal_single_call(rows in prop::collection::vec(arb_row(), 1..40)) {
+            let enc = |v: Option<u64>| v.map_or(NULL, |x| x as i64);
+            let demand: Vec<i64> = rows.iter().map(|r| r.demand as i64).collect();
+            let capacity: Vec<i64> = rows.iter().map(|r| enc(r.capacity)).collect();
+            let used: Vec<i64> = rows.iter().map(|r| enc(r.used)).collect();
+            let eligible: Vec<u8> = rows.iter().map(|r| u8::from(r.eligible)).collect();
+            let headroom: Vec<i64> = rows.iter().map(|r| enc(r.headroom.flatten())).collect();
+            let modeled: Vec<u8> = rows.iter().map(|r| u8::from(r.headroom.is_some())).collect();
+            let cols = Columns {
+                demand: &demand, capacity: &capacity, used: &used, eligible: &eligible,
+                headroom: Some(&headroom), modeled: Some(&modeled),
+            };
+            let options = Options::default();
+            let out = allocate_columns(&cols, &options).unwrap();
+            let blob = out.sealed.unwrap();
+            let offsets = out.offsets.unwrap();
+            for (i, r) in rows.iter().enumerate() {
+                let (m, s) = row_documents(r, i, &options);
+                let single = allocate_documents(&m, &s).unwrap();
+                prop_assert_eq!(single["status"].as_str().unwrap(), STATUS_CODES[out.status[i] as usize]);
+                prop_assert_eq!(single["recovered"].as_i64().unwrap_or(NULL), out.recovered[i]);
+                prop_assert_eq!(single["unmet"].as_i64().unwrap_or(NULL), out.unmet[i]);
+                let text = std::str::from_utf8(&blob[offsets[i] as usize..offsets[i + 1] as usize]).unwrap();
+                prop_assert_eq!(text, crate::canonical::canonical_json(&single));
+            }
+        }
+    }
+
+    #[test]
+    fn invalid_cells_name_their_row() {
+        let cols = Columns {
+            demand: &[1, 2],
+            capacity: &[1, NOT_AN_INTEGER],
+            used: &[0, 0],
+            eligible: &[1, 1],
+            headroom: None,
+            modeled: None,
+        };
+        let e = allocate_columns(&cols, &Options::default()).unwrap_err();
+        assert_eq!(
+            (e.code, e.path.as_str()),
+            (ErrorCode::Field, "/columns/capacity/1")
+        );
+        let cols = Columns {
+            demand: &[-1],
+            capacity: &[1],
+            used: &[0],
+            eligible: &[1],
+            headroom: None,
+            modeled: None,
+        };
+        let e = allocate_columns(&cols, &Options::default()).unwrap_err();
+        assert_eq!(e.code, ErrorCode::NegativeQuantity);
+        let cols = Columns {
+            demand: &[1],
+            capacity: &[1, 2],
+            used: &[0],
+            eligible: &[1],
+            headroom: None,
+            modeled: None,
+        };
+        assert_eq!(
+            allocate_columns(&cols, &Options::default())
+                .unwrap_err()
+                .code,
+            ErrorCode::Field
+        );
+        let cols = Columns {
+            demand: &[1],
+            capacity: &[TOO_LARGE],
+            used: &[0],
+            eligible: &[3],
+            headroom: None,
+            modeled: None,
+        };
+        assert_eq!(
+            allocate_columns(&cols, &Options::default())
+                .unwrap_err()
+                .code,
+            ErrorCode::InvalidNumber
+        );
+    }
+}

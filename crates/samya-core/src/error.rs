@@ -42,6 +42,9 @@ pub enum ErrorCode {
     UnsupportedFeature,
     /// The operation name is not known.
     UnsupportedOperation,
+    // --- discrete (Stage B) ---
+    /// A benchmark feature was observed after its scenario cut-off and the declared policy rejects the run.
+    TemporalLeakage,
 }
 
 impl ErrorCode {
@@ -64,6 +67,8 @@ impl ErrorCode {
             ErrorCode::UnsupportedSchemaVersion => "unsupported.schema_version",
             ErrorCode::UnsupportedFeature => "unsupported.feature",
             ErrorCode::UnsupportedOperation => "unsupported.operation",
+            // --- discrete (Stage B) ---
+            ErrorCode::TemporalLeakage => "validation.temporal_leakage",
         }
     }
 }

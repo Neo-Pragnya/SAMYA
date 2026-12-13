@@ -13,6 +13,16 @@
 //! - [`profile`]: the small conformance projections used by the specification's golden vectors.
 //! - [`api`]: one JSON-text entry point for every host.
 //!
+//! Stage B, discrete package:
+//!
+//! - [`resource`]: multi-route allocation with shared resources, costs and latency bounds (SAM-RESOURCE,
+//!   INT-ROUTES numeric projection), reached through [`capacity`].
+//! - [`batch`]: many single-route problems in one call, column-wise (performance of the capacity path).
+//! - [`flow`] and [`logistics`]: time-expanded min-cost max-flow with inclusive deadlines (SAM-LOGISTICS).
+//! - [`geometry`]: component counts and 0-dimensional persistence of a distance graph (SAM-GEOMETRY).
+//! - [`bench`]: paired benchmark reports against a declared baseline (SAM-BENCH).
+//! - [`canon`] and [`decimal`]: one-pass canonical sealing; exact decimals.
+//!
 //! Every function takes and returns JSON values; results carry `input_sha256` and `result_sha256` over canonical
 //! JSON ([`canonical`]).
 
@@ -29,6 +39,15 @@ pub mod mechanics;
 pub mod profile;
 pub mod schema;
 pub mod time;
+// --- discrete (Stage B) ---
+pub mod batch;
+pub mod bench;
+pub mod canon;
+pub mod decimal;
+pub mod flow;
+pub mod geometry;
+pub mod logistics;
+pub mod resource;
 
 pub use error::{ErrorCode, SamyaError};
 
