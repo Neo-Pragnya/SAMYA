@@ -34,6 +34,9 @@ pub const THRESHOLD_QUERY: &str = "samya.threshold-query";
 pub const COMPONENT_RESULT: &str = "samya.component-result";
 /// Solver identity.
 pub const SOLVER: &str = "samya.geometry.union-find";
+/// The most vertices a graph given as columns may declare. A vertex count is a bare integer, so without a cap a
+/// request of a few bytes could ask the core to allocate names and union-find arrays for 10^12 vertices.
+pub const MAX_COLUMN_VERTICES: usize = 1 << 25;
 
 /// A validated distance graph.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -547,6 +550,13 @@ pub fn graph_from_columns(c: &GraphColumns) -> Result<DistanceGraph> {
             ErrorCode::Domain,
             child(cp, "vertices"),
             "a distance graph needs at least one vertex",
+        ));
+    }
+    if n > MAX_COLUMN_VERTICES {
+        return Err(SamyaError::new(
+            ErrorCode::Domain,
+            child(cp, "vertices"),
+            format!("at most {MAX_COLUMN_VERTICES} vertices, found {n}"),
         ));
     }
     let rows = c.a.len();

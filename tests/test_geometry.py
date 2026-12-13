@@ -259,3 +259,11 @@ def test_columns_reject_bad_input_with_typed_errors() -> None:
         samya.component_counts_columns(object(), [1], [1], 2, (1,))
     with pytest.raises(samya.ValidationError):
         samya.component_counts_columns([0], [1], [1], 2, (1,), distance_scale=19)
+
+
+@pytest.mark.parametrize("vertices", [2**62, 2**64 - 1, 10**12])
+def test_columns_vertex_count_above_cap_is_validation_error(vertices: int) -> None:
+    """A bare vertex count is capped before anything is allocated (it used to panic or allocate terabytes)."""
+    with pytest.raises(samya.ValidationError) as exc:
+        samya.component_counts_columns([0], [0], [1], vertices, ["1"])
+    assert exc.value.code == "validation.domain"

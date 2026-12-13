@@ -46,7 +46,8 @@ requested thresholds. The cost is O(E log E) for the sort plus near-linear union
 `b[i]` are vertex indices, `distance[i]` is an integer meaning `d · 10^-distance_scale` (or a list of decimal
 strings), and `vertices` is the vertex count or the list of names. Integer columns can be `array.array("q")`,
 NumPy `int64`/`int32` arrays, packed little-endian int64 `bytes`, or lists. The columns cross into the core once
-and the GIL is released while it works.
+and the GIL is released while it works. A graph given as columns has at most 2^25 (33,554,432) vertices; a larger
+count is `validation.domain`, refused before anything is allocated.
 
 The call stands for the `samya.distance-graph/1` document with the vertex names in index order (`"0"`, `"1"`, …
 when only a count is given) and one edge per row; its sealed result is byte-identical to `component_counts` on
