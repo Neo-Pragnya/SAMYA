@@ -12,6 +12,7 @@ pub mod member;
 
 // --- mechanics (Stage B) ---
 pub mod canon;
+pub mod elastic;
 pub mod equilibrium;
 pub mod lattice;
 pub mod net_result;

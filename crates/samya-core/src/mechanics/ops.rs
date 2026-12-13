@@ -11,7 +11,12 @@ use crate::json::{as_object, check_keys, parse_strict, required};
 use serde_json::{json, Value};
 
 /// Operations this module answers through [`crate::api::run`].
-pub const OPERATIONS: &[&str] = &["solve_equilibrium"];
+pub const OPERATIONS: &[&str] = &[
+    "solve_equilibrium",
+    "build_lattice",
+    "run_elastic_experiment",
+    "elastic_display",
+];
 
 fn parsed(bytes: &[u8]) -> Value {
     // Canonical JSON written by this crate always parses.
@@ -42,6 +47,12 @@ fn run_bytes(operation: &str, request: Value) -> Option<Result<Vec<u8>>> {
 
 /// Run one of [`OPERATIONS`].
 pub fn run(operation: &str, request: &Value) -> Result<Value> {
+    match operation {
+        "build_lattice" => return build_lattice(request),
+        "run_elastic_experiment" => return super::elastic::run_documents(request),
+        "elastic_display" => return super::elastic::display_documents(request),
+        _ => {}
+    }
     match run_bytes(operation, request.clone()) {
         Some(bytes) => Ok(parsed(&bytes?)),
         None => Err(SamyaError::new(
@@ -50,6 +61,20 @@ pub fn run(operation: &str, request: &Value) -> Result<Value> {
             format!("unknown operation `{operation}`"),
         )),
     }
+}
+
+/// `build_lattice`: expand a `samya.lattice/1` specification into the explicit network model document.
+fn build_lattice(request: &Value) -> Result<Value> {
+    let o = as_object(request, "")?;
+    check_keys(o, &["model"], "")?;
+    let mesh = super::lattice::load_mesh(required(o, "model", "")?)?;
+    Ok(json!({
+        "model": super::lattice::to_model_document(&mesh.net),
+        "specification_sha256": mesh.net.sha256,
+        "nodes": mesh.net.nodes(),
+        "members": mesh.net.members(),
+        "triangles": mesh.triangles.len(),
+    }))
 }
 
 /// Whether a model document is solved as a network: `topology: network`, or a lattice specification.
