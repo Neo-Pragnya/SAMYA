@@ -1,0 +1,12 @@
+{
+  "schema": "samya.lattice/1",
+  "model_id": "tri-6x6",
+  "units": {"force": "N", "length": "m", "stiffness": "N/m"},
+  "kind": "triangulated",
+  "nx": 6,
+  "ny": 6,
+  "spacing_m": 1.0,
+  "law": "spring",
+  "stiffness": 1000.0,
+  "supports": "bottom"
+}

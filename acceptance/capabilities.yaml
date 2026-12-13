@@ -13,6 +13,8 @@ capabilities:
   - { id: SAM-MEMBER, title: "Member laws: signed force, energy, residual, reactions; coincident nodes rejected", dimension: core, blocker: true }
   - { id: SAM-CASCADE, title: "Rupture protocols: batch vs sequential, stable order, resource-limited without new fracture", dimension: core, blocker: true }
   - { id: SAM-FRACTURE, title: "Exact parallel fracture under force and extension control, strict threshold", dimension: core, blocker: true }
+  # --- mechanics (Stage B) ---
+  - { id: SAM-ELASTIC, title: "Elastic experiment: zero-crowding control, display sensitivity under one run ID", dimension: research, blocker: false }
 
 surface:   # every user-facing command, for CLI coverage reporting
   - samya            # bare command: --version and --help (options are not counted by the harness)
@@ -21,3 +23,8 @@ surface:   # every user-facing command, for CLI coverage reporting
   - samya members
   - samya compare
   - samya conformance-adapter
+  # --- mechanics (Stage B) ---
+  - samya equilibrium
+  - samya lattice
+  - samya elastic
+  - samya elastic-display

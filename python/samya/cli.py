@@ -90,5 +90,73 @@ def main(argv: Sequence[str] | None = None) -> int:
     return 0
 
 
+# --- mechanics (Stage B) ---
+_COMMANDS.update(
+    {
+        "equilibrium": (
+            "solve_equilibrium",
+            "model",
+            "scenario",
+            "Static equilibrium of a network or lattice (converged, underdetermined, no_load_path, "
+            "resource_limited).",
+        ),
+        "elastic-display": (
+            "elastic_display",
+            "run",
+            "display",
+            "Density estimates of a saved elastic run at several bandwidths (display sensitivity).",
+        ),
+    }
+)
+
+# Commands that take one document.
+_SINGLE = {
+    "lattice": (
+        "build_lattice",
+        "model",
+        "Expand a samya.lattice/1 specification into the explicit network model.",
+    ),
+    "elastic": (
+        "run_elastic_experiment",
+        "manifest",
+        "Run a samya.elastic-experiment/1 manifest (SAM-ELASTIC).",
+    ),
+}
+
+_two_document_parser = _parser
+_two_document_main = main
+
+
+def _parser() -> argparse.ArgumentParser:  # type: ignore[no-redef]
+    p = _two_document_parser()
+    sub = next(a for a in p._actions if isinstance(a, argparse._SubParsersAction))
+    for name, (_, doc, help_text) in _SINGLE.items():
+        sp = sub.add_parser(name, help=help_text, description=help_text)
+        sp.add_argument(
+            f"--{doc}", dest="a", required=True, help=f"JSON file (or - for stdin): the {doc}"
+        )
+        sp.add_argument("--indent", type=int, default=None, help="pretty-print with this indent")
+    return p
+
+
+def main(argv: Sequence[str] | None = None) -> int:  # type: ignore[no-redef]
+    words = list(sys.argv[1:] if argv is None else argv)
+    if not words or words[0] not in _SINGLE:
+        return _two_document_main(argv)
+    args = _parser().parse_args(words)
+    operation, doc, _ = _SINGLE[args.command]
+    try:
+        result = call(operation, {doc: _load(args.a)})
+    except (SamyaError, json.JSONDecodeError, OSError) as exc:
+        code = getattr(
+            exc, "code", "validation.invalid_json" if isinstance(exc, ValueError) else "io"
+        )
+        payload = {"code": code, "message": str(exc), "path": getattr(exc, "path", "")}
+        sys.stderr.write(json.dumps({"error": payload}) + "\n")
+        return 2
+    sys.stdout.write(json.dumps(result, indent=args.indent, sort_keys=True) + "\n")
+    return 0
+
+
 if __name__ == "__main__":  # pragma: no cover
     raise SystemExit(main())
