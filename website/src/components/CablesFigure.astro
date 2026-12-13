@@ -1,0 +1,125 @@
+---
+// The hero figure: three parallel cables (stiffness 10 N/m each; strengths A 3 N, B 5 N, C 8 N) share one load
+// plate under force control. Every number is the one asserted in tests/test_fracture.py (SAM-FRACTURE-AC01..AC03)
+// and walked through in docs/guides/getting-started.md. Forces are shared equally because the stiffnesses are equal.
+interface Cable {
+  id: "A" | "B" | "C";
+  strength: number;
+  /** final force in N, or the round in which the cable broke */
+  force?: string;
+  broke?: number;
+}
+interface Panel {
+  load: string;
+  cables: Cable[];
+  rounds: string[];
+  state: string;
+  reaction: string;
+}
+
+const panels: Panel[] = [
+  {
+    load: "9 N",
+    cables: [
+      { id: "A", strength: 3, force: "3" },
+      { id: "B", strength: 5, force: "3" },
+      { id: "C", strength: 8, force: "3" },
+    ],
+    rounds: ["Round 1: 3 N in each cable. A is exactly at its strength and holds under the default strict rule."],
+    state: "equilibrium",
+    reaction: "9",
+  },
+  {
+    load: "9.6 N",
+    cables: [
+      { id: "A", strength: 3, broke: 1 },
+      { id: "B", strength: 5, force: "24/5" },
+      { id: "C", strength: 8, force: "24/5" },
+    ],
+    rounds: ["Round 1: 16/5 N (3.2 N) each; A fails.", "Round 2: B and C carry 24/5 N (4.8 N) each and hold."],
+    state: "equilibrium",
+    reaction: "48/5",
+  },
+  {
+    load: "10.5 N",
+    cables: [
+      { id: "A", strength: 3, broke: 1 },
+      { id: "B", strength: 5, broke: 2 },
+      { id: "C", strength: 8, broke: 3 },
+    ],
+    rounds: ["Round 1: 7/2 N (3.5 N) each; A fails.", "Round 2: 21/4 N (5.25 N) each; B fails.", "Round 3: C alone carries 10.5 N; C fails."],
+    state: "no_load_path",
+    reaction: "0",
+  },
+];
+
+const X: Record<Cable["id"], number> = { A: 34, B: 60, C: 86 };
+// Stroke width grows with the force a surviving cable carries (3 N → 3.2, 4.8 N → 4.4).
+const width = (f: string) => {
+  const [p, q = "1"] = f.split("/");
+  return (1.2 + (Number(p) / Number(q)) * 0.66).toFixed(2);
+};
+---
+
+<figure class="sm-cables" aria-labelledby="cables-caption">
+  <p class="sm-fig-title">Three cables, one load plate: strengths 3, 5 and 8 N</p>
+  <div class="sm-panels">
+    {
+      panels.map((p, i) => (
+        <div class="sm-panel" data-reveal style={`--d:${0.1 + i * 0.08}s`}>
+          <svg viewBox="0 0 120 196" role="img" aria-label={`${p.load}: ${p.state}, reaction ${p.reaction} N`}>
+            <g class="sm-support">
+              <path class="sm-beam" d="M16 22 H104" />
+              <path class="sm-hatch" d="M20 22 L26 14 M32 22 L38 14 M44 22 L50 14 M56 22 L62 14 M68 22 L74 14 M80 22 L86 14 M92 22 L98 14" />
+            </g>
+            {p.cables.map((c) =>
+              c.broke ? (
+                <g class="sm-broken" style={`--r:${c.broke}`}>
+                  <path class="sm-stub sm-stub-top" d={`M${X[c.id]} 22 V${70 + c.broke * 4}`} />
+                  <path class="sm-stub sm-stub-bottom" d={`M${X[c.id]} ${86 + c.broke * 4} V138`} />
+                  <text class="sm-round" x={X[c.id] + 4} y={81 + c.broke * 4}>
+                    r{c.broke}
+                  </text>
+                </g>
+              ) : (
+                <g class="sm-intact">
+                  <path class="sm-cable" d={`M${X[c.id]} 22 V138`} style={`stroke-width:${width(c.force ?? "0")}`} />
+                  <text class="sm-force" x={X[c.id] + 4} y="84">
+                    {c.force}
+                  </text>
+                </g>
+              ),
+            )}
+            {p.cables.map((c) => (
+              <g>
+                <text class="sm-label" x={X[c.id]} y="36" text-anchor="middle">
+                  {c.id}
+                </text>
+                <text class="sm-strength" x={X[c.id]} y="47" text-anchor="middle">
+                  {c.strength} N
+                </text>
+              </g>
+            ))}
+            <rect class:list={["sm-plate", { "sm-plate-free": p.state === "no_load_path" }]} x="18" y="138" width="84" height="9" rx="2" />
+            <path class="sm-load" d="M60 147 V178 M54 171 L60 179 L66 171" />
+            <text class="sm-load-label" x="68" y="170">{p.load}</text>
+          </svg>
+          <p class="sm-panel-load">{p.load}</p>
+          <ol class="sm-rounds">
+            {p.rounds.map((r) => (
+              <li>{r}</li>
+            ))}
+          </ol>
+          <p class="sm-state">
+            <code>{p.state}</code> · reaction <b>{p.reaction} N</b>
+          </p>
+        </div>
+      ))
+    }
+  </div>
+  <figcaption id="cables-caption">
+    <code>samya.solve_fracture</code> under force control, batch protocol, exact arithmetic. Under each letter is the cable’s strength; beside a cable, the force it carries at the end (N); <b>r1</b>–<b>r3</b>
+    mark the round in which a cable broke. The numbers are those asserted by the SAM-FRACTURE acceptance tests and
+    shown in <slot />.
+  </figcaption>
+</figure>

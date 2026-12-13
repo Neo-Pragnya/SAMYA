@@ -1,0 +1,32 @@
+[package]
+name = "samya-core"
+description = "SAMYA core: capacity allocation, member mechanics and exact fracture cascades with portable, digest-stamped results"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+readme = "README.md"
+
+[dependencies]
+serde.workspace = true
+# float_roundtrip: correctly rounded float parsing, so a float result written by the core and read back (for
+# example a saved run handed to `elastic_display`) parses to the same binary64 value and its seal verifies.
+# Integers and decimal strings are parsed the same way with or without it.
+serde_json = { workspace = true, features = ["float_roundtrip"] }
+thiserror.workspace = true
+sha2.workspace = true
+num-bigint.workspace = true
+num-rational.workspace = true
+num-traits.workspace = true
+num-integer.workspace = true
+rayon.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+
+[lints]
+workspace = true
+

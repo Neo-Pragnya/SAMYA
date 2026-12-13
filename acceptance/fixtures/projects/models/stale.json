@@ -1,0 +1,16 @@
+{
+  "schema": "samya.capacity-model/1",
+  "model_id": "guide-mirror-stale",
+  "unit": "reads/min",
+  "routes": [
+    {
+      "id": "mirror",
+      "capacity": {
+        "value": null,
+        "observed_at": "2026-12-13T09:00:00Z",
+        "note": "expired"
+      },
+      "used": 35
+    }
+  ]
+}

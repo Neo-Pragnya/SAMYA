@@ -1,0 +1,12 @@
+{
+  "schema": "samya.load-scenario/1",
+  "scenario_id": "force-10.5-budget",
+  "control": {
+    "mode": "force",
+    "value": "10.5",
+    "unit": "N"
+  },
+  "budget": {
+    "max_equilibrium_solves": 2
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "schema": "samya.outage-scenario/1",
+  "scenario_id": "mirror-ineligible",
+  "lost_route": "primary",
+  "demand": 30,
+  "unit": "reads/min",
+  "fallback_routes": [
+    "mirror"
+  ],
+  "eligibility": {
+    "mirror": false
+  },
+  "as_of": "2026-12-13T09:05:00Z"
+}

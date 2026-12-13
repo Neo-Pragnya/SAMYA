@@ -1,0 +1,38 @@
+{
+  "capacity": [
+    50,
+    50,
+    null,
+    null
+  ],
+  "demand": [
+    30,
+    30,
+    30,
+    0
+  ],
+  "eligible": [
+    true,
+    true,
+    true,
+    true
+  ],
+  "shared_headroom": [
+    null,
+    6,
+    null,
+    null
+  ],
+  "shared_modeled": [
+    false,
+    true,
+    false,
+    false
+  ],
+  "used": [
+    35,
+    35,
+    0,
+    0
+  ]
+}

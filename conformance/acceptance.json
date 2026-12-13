@@ -1,0 +1,320 @@
+{
+  "source": "Specs/traceability.json of the SAMYA/Dhrithi specification",
+  "stage": "0.1.0",
+  "note": "Acceptance IDs this release owns. INT-RELEASE-AC01 is a release-owner criterion whose SAMYA side is the clean-wheel acceptance gate.",
+  "criteria": [
+    {
+      "packet": "SAM-CAPACITY",
+      "id": "SAM-CAPACITY-AC01",
+      "given": "One eligible route with demand 30, capacity 50 and existing load 35",
+      "then": "Allocation is partial with 15 recovered and 15 unmet",
+      "reference_vectors": [
+        "C01",
+        "C06",
+        "C08",
+        "C09"
+      ]
+    },
+    {
+      "packet": "SAM-CAPACITY",
+      "id": "SAM-CAPACITY-AC02",
+      "given": "Same case with shared residual headroom 6",
+      "then": "Allocation is partial with 6 recovered and 24 unmet",
+      "reference_vectors": [
+        "C02"
+      ]
+    },
+    {
+      "packet": "SAM-CAPACITY",
+      "id": "SAM-CAPACITY-AC03",
+      "given": "Route ineligible and demand 30 with missing measurement",
+      "then": "Known zero recovery and 30 unmet",
+      "reference_vectors": [
+        "C03"
+      ]
+    },
+    {
+      "packet": "SAM-CAPACITY",
+      "id": "SAM-CAPACITY-AC04",
+      "given": "Eligible route has unknown endpoint capacity and demand is positive",
+      "then": "Unknown result with null quantities and an identifiable missing input",
+      "reference_vectors": [
+        "C04",
+        "C07"
+      ]
+    },
+    {
+      "packet": "SAM-CAPACITY",
+      "id": "SAM-CAPACITY-AC05",
+      "given": "Zero demand with missing readings",
+      "then": "Return complete, recovered 0 and unmet 0",
+      "reference_vectors": [
+        "C05"
+      ]
+    },
+    {
+      "packet": "SAM-MEMBER",
+      "id": "SAM-MEMBER-AC01",
+      "given": "Cable at 2.1 m with L=2 m and k=100 N/m",
+      "then": "T=10 N and energy=0.5 J within declared tolerance",
+      "reference_vectors": []
+    },
+    {
+      "packet": "SAM-MEMBER",
+      "id": "SAM-MEMBER-AC02",
+      "given": "Cable then strut at 1.9 m using the same L and k",
+      "then": "Signed axial forces are 0 N and −10 N respectively",
+      "reference_vectors": []
+    },
+    {
+      "packet": "SAM-MEMBER",
+      "id": "SAM-MEMBER-AC03",
+      "given": "Two nodes with coincident positions and no defined direction",
+      "then": "Model validation identifies the member before solver iteration",
+      "reference_vectors": []
+    },
+    {
+      "packet": "SAM-MEMBER",
+      "id": "SAM-MEMBER-AC04",
+      "given": "Equal and opposite external load at the free end",
+      "then": "Free residual is zero and fixed support retains its −10 N reaction",
+      "reference_vectors": []
+    },
+    {
+      "packet": "SAM-CASCADE",
+      "id": "SAM-CASCADE-AC01",
+      "given": "Batch at 9.6 N with limits 3,3,8 N",
+      "then": "Failed sets in order are {A,B} then {C}",
+      "reference_vectors": [
+        "F05"
+      ]
+    },
+    {
+      "packet": "SAM-CASCADE",
+      "id": "SAM-CASCADE-AC02",
+      "given": "Sequential largest-overload rule with alphabetical tie break on the same case",
+      "then": "Removal order is A then B then C over three removal rounds",
+      "reference_vectors": []
+    },
+    {
+      "packet": "SAM-CASCADE",
+      "id": "SAM-CASCADE-AC03",
+      "given": "Reorder the input mapping with stable member IDs",
+      "then": "The normalized event history is identical for a fixed protocol",
+      "reference_vectors": [
+        "F06"
+      ]
+    },
+    {
+      "packet": "SAM-CASCADE",
+      "id": "SAM-CASCADE-AC04",
+      "given": "Numerical iteration limit reached before a valid equilibrium",
+      "then": "Report resource-limited result with diagnostics and no newly asserted fracture",
+      "reference_vectors": []
+    },
+    {
+      "packet": "SAM-FRACTURE",
+      "id": "SAM-FRACTURE-AC01",
+      "given": "Parallel cables A,B,C at 10 N/m with strengths 3,5,8 N under force 9 N",
+      "then": "All survive under strict overload semantics",
+      "reference_vectors": [
+        "F01"
+      ]
+    },
+    {
+      "packet": "SAM-FRACTURE",
+      "id": "SAM-FRACTURE-AC02",
+      "given": "Same model under force 9.6 N",
+      "then": "Only A breaks, then B and C equilibrate at 4.8 N each",
+      "reference_vectors": [
+        "F02"
+      ]
+    },
+    {
+      "packet": "SAM-FRACTURE",
+      "id": "SAM-FRACTURE-AC03",
+      "given": "Same model under force 10.5 N",
+      "then": "Ordered batches [A], [B], [C] yield no load path",
+      "reference_vectors": [
+        "F03"
+      ]
+    },
+    {
+      "packet": "SAM-FRACTURE",
+      "id": "SAM-FRACTURE-AC04",
+      "given": "Same initial extension 0.35 m held fixed",
+      "then": "Only A breaks and final support reaction is 7 N",
+      "reference_vectors": [
+        "F04"
+      ]
+    },
+    {
+      "packet": "INT-RELEASE",
+      "id": "INT-RELEASE-AC01",
+      "given": "A clean numerical example runs with no Dhrithi, Ananke or runtime credentials",
+      "then": "The declared SAMYA acceptance suite is runnable offline",
+      "reference_vectors": []
+    },
+    {
+      "packet": "SAM-RESOURCE",
+      "id": "SAM-RESOURCE-AC01",
+      "given": "B,C have headroom 10 each and a shared limit of 12 with costs 1 and 2",
+      "then": "Maximizing total equal-value requests gives B=10, C=1",
+      "reference_vectors": []
+    },
+    {
+      "packet": "SAM-RESOURCE",
+      "id": "SAM-RESOURCE-AC02",
+      "given": "A graph references the same pool under two route edges",
+      "then": "The projection has one resource constraint and both incidences",
+      "reference_vectors": []
+    },
+    {
+      "packet": "SAM-RESOURCE",
+      "id": "SAM-RESOURCE-AC03",
+      "given": "Slots are supplied where the model requires reads/min and occupancy time is absent",
+      "then": "Reject the incompatible projection or return unknown capacity",
+      "reference_vectors": []
+    },
+    {
+      "packet": "INT-ROUTES",
+      "id": "INT-ROUTES-AC01",
+      "given": "B has 15 free, C has 40 free on r6, shared index allows 6, request needs r7",
+      "then": "Assign at most 6 to B and zero to C",
+      "reference_vectors": []
+    },
+    {
+      "packet": "INT-ROUTES",
+      "id": "INT-ROUTES-AC02",
+      "given": "C becomes r7 while B and C still share the same six index calls/min",
+      "then": "Aggregate extra reads remain bounded by 6 at one call per read",
+      "reference_vectors": []
+    },
+    {
+      "packet": "INT-ROUTES",
+      "id": "INT-ROUTES-AC03",
+      "given": "Each admitted request consumes two index calls and headroom is six calls/min",
+      "then": "At most three extra reads/min",
+      "reference_vectors": []
+    },
+    {
+      "packet": "INT-ROUTES",
+      "id": "INT-ROUTES-AC04",
+      "given": "Deadline 250 ms and declared upper bounds sum to 270 ms",
+      "then": "Exclude the route from the guaranteed-on-time projection",
+      "reference_vectors": []
+    },
+    {
+      "packet": "SAM-LOGISTICS",
+      "id": "SAM-LOGISTICS-AC01",
+      "given": "30 pallets, two independent on-time routes of 12 and 8 and one late route of 20",
+      "then": "20 on time and 10 unmet by cutoff",
+      "reference_vectors": []
+    },
+    {
+      "packet": "SAM-LOGISTICS",
+      "id": "SAM-LOGISTICS-AC02",
+      "given": "Same alternatives with one shared dock of capacity 15",
+      "then": "On-time total is 15 and unmet by cutoff is 15",
+      "reference_vectors": []
+    },
+    {
+      "packet": "SAM-LOGISTICS",
+      "id": "SAM-LOGISTICS-AC03",
+      "given": "Arrival equals the stated inclusive noon deadline",
+      "then": "Eligible, while 12:00:01 is late in a seconds-resolution profile",
+      "reference_vectors": []
+    },
+    {
+      "packet": "SAM-LOGISTICS",
+      "id": "SAM-LOGISTICS-AC04",
+      "given": "First routing objective ties on volume",
+      "then": "Compare cost, then apply the declared stable tie rule",
+      "reference_vectors": []
+    },
+    {
+      "packet": "SAM-GEOMETRY",
+      "id": "SAM-GEOMETRY-AC01",
+      "given": "Distances of triangle edges are 1 and the sole bridge is 4 under an inclusive comparison",
+      "then": "Counts at thresholds 0,1,4 are 6,2,1",
+      "reference_vectors": []
+    },
+    {
+      "packet": "SAM-GEOMETRY",
+      "id": "SAM-GEOMETRY-AC02",
+      "given": "Threshold is 3.99 with unchanged graph",
+      "then": "Component count remains 2",
+      "reference_vectors": []
+    },
+    {
+      "packet": "SAM-GEOMETRY",
+      "id": "SAM-GEOMETRY-AC03",
+      "given": "Only bridge breaking strength changes at fixed distances",
+      "then": "Topological component counts at all three reference scales are identical",
+      "reference_vectors": []
+    },
+    {
+      "packet": "SAM-GEOMETRY",
+      "id": "SAM-GEOMETRY-AC04",
+      "given": "Vertex labels are permuted under a bijection",
+      "then": "Component partitions agree up to relabeling",
+      "reference_vectors": []
+    },
+    {
+      "packet": "SAM-BENCH",
+      "id": "SAM-BENCH-AC01",
+      "given": "Paired improvement is +1 for nine incidents and −20 for the tenth",
+      "then": "Report 9/10 incident wins and aggregate −11",
+      "reference_vectors": []
+    },
+    {
+      "packet": "SAM-BENCH",
+      "id": "SAM-BENCH-AC02",
+      "given": "Candidate abstains on 5 of 10 eligible incidents",
+      "then": "Coverage is 5/10 and abstentions remain in the published cohort counts",
+      "reference_vectors": []
+    },
+    {
+      "packet": "SAM-BENCH",
+      "id": "SAM-BENCH-AC03",
+      "given": "A feature timestamp is later than the scenario cut-off",
+      "then": "Reject or exclude the feature under the predeclared policy",
+      "reference_vectors": []
+    },
+    {
+      "packet": "SAM-BENCH",
+      "id": "SAM-BENCH-AC04",
+      "given": "The solver underperforms the agreed simple baseline",
+      "then": "Retain the negative result in the comparison artifact",
+      "reference_vectors": []
+    },
+    {
+      "packet": "SAM-ELASTIC",
+      "id": "SAM-ELASTIC-AC01",
+      "given": "Two 0.5-weight tracers are separated by a duplicated crack vertex",
+      "then": "Exactly two IDs remain and their weights sum to 1",
+      "reference_vectors": []
+    },
+    {
+      "packet": "SAM-ELASTIC",
+      "id": "SAM-ELASTIC-AC02",
+      "given": "Zero applied crowding and an initially balanced mesh",
+      "then": "No bond ruptures and deviation from initial geometry stays within declared tolerance",
+      "reference_vectors": []
+    },
+    {
+      "packet": "SAM-ELASTIC",
+      "id": "SAM-ELASTIC-AC03",
+      "given": "Different bandwidths on the same saved transformed samples",
+      "then": "Treat changes as a display-sensitivity result under the same run ID",
+      "reference_vectors": []
+    },
+    {
+      "packet": "SAM-ELASTIC",
+      "id": "SAM-ELASTIC-AC04",
+      "given": "A step produces an inverted triangle under the chosen tracer rule",
+      "then": "Mark the affected run invalid or apply a predeclared recovery rule and record its use",
+      "reference_vectors": []
+    }
+  ]
+}

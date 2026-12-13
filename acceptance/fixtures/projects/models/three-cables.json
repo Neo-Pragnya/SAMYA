@@ -1,0 +1,29 @@
+{
+  "schema": "samya.elastic-model/1",
+  "model_id": "three-cables",
+  "units": {
+    "force": "N",
+    "length": "m"
+  },
+  "topology": "parallel",
+  "members": [
+    {
+      "id": "A",
+      "law": "cable",
+      "stiffness": 10,
+      "strength": 3
+    },
+    {
+      "id": "B",
+      "law": "cable",
+      "stiffness": 10,
+      "strength": 5
+    },
+    {
+      "id": "C",
+      "law": "cable",
+      "stiffness": 10,
+      "strength": 8
+    }
+  ]
+}

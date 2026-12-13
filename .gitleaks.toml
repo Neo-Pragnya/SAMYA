@@ -1,0 +1,9 @@
+# gitleaks configuration. Keep each allowlist narrow and say why; a real credential must never be allowlisted.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "placeholder token values in the committed template"
+paths = ['''^\.env\.example$''']
+regexTarget = "match"
+regexes = ['''pypi-xxxx_replace_me''']

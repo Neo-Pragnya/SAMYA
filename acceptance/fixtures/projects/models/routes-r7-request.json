@@ -1,0 +1,16 @@
+{
+  "demand": 30,
+  "eligibility": {
+    "B": true,
+    "C": false
+  },
+  "eligibility_ref": "corpus revision r7",
+  "fallback_routes": [
+    "B",
+    "C"
+  ],
+  "lost_route": "A",
+  "scenario_id": "needs-r7",
+  "schema": "samya.outage-scenario/1",
+  "unit": "reads/min"
+}

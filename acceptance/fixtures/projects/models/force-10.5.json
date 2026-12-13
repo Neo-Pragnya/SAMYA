@@ -1,0 +1,9 @@
+{
+  "schema": "samya.load-scenario/1",
+  "scenario_id": "force-10.5",
+  "control": {
+    "mode": "force",
+    "value": "10.5",
+    "unit": "N"
+  }
+}
