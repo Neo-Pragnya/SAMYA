@@ -359,3 +359,21 @@ def test_zero_occupancy_consumes_no_slots_and_does_not_crash() -> None:
     result = samya.allocate_capacity(model, lost_a(demand=5))
     assert result.status == AllocationStatus.COMPLETE
     assert result.recovered == 5
+
+
+def test_budget_exhausted_with_an_unknown_that_could_matter_lists_it_as_missing() -> None:
+    """A `resource_limited` result whose incumbent falls short of demand lists the consulted unknowns under
+    `missing_inputs` (they could still raise the total), never under `unresolved_inputs` ("did not matter")."""
+    routes = tuple(
+        Route(f"r{i}", None if i == 0 else 3, 0, uses=(Use("q", 1 + i % 2),)) for i in range(4)
+    )
+    model = samya.CapacityModel("m", "reads/min", routes, (Resource("q", 10),))
+    names = tuple(r.id for r in routes)
+    scenario = samya.OutageScenario(
+        "s", 20, "reads/min", names, dict.fromkeys(names, True), max_search_nodes=1
+    )
+    r = samya.allocate_capacity(model, scenario)
+    assert r.status == AllocationStatus.RESOURCE_LIMITED
+    assert r.recovered is not None and r.recovered < 20
+    assert [m.input for m in r.missing_inputs] == ["routes/r0/capacity"]
+    assert r.to_dict()["unresolved_inputs"] == []

@@ -83,9 +83,6 @@ Open:
 - **Duplicated vertices** separate only in reconstruction; the network solve keeps one position per node. A
   solve on the split mesh would let the two sides of a tear move apart physically.
 - **`compare` for member reports** is not implemented.
-- **Unknown inputs when the multi-route search budget runs out.** A `resource_limited` result lists an unknown
-  that could still raise the total under `unresolved_inputs`, which is documented as "did not matter". Listing
-  it under `missing_inputs`, or deciding `unknown` before the budget, would change result bytes.
 - **Line search near the floating-point floor.** The Armijo test on the total energy cannot see decreases below
   the energy's rounding, so a tolerance close to that floor (about 5e-11 of the load) can end a trivial solve
   `resource_limited`. The status is honest; parallel bundles written as networks then disagree with the exact

@@ -1134,7 +1134,13 @@ pub fn solve_body(model: &CapacityModel, scenario: &OutageScenario) -> Map<Strin
             }
         }
     }
-    let (missing, unresolved) = if status == AllocationStatus::Unknown {
+    // An unknown is "unresolved" (it cannot change the answer) only when the allocation that ignores it meets the
+    // whole demand. A budget-limited incumbent that falls short could still be raised by any consulted unknown,
+    // so those stay missing.
+    let short_of_demand = recovered.is_some_and(|x| x < demand);
+    let (missing, unresolved) = if status == AllocationStatus::Unknown
+        || (status == AllocationStatus::ResourceLimited && short_of_demand)
+    {
         (unknowns, Vec::new())
     } else {
         if !unknowns.is_empty() && status != AllocationStatus::ResourceLimited {

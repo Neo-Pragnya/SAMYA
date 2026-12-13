@@ -80,6 +80,9 @@ Missing measurements are decided before bounds, as on the single-route path:
   `missing_inputs`. This holds even when the two totals are equal: zero spare on every route with an unknown
   shared headroom is `unknown` (naming the headroom), exactly as the single-route path answers, and not
   `partial` with 0.
+- When the search budget runs out first (`resource_limited`), the unknowns are listed in `missing_inputs` if
+  the incumbent falls short of demand (they could still raise the total), and in `unresolved_inputs` only if
+  it meets the demand.
 
 ## Statuses
 
