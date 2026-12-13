@@ -345,3 +345,17 @@ def test_unknown_input_is_resolved_only_when_the_known_routes_meet_the_demand() 
     short = samya.allocate_capacity(model, lost_a(30))
     assert short.status is AllocationStatus.UNKNOWN
     assert [m.input for m in short.missing_inputs] == ["routes/C/capacity"]
+
+
+def test_zero_occupancy_consumes_no_slots_and_does_not_crash() -> None:
+    """A concurrency use with ``occupancy_s=0`` holds no slot-seconds: it must not reach a division by zero."""
+    pool = Resource("pool", 4, unit="slots", kind="concurrency")
+    model = samya.CapacityModel(
+        "pool",
+        "reads/min",
+        (Route("B", 10, 0, uses=(Use("pool", 1, 0),)), Route("C", 10, 0)),
+        (pool,),
+    )
+    result = samya.allocate_capacity(model, lost_a(demand=5))
+    assert result.status == AllocationStatus.COMPLETE
+    assert result.recovered == 5

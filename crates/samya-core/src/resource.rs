@@ -810,7 +810,9 @@ fn problem(
             for inc in &routes[ri].incidences {
                 if inc.resource == res.id {
                     // An unknown coefficient: pessimistic caps the variable at 0, optimistic drops the term.
-                    if let Some(a) = inc.coefficient {
+                    // A zero coefficient (`occupancy_s: 0`) consumes nothing, so it adds no term: the search
+                    // divides by every coefficient it keeps.
+                    if let Some(a) = inc.coefficient.filter(|&a| a > 0) {
                         terms.push((v, a));
                     }
                 }
