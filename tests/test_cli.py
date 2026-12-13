@@ -1,0 +1,119 @@
+"""The ``samya`` command line and the conformance adapter."""
+
+from __future__ import annotations
+
+import io
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+import samya
+from conftest import guide_model, load, outage, three_cables
+from samya.cli import main
+from samya.conformance import adapter_main
+
+REPO = Path(__file__).resolve().parents[1]
+
+
+def _write(tmp_path: Path, name: str, data: object) -> str:
+    p = tmp_path / name
+    p.write_text(json.dumps(data), encoding="utf-8")
+    return str(p)
+
+
+def test_capacity_command(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    m = _write(tmp_path, "m.json", guide_model(headroom=6).to_dict())
+    s = _write(tmp_path, "s.json", outage().to_dict())
+    assert main(["capacity", "--model", m, "--scenario", s]) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert (out["recovered"], out["unmet"]) == (6, 24)
+
+
+def test_fracture_command_with_request_file(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    req = {
+        "model": three_cables().to_dict(),
+        "scenario": load(samya.Control.force("9.6")).to_dict(),
+    }
+    assert main(["fracture", "--request", _write(tmp_path, "r.json", req), "--indent", "2"]) == 0
+    assert json.loads(capsys.readouterr().out)["reaction_N"] == "48/5"
+
+
+def test_members_and_compare_commands(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    a = samya.allocate_capacity(guide_model(), outage()).to_dict()
+    b = samya.allocate_capacity(guide_model(headroom=6), outage()).to_dict()
+    pa, pb = _write(tmp_path, "a.json", a), _write(tmp_path, "b.json", b)
+    assert main(["compare", "--baseline", pa, "--candidate", pb]) == 0
+    assert json.loads(capsys.readouterr().out)["deltas"]["recovered"] == -9
+
+
+def test_invalid_input_exits_2_with_json_error(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    m = _write(tmp_path, "m.json", guide_model(capacity=-1).to_dict())
+    s = _write(tmp_path, "s.json", outage().to_dict())
+    assert main(["capacity", "--model", m, "--scenario", s]) == 2
+    err = json.loads(capsys.readouterr().err)
+    assert err["error"]["code"] == "validation.negative_quantity"
+    assert main(["capacity", "--model", m]) == 2
+    assert main(["capacity", "--request", _write(tmp_path, "x.json", [1])]) == 2
+    assert main(["capacity", "--request", str(tmp_path / "missing.json")]) == 2
+    (tmp_path / "bad.json").write_text("{", encoding="utf-8")
+    assert main(["capacity", "--request", str(tmp_path / "bad.json")]) == 2
+
+
+def test_version(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as exc:
+        main(["--version"])
+    assert exc.value.code == 0
+    assert capsys.readouterr().out.strip() == f"samya {samya.__version__}"
+
+
+def test_adapter_protocol_in_process() -> None:
+    out = io.StringIO()
+    req = {
+        "operation": "capacity",
+        "input": {"demand": 30, "capacity": 50, "used": 35, "eligible": True, "unit": "reads/min"},
+    }
+    assert adapter_main(io.StringIO(json.dumps(req)), out) == 0
+    assert json.loads(out.getvalue()) == {"status": "partial", "recovered": 15, "unmet": 15}
+    assert adapter_main(io.StringIO("[]"), io.StringIO()) == 2
+    assert adapter_main(io.StringIO("{"), io.StringIO()) == 2
+
+
+def test_adapter_file_and_cli_subcommand_as_processes() -> None:
+    req = json.dumps(
+        {
+            "operation": "fracture",
+            "input": {
+                "control": "extension_m",
+                "value": "0.35",
+                "members": [{"id": "A", "k": 10, "limit": 3}, {"id": "B", "k": 10, "limit": 5}],
+            },
+        }
+    )
+    for cmd in (
+        [sys.executable, str(REPO / "conformance" / "adapter.py")],
+        [sys.executable, "-m", "samya", "conformance-adapter"],
+    ):
+        proc = subprocess.run(cmd, input=req, capture_output=True, text=True, check=True)
+        assert json.loads(proc.stdout) == {
+            "state": "equilibrium",
+            "removed_batches": [["A"]],
+            "reaction_N": "7/2",
+        }
+
+
+def test_vendored_runner_passes() -> None:
+    proc = subprocess.run(
+        [sys.executable, str(REPO / "conformance" / "run.py")],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    summary = json.loads(proc.stdout)
+    assert summary["passing_vectors"] == summary["vectors"] == 15

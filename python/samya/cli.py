@@ -1,0 +1,94 @@
+"""``samya`` command line: JSON in, JSON out.
+
+Exit codes: 0 when a result was produced (whatever its status), 2 when the input could not be evaluated
+(a JSON error object is written to stderr).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from collections.abc import Sequence
+from pathlib import Path
+from typing import Any
+
+from samya import __version__
+from samya._bridge import call
+from samya.conformance import adapter_main
+from samya.errors import SamyaError
+
+__all__ = ["main"]
+
+
+def _load(path: str) -> Any:
+    text = sys.stdin.read() if path == "-" else Path(path).read_text(encoding="utf-8")
+    return json.loads(text)
+
+
+def _pair(args: argparse.Namespace, first: str, second: str) -> dict[str, Any]:
+    if args.request is not None:
+        request = _load(args.request)
+        if not isinstance(request, dict):
+            raise SamyaError("validation.field", f"expected an object with {first} and {second}")
+        return request
+    if args.a is None or args.b is None:
+        raise SamyaError("validation.field", f"give --request, or both --{first} and --{second}")
+    return {first: _load(args.a), second: _load(args.b)}
+
+
+_COMMANDS = {
+    "capacity": (
+        "allocate_capacity",
+        "model",
+        "scenario",
+        "Allocate displaced demand (SAM-CAPACITY).",
+    ),
+    "fracture": ("solve_fracture", "model", "scenario", "Exact parallel-member fracture cascade."),
+    "members": ("evaluate_members", "model", "scenario", "Member forces, residual and reactions."),
+    "compare": ("compare", "baseline", "candidate", "Compare two results of the same kind."),
+}
+
+
+def _parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(
+        prog="samya",
+        description="SAMYA: validate a model, run a solver on a frozen scenario, print the result as JSON.",
+    )
+    p.add_argument("--version", action="version", version=f"samya {__version__}")
+    sub = p.add_subparsers(dest="command", required=True)
+    for name, (_, first, second, help_text) in _COMMANDS.items():
+        sp = sub.add_parser(name, help=help_text, description=help_text)
+        sp.add_argument(
+            "--request", help=f"JSON file (or - for stdin) holding {{{first!r}, {second!r}}}"
+        )
+        sp.add_argument(f"--{first}", dest="a", help=f"JSON file holding the {first}")
+        sp.add_argument(f"--{second}", dest="b", help=f"JSON file holding the {second}")
+        sp.add_argument("--indent", type=int, default=None, help="pretty-print with this indent")
+    sub.add_parser(
+        "conformance-adapter",
+        help="Read one {operation, input} object from stdin and print the conformance projection.",
+    )
+    return p
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = _parser().parse_args(argv)
+    if args.command == "conformance-adapter":
+        return adapter_main()
+    operation, first, second, _ = _COMMANDS[args.command]
+    try:
+        result = call(operation, _pair(args, first, second))
+    except (SamyaError, json.JSONDecodeError, OSError) as exc:
+        code = getattr(
+            exc, "code", "validation.invalid_json" if isinstance(exc, ValueError) else "io"
+        )
+        payload = {"code": code, "message": str(exc), "path": getattr(exc, "path", "")}
+        sys.stderr.write(json.dumps({"error": payload}) + "\n")
+        return 2
+    sys.stdout.write(json.dumps(result, indent=args.indent, sort_keys=True) + "\n")
+    return 0
+
+
+if __name__ == "__main__":  # pragma: no cover
+    raise SystemExit(main())

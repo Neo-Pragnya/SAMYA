@@ -610,12 +610,16 @@ mod tests {
         v.as_f64().unwrap()
     }
 
+    /// SAM-MEMBER-AC01
+
     #[test]
     fn ac01_cable_at_two_point_one() {
         let r = evaluate_documents(&model("cable", 2.1), &scenario(None)).unwrap();
         assert!((f(&r["members"][0]["signed_force_N"]) - 10.0).abs() < TOL);
         assert!((f(&r["members"][0]["energy_J"]) - 0.5).abs() < TOL);
     }
+
+    /// SAM-MEMBER-AC02
 
     #[test]
     fn ac02_cable_slack_strut_compressed() {
@@ -625,6 +629,8 @@ mod tests {
         let s = evaluate_documents(&model("strut", 1.9), &scenario(None)).unwrap();
         assert!((f(&s["members"][0]["signed_force_N"]) + 10.0).abs() < TOL);
     }
+
+    /// SAM-MEMBER-AC03
 
     #[test]
     fn ac03_coincident_nodes_named() {
@@ -637,6 +643,8 @@ mod tests {
         assert_eq!(e.code, ErrorCode::CoincidentNodes);
         assert_eq!(e.details["members"], json!(["a", "z"]));
     }
+
+    /// SAM-MEMBER-AC04
 
     #[test]
     fn ac04_free_residual_zero_support_reaction_minus_ten() {

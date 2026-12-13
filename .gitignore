@@ -31,3 +31,12 @@ build/
 .coverage.*
 htmlcov/
 coverage.xml
+
+# Acceptance suite: wheel-under-test venv and generated reports
+acceptance/report/
+scan-report/
+# Local context tools
+.serena/
+graphify-out/
+trivy-*.json
+trivy-results.sarif

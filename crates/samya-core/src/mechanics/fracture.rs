@@ -618,6 +618,8 @@ mod tests {
         solve_documents(m, s).unwrap()
     }
 
+    /// SAM-FRACTURE-AC01
+
     #[test]
     fn fracture_ac01_equality_survives() {
         let r = run(&abc(["3", "5", "8"]), &scenario("force", "9", "batch"));
@@ -626,6 +628,8 @@ mod tests {
         assert_eq!(r["reaction_N"], "9");
         assert_eq!(r["rounds"][0]["members"][0]["force_N"], "3");
     }
+
+    /// SAM-FRACTURE-AC02
 
     #[test]
     fn fracture_ac02_only_a_breaks() {
@@ -636,6 +640,8 @@ mod tests {
         assert_eq!(r["surviving"], json!(["B", "C"]));
     }
 
+    /// SAM-FRACTURE-AC03
+
     #[test]
     fn fracture_ac03_ordered_batches_no_load_path() {
         let r = run(&abc(["3", "5", "8"]), &scenario("force", "10.5", "batch"));
@@ -644,6 +650,8 @@ mod tests {
         assert_eq!(r["reaction_N"], "0");
         assert_eq!(r["ledger"]["unmet_N"], "21/2");
     }
+
+    /// SAM-FRACTURE-AC04
 
     #[test]
     fn fracture_ac04_extension_control() {
@@ -657,6 +665,8 @@ mod tests {
         assert_eq!(r["ledger"]["initial_reaction_N"], "21/2");
     }
 
+    /// SAM-CASCADE-AC01 SAM-CASCADE-AC02
+
     #[test]
     fn cascade_ac01_batch_vs_ac02_sequential() {
         let m = abc(["3", "3", "8"]);
@@ -667,6 +677,8 @@ mod tests {
         assert_eq!(s["rounds"][1]["members"][0]["force_N"], "24/5");
         assert_eq!(s["state"], "no_load_path");
     }
+
+    /// SAM-CASCADE-AC04
 
     #[test]
     fn cascade_ac04_budget_gives_resource_limited_without_new_fracture() {
@@ -693,6 +705,8 @@ mod tests {
             "stubborn"
         }
     }
+
+    /// SAM-CASCADE-AC04
 
     #[test]
     fn iterative_backend_exhaustion_asserts_no_fracture() {
@@ -765,6 +779,7 @@ mod tests {
     }
 
     proptest! {
+        /// SAM-CASCADE-AC03
         #[test]
         fn input_order_does_not_change_history(ms in arb_members(), load in 0u32..400, seq: bool, seed in any::<u64>()) {
             let n = ms.len();

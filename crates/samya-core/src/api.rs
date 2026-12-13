@@ -16,6 +16,7 @@ pub const OPERATIONS: &[&str] = &[
     "evaluate_members",
     "compare",
     "conformance",
+    "digest",
 ];
 
 fn two(request: &Value, a: &str, b: &str) -> Result<(Value, Value)> {
@@ -42,6 +43,11 @@ pub fn run(operation: &str, request: &Value) -> Result<Value> {
         "compare" => {
             let (b, c) = two(request, "baseline", "candidate")?;
             compare::compare(&b, &c)
+        }
+        "digest" => {
+            let o = as_object(request, "")?;
+            check_keys(o, &["document"], "")?;
+            Ok(json!({"sha256": crate::canonical::digest(required(o, "document", "")?)}))
         }
         "conformance" => {
             let (op, input) = two(request, "operation", "input")?;

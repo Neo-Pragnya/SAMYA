@@ -598,6 +598,8 @@ mod tests {
         allocate_documents(&m, &s).unwrap()
     }
 
+    /// SAM-CAPACITY-AC01
+
     #[test]
     fn ac01_one_route_thirty_fifty_thirty_five() {
         let r = run(model(json!(50), json!(35), None), scenario(30, true));
@@ -606,6 +608,8 @@ mod tests {
         assert_eq!(r["unmet"], 15);
         assert_eq!(r["limiting"][0]["kind"], "route_capacity");
     }
+
+    /// SAM-CAPACITY-AC02
 
     #[test]
     fn ac02_shared_headroom_six() {
@@ -617,6 +621,8 @@ mod tests {
         assert_eq!(r["limiting"][0]["id"], "index");
     }
 
+    /// SAM-CAPACITY-AC03
+
     #[test]
     fn ac03_ineligible_with_missing_capacity() {
         let r = run(model(Value::Null, json!(35), None), scenario(30, false));
@@ -624,6 +630,8 @@ mod tests {
         assert_eq!((&r["recovered"], &r["unmet"]), (&json!(0), &json!(30)));
         assert_eq!(r["decided_by"], "ineligible");
     }
+
+    /// SAM-CAPACITY-AC04
 
     #[test]
     fn ac04_unknown_names_missing_input_and_age() {
@@ -644,6 +652,8 @@ mod tests {
         );
         assert_eq!(r["missing_inputs"][0]["input"], "resources/index/headroom");
     }
+
+    /// SAM-CAPACITY-AC05
 
     #[test]
     fn ac05_zero_demand_needs_no_measurements() {
