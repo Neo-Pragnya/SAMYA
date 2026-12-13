@@ -295,3 +295,53 @@ def test_resource_ac01_property_equals_brute_force(
         [(h, coefs[:n]) for h, coefs in rows],
     )
     assert tuple(a.recovered for a in r.allocations) == expected
+
+
+def test_zero_spare_with_unknown_shared_headroom_is_unknown_on_both_paths() -> None:
+    """Zero spare and an unknown shared headroom give ``unknown`` on the multi-route and single-route paths.
+
+    Missing measurements are decided before bounds on both paths, so the unknown headroom is named even though
+    no headroom value could raise the total above 0.
+    """
+    model = samya.CapacityModel(
+        model_id="full",
+        unit="reads/min",
+        routes=(
+            Route("B", 10, 10, uses=(Use("index", 1),)),
+            Route("C", 10, 12, uses=(Use("index", 2),)),
+        ),
+        resources=(Resource("index", None, unit="index-calls/min"),),
+    )
+    multi = samya.allocate_capacity(model, lost_a())
+    assert (multi.status, multi.recovered, multi.unmet) == (AllocationStatus.UNKNOWN, None, None)
+    assert [m.input for m in multi.missing_inputs] == ["resources/index/headroom"]
+    single_model = samya.CapacityModel(
+        model_id="one",
+        unit="reads/min",
+        routes=(Route("B", 10, 10, resources=("index",)),),
+        resources=(Resource("index", None),),
+    )
+    single = samya.allocate_capacity(
+        single_model, samya.OutageScenario("a-lost", 30, "reads/min", ("B",), {"B": True})
+    )
+    assert single.status is AllocationStatus.UNKNOWN
+    assert [m.input for m in single.missing_inputs] == ["resources/index/headroom"]
+
+
+def test_unknown_input_is_resolved_only_when_the_known_routes_meet_the_demand() -> None:
+    """An unknown capacity on C is listed as unresolved when B alone meets the demand, and is ``unknown`` otherwise."""
+    model = samya.CapacityModel(
+        model_id="mirrors",
+        unit="reads/min",
+        routes=(
+            Route("B", 10, 0, uses=(Use("index", 1),)),
+            Route("C", None, 0, uses=(Use("index", 2),)),
+        ),
+        resources=(Resource("index", 100, unit="index-calls/min"),),
+    )
+    met = samya.allocate_capacity(model, lost_a(10))
+    assert (met.status, met.recovered) == (AllocationStatus.COMPLETE, 10)
+    assert [u.input for u in met.unresolved_inputs or ()] == ["routes/C/capacity"]
+    short = samya.allocate_capacity(model, lost_a(30))
+    assert short.status is AllocationStatus.UNKNOWN
+    assert [m.input for m in short.missing_inputs] == ["routes/C/capacity"]

@@ -59,10 +59,14 @@ The search is exact but not polynomial. On random instances, 10 routes and 5 sha
 Unknown spare or headroom on an active route is bounded by solving twice: once with every unknown at 0
 (pessimistic) and once with every unknown unlimited (optimistic).
 
-- If both give the same total, the answer is **known**. The pessimistic allocation is reported, and the
-  unknowns that did not matter are listed in `unresolved_inputs`.
+Missing measurements are decided before bounds, as on the single-route path:
+
+- If the pessimistic allocation already meets the whole demand, the answer is **known** (`complete`). The
+  pessimistic allocation is reported, and the unknowns that did not matter are listed in `unresolved_inputs`.
 - Otherwise the status is `unknown`, `recovered` is `null`, `bounds` holds both totals, and the unknowns are in
-  `missing_inputs`.
+  `missing_inputs`. This holds even when the two totals are equal: zero spare on every route with an unknown
+  shared headroom is `unknown` (naming the headroom), exactly as the single-route path answers, and not
+  `partial` with 0.
 
 ## Statuses
 
@@ -70,7 +74,8 @@ Unknown spare or headroom on an active route is bounded by solving twice: once w
 in the specification's outline, are not produced:
 
 - `infeasible` cannot occur: every constraint is an upper bound, so allocating nothing is always feasible.
-  Zero spare everywhere gives `partial` with 0 recovered (matching the Stage A vectors).
+  Zero spare everywhere, with every input measured, gives `partial` with 0 recovered (as the golden vectors
+  fix for one route).
 - `underdetermined` cannot occur: the cost and route-order rules make the optimum unique.
 
 ## What the result explains

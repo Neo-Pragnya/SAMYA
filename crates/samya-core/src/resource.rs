@@ -23,10 +23,12 @@
 //!
 //! Unknown measurements: the optimum is monotone in every input (more spare or headroom never lowers it; a larger
 //! coefficient never raises it). The solver evaluates a pessimistic instance (unknown capacity and headroom 0,
-//! unknown coefficients and on-time checks exclude the route) and an optimistic one (unknown limits removed). If
-//! both give the same total, the unknowns cannot change the guaranteed answer: the pessimistic allocation is
-//! returned (it is feasible whatever the unknown values are) and the unknowns are listed as unresolved. If the
-//! totals differ the result is `unknown`, with both totals as bounds and the missing inputs named. Unknowns on an
+//! unknown coefficients and on-time checks exclude the route) and an optimistic one (unknown limits removed).
+//! Missing measurements are decided before bounds, as on the single-route path: when the pessimistic allocation
+//! meets the whole demand, the unknowns cannot change the answer, the pessimistic allocation is returned (it is
+//! feasible whatever the unknown values are) and the unknowns are listed as unresolved. Otherwise the result is
+//! `unknown`, with both totals as bounds and the missing inputs named, even when the two totals are equal (zero
+//! spare on every route with an unknown shared headroom is `unknown`, not `partial` with 0). Unknowns on an
 //! ineligible route are never consulted (eligibility first, as on the single-route path).
 
 use crate::canon::digest;
@@ -731,7 +733,11 @@ pub fn solve_body(model: &CapacityModel, scenario: &OutageScenario) -> Map<Strin
                 "recovered_at_least": pess.total,
                 "recovered_at_most": if opt.exhausted { opt.upper_bound } else { opt.total },
             });
-        } else if pess.total != opt.total {
+        } else if pess.total != opt.total || (!unknowns.is_empty() && pess.total < demand) {
+            // Missing measurements come before bounds, as on the single-route path: an unknown input is resolved
+            // only when the allocation that ignores it already meets the whole demand. A shortfall is never
+            // reported while a consulted input is unmeasured, even when the bounds say the input cannot matter
+            // (for example zero spare on every route with an unknown shared headroom).
             status = AllocationStatus::Unknown;
             decided_by = "missing_measurement";
             bounds = json!({"recovered_at_least": pess.total, "recovered_at_most": opt.total});
@@ -1037,6 +1043,52 @@ mod tests {
         // 20 slots * 60 s / 6 s per request = 200 requests/min across both routes; route caps bind first.
         let r = allocate_documents(&m, &bc_scenario(30)).unwrap();
         assert_eq!(r["recovered"], 20);
+    }
+
+    /// Zero spare on every route with an unknown shared headroom is `unknown`, as on the single-route path.
+    #[test]
+    fn zero_spare_with_unknown_headroom_is_unknown_like_the_single_route_path() {
+        let mut m = bc_model(Value::Null);
+        m["routes"][0]["used"] = json!(10);
+        m["routes"][1]["used"] = json!(12);
+        let r = allocate_documents(&m, &bc_scenario(30)).unwrap();
+        assert_eq!(r["status"], "unknown");
+        assert_eq!(r["recovered"], Value::Null);
+        assert_eq!(r["missing_inputs"][0]["input"], "resources/index/headroom");
+        assert_eq!(
+            r["bounds"],
+            json!({"recovered_at_least": 0, "recovered_at_most": 0})
+        );
+        // The single-route path gives the same status for the same situation.
+        let single = json!({
+            "schema": "samya.capacity-model/1", "model_id": "one", "unit": "reads/min",
+            "resources": [{"id": "index", "headroom": null}],
+            "routes": [{"id": "B", "capacity": 10, "used": 10, "resources": ["index"]}],
+        });
+        let mut s = bc_scenario(30);
+        s["fallback_routes"] = json!(["B"]);
+        s["eligibility"] = json!({"B": true});
+        let one = crate::capacity::allocate_documents(&single, &s).unwrap();
+        assert_eq!(one["status"], "unknown");
+        assert_eq!(
+            one["missing_inputs"][0]["input"],
+            "resources/index/headroom"
+        );
+    }
+
+    /// An unknown input that cannot matter because the known routes already meet the demand stays unresolved.
+    #[test]
+    fn unknown_input_is_resolved_only_when_the_demand_is_met_without_it() {
+        let mut m = bc_model(json!(100));
+        m["routes"][1]["capacity"] = Value::Null;
+        let r = allocate_documents(&m, &bc_scenario(10)).unwrap();
+        assert_eq!(r["status"], "complete");
+        assert_eq!(r["recovered"], 10);
+        assert_eq!(r["unresolved_inputs"][0]["input"], "routes/C/capacity");
+        // With a shortfall the same unknown makes the answer unknown.
+        let r = allocate_documents(&m, &bc_scenario(30)).unwrap();
+        assert_eq!(r["status"], "unknown");
+        assert_eq!(r["missing_inputs"][0]["input"], "routes/C/capacity");
     }
 
     fn arb_problem() -> impl Strategy<Value = Problem> {

@@ -53,8 +53,9 @@ Decisions made in Stage B:
    The default budget is 1,000,000 nodes.
 5. **Slots are not a rate.** A concurrency resource needs `occupancy_s` per use: an absent occupancy is
    `validation.units`, and a `null` occupancy is unknown.
-6. **Unknown inputs are bounded by two solves** (all unknowns at 0, then unlimited). Equal totals give a known
-   answer, with the unknowns listed in `unresolved_inputs`.
+6. **Unknown inputs are bounded by two solves** (all unknowns at 0, then unlimited). Missing measurements are
+   decided before bounds, as on the single-route path: the answer is known only when the pessimistic solve
+   meets the whole demand (the unknowns are then listed in `unresolved_inputs`); otherwise it is `unknown`.
 7. **Latency guarantee**: only declared `upper_bound` components count. Their sum is compared inclusively with
    `deadline_ms`. A mean or a distribution never qualifies.
 8. **Logistics deadlines are inclusive at whole seconds, in UTC.** Ties after volume and cost are broken by
@@ -65,10 +66,9 @@ Decisions made in Stage B:
 
 Open questions:
 
-- **Zero spare with an unknown shared headroom.** On the multi-route path, a route with zero spare and an
-  unknown headroom gives `partial` with 0, because the unknown cannot matter. The Stage A single-route order
-  (missing measurement before bounds) would say `unknown`. The single-route path keeps the Stage A behaviour,
-  which the golden vectors fix. Should the two paths agree, and which way?
+- **Zero spare with an unknown shared headroom** (decided). Both paths return `unknown` and name the headroom:
+  a missing measurement is reported before any bound, on the multi-route path as on the single-route path.
+  The golden vectors are unchanged.
 - **Search scale.** Random instances with 12 or more routes and about 6 shared resources exhaust the default
   budget. Is a stronger bound (an LP relaxation) or a larger default budget wanted, or is `resource_limited`
   with bounds acceptable at that size?
