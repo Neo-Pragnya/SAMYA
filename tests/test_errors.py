@@ -68,15 +68,17 @@ def test_capacity_validation(
     assert code in str(exc.value)
 
 
-def test_several_fallbacks_are_not_yet_supported() -> None:
+def test_several_fallbacks_take_the_multi_route_solver() -> None:
+    # Stage A refused several fallbacks (unsupported.feature); Stage B (SAM-RESOURCE) allocates across them.
     model = dataclasses.replace(
         guide_model(), routes=(samya.Route("mirror", 50, 35), samya.Route("b", 5, 0))
     )
     scenario = dataclasses.replace(
         outage(), fallback_routes=("mirror", "b"), eligibility={"mirror": True, "b": True}
     )
-    with pytest.raises(samya.UnsupportedFeatureError):
-        samya.allocate_capacity(model, scenario)
+    r = samya.allocate_capacity(model, scenario)
+    assert (r.recovered, r.unmet) == (20, 10)
+    assert r.solver.name == "samya.capacity.multi-route"
 
 
 def test_fracture_validation() -> None:

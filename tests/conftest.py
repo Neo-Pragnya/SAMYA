@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 
 import samya
@@ -28,7 +30,7 @@ def guide_model(
     )
 
 
-def outage(demand: int = 30, eligible: bool = True, **extra: str) -> samya.OutageScenario:
+def outage(demand: int = 30, eligible: bool = True, **extra: Any) -> samya.OutageScenario:
     return samya.OutageScenario(
         scenario_id="primary-lost",
         demand=demand,
