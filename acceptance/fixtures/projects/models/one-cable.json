@@ -1,0 +1,39 @@
+{
+  "schema": "samya.elastic-model/1",
+  "model_id": "one-cable",
+  "units": {
+    "force": "N",
+    "length": "m"
+  },
+  "topology": "network",
+  "dimension": 1,
+  "nodes": [
+    {
+      "id": "S",
+      "position": [
+        0.0
+      ]
+    },
+    {
+      "id": "N",
+      "position": [
+        2.1
+      ]
+    }
+  ],
+  "supports": [
+    {
+      "node": "S"
+    }
+  ],
+  "members": [
+    {
+      "id": "m",
+      "law": "cable",
+      "from": "S",
+      "to": "N",
+      "rest_length": 2.0,
+      "stiffness": 100.0
+    }
+  ]
+}

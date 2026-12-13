@@ -1,0 +1,159 @@
+{
+  "source": "Specs/traceability.json of the SAMYA/Dhrithi specification",
+  "stage": "0.1.0 (Stage A)",
+  "note": "Acceptance IDs this release owns. INT-RELEASE-AC01 is a release-owner criterion whose SAMYA side is the clean-wheel acceptance gate.",
+  "criteria": [
+    {
+      "packet": "SAM-CAPACITY",
+      "id": "SAM-CAPACITY-AC01",
+      "given": "One eligible route with demand 30, capacity 50 and existing load 35",
+      "then": "Allocation is partial with 15 recovered and 15 unmet",
+      "reference_vectors": [
+        "C01",
+        "C06",
+        "C08",
+        "C09"
+      ]
+    },
+    {
+      "packet": "SAM-CAPACITY",
+      "id": "SAM-CAPACITY-AC02",
+      "given": "Same case with shared residual headroom 6",
+      "then": "Allocation is partial with 6 recovered and 24 unmet",
+      "reference_vectors": [
+        "C02"
+      ]
+    },
+    {
+      "packet": "SAM-CAPACITY",
+      "id": "SAM-CAPACITY-AC03",
+      "given": "Route ineligible and demand 30 with missing measurement",
+      "then": "Known zero recovery and 30 unmet",
+      "reference_vectors": [
+        "C03"
+      ]
+    },
+    {
+      "packet": "SAM-CAPACITY",
+      "id": "SAM-CAPACITY-AC04",
+      "given": "Eligible route has unknown endpoint capacity and demand is positive",
+      "then": "Unknown result with null quantities and an identifiable missing input",
+      "reference_vectors": [
+        "C04",
+        "C07"
+      ]
+    },
+    {
+      "packet": "SAM-CAPACITY",
+      "id": "SAM-CAPACITY-AC05",
+      "given": "Zero demand with missing readings",
+      "then": "Return complete, recovered 0 and unmet 0",
+      "reference_vectors": [
+        "C05"
+      ]
+    },
+    {
+      "packet": "SAM-MEMBER",
+      "id": "SAM-MEMBER-AC01",
+      "given": "Cable at 2.1 m with L=2 m and k=100 N/m",
+      "then": "T=10 N and energy=0.5 J within declared tolerance",
+      "reference_vectors": []
+    },
+    {
+      "packet": "SAM-MEMBER",
+      "id": "SAM-MEMBER-AC02",
+      "given": "Cable then strut at 1.9 m using the same L and k",
+      "then": "Signed axial forces are 0 N and −10 N respectively",
+      "reference_vectors": []
+    },
+    {
+      "packet": "SAM-MEMBER",
+      "id": "SAM-MEMBER-AC03",
+      "given": "Two nodes with coincident positions and no defined direction",
+      "then": "Model validation identifies the member before solver iteration",
+      "reference_vectors": []
+    },
+    {
+      "packet": "SAM-MEMBER",
+      "id": "SAM-MEMBER-AC04",
+      "given": "Equal and opposite external load at the free end",
+      "then": "Free residual is zero and fixed support retains its −10 N reaction",
+      "reference_vectors": []
+    },
+    {
+      "packet": "SAM-CASCADE",
+      "id": "SAM-CASCADE-AC01",
+      "given": "Batch at 9.6 N with limits 3,3,8 N",
+      "then": "Failed sets in order are {A,B} then {C}",
+      "reference_vectors": [
+        "F05"
+      ]
+    },
+    {
+      "packet": "SAM-CASCADE",
+      "id": "SAM-CASCADE-AC02",
+      "given": "Sequential largest-overload rule with alphabetical tie break on the same case",
+      "then": "Removal order is A then B then C over three removal rounds",
+      "reference_vectors": []
+    },
+    {
+      "packet": "SAM-CASCADE",
+      "id": "SAM-CASCADE-AC03",
+      "given": "Reorder the input mapping with stable member IDs",
+      "then": "The normalized event history is identical for a fixed protocol",
+      "reference_vectors": [
+        "F06"
+      ]
+    },
+    {
+      "packet": "SAM-CASCADE",
+      "id": "SAM-CASCADE-AC04",
+      "given": "Numerical iteration limit reached before a valid equilibrium",
+      "then": "Report resource-limited result with diagnostics and no newly asserted fracture",
+      "reference_vectors": []
+    },
+    {
+      "packet": "SAM-FRACTURE",
+      "id": "SAM-FRACTURE-AC01",
+      "given": "Parallel cables A,B,C at 10 N/m with strengths 3,5,8 N under force 9 N",
+      "then": "All survive under strict overload semantics",
+      "reference_vectors": [
+        "F01"
+      ]
+    },
+    {
+      "packet": "SAM-FRACTURE",
+      "id": "SAM-FRACTURE-AC02",
+      "given": "Same model under force 9.6 N",
+      "then": "Only A breaks, then B and C equilibrate at 4.8 N each",
+      "reference_vectors": [
+        "F02"
+      ]
+    },
+    {
+      "packet": "SAM-FRACTURE",
+      "id": "SAM-FRACTURE-AC03",
+      "given": "Same model under force 10.5 N",
+      "then": "Ordered batches [A], [B], [C] yield no load path",
+      "reference_vectors": [
+        "F03"
+      ]
+    },
+    {
+      "packet": "SAM-FRACTURE",
+      "id": "SAM-FRACTURE-AC04",
+      "given": "Same initial extension 0.35 m held fixed",
+      "then": "Only A breaks and final support reaction is 7 N",
+      "reference_vectors": [
+        "F04"
+      ]
+    },
+    {
+      "packet": "INT-RELEASE",
+      "id": "INT-RELEASE-AC01",
+      "given": "A clean numerical example runs with no Dhrithi, Ananke or runtime credentials",
+      "then": "The declared SAMYA acceptance suite is runnable offline",
+      "reference_vectors": []
+    }
+  ]
+}

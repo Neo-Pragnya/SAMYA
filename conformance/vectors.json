@@ -1,0 +1,418 @@
+{
+  "source": "Specs/fixtures/conformance.json of the SAMYA/Dhrithi specification",
+  "source_sha256": "f6641e715289e7e6726f359dec0f61a43e5326a6776214f6de0ecb679f1fbbe3",
+  "suites": [
+    "capacity",
+    "fracture"
+  ],
+  "vectors": [
+    {
+      "id": "C01",
+      "operation": "capacity",
+      "criteria": [
+        "SAM-CAPACITY-AC01"
+      ],
+      "input": {
+        "demand": 30,
+        "capacity": 50,
+        "used": 35,
+        "eligible": true,
+        "unit": "reads/min"
+      },
+      "expected": {
+        "status": "partial",
+        "recovered": 15,
+        "unmet": 15
+      }
+    },
+    {
+      "id": "C02",
+      "operation": "capacity",
+      "criteria": [
+        "SAM-CAPACITY-AC02",
+        "INT-GUIDE-AC03"
+      ],
+      "input": {
+        "demand": 30,
+        "capacity": 50,
+        "used": 35,
+        "eligible": true,
+        "unit": "reads/min",
+        "shared_headroom": 6
+      },
+      "expected": {
+        "status": "partial",
+        "recovered": 6,
+        "unmet": 24
+      }
+    },
+    {
+      "id": "C03",
+      "operation": "capacity",
+      "criteria": [
+        "SAM-CAPACITY-AC03"
+      ],
+      "input": {
+        "demand": 30,
+        "capacity": null,
+        "used": 35,
+        "eligible": false,
+        "unit": "reads/min"
+      },
+      "expected": {
+        "status": "partial",
+        "recovered": 0,
+        "unmet": 30
+      }
+    },
+    {
+      "id": "C04",
+      "operation": "capacity",
+      "criteria": [
+        "SAM-CAPACITY-AC04"
+      ],
+      "input": {
+        "demand": 30,
+        "capacity": null,
+        "used": 35,
+        "eligible": true,
+        "unit": "reads/min"
+      },
+      "expected": {
+        "status": "unknown",
+        "recovered": null,
+        "unmet": null
+      }
+    },
+    {
+      "id": "C05",
+      "operation": "capacity",
+      "criteria": [
+        "SAM-CAPACITY-AC05"
+      ],
+      "input": {
+        "demand": 0,
+        "capacity": null,
+        "used": null,
+        "eligible": true,
+        "unit": "reads/min"
+      },
+      "expected": {
+        "status": "complete",
+        "recovered": 0,
+        "unmet": 0
+      }
+    },
+    {
+      "id": "C06",
+      "operation": "capacity",
+      "criteria": [
+        "SAM-CAPACITY-AC01"
+      ],
+      "input": {
+        "demand": 30,
+        "capacity": 50,
+        "used": 50,
+        "eligible": true,
+        "unit": "reads/min"
+      },
+      "expected": {
+        "status": "partial",
+        "recovered": 0,
+        "unmet": 30
+      }
+    },
+    {
+      "id": "C07",
+      "operation": "capacity",
+      "criteria": [
+        "SAM-CAPACITY-AC04"
+      ],
+      "input": {
+        "demand": 30,
+        "capacity": 50,
+        "used": 35,
+        "eligible": true,
+        "unit": "reads/min",
+        "shared_headroom": null
+      },
+      "expected": {
+        "status": "unknown",
+        "recovered": null,
+        "unmet": null
+      }
+    },
+    {
+      "id": "C08",
+      "operation": "capacity",
+      "criteria": [
+        "SAM-CAPACITY-AC01"
+      ],
+      "input": {
+        "demand": 15,
+        "capacity": 50,
+        "used": 35,
+        "eligible": true,
+        "unit": "reads/min"
+      },
+      "expected": {
+        "status": "complete",
+        "recovered": 15,
+        "unmet": 0
+      }
+    },
+    {
+      "id": "C09",
+      "operation": "capacity",
+      "criteria": [
+        "SAM-CAPACITY-AC01"
+      ],
+      "input": {
+        "demand": 3,
+        "capacity": 4,
+        "used": 9,
+        "eligible": true,
+        "unit": "reads/min"
+      },
+      "expected": {
+        "status": "partial",
+        "recovered": 0,
+        "unmet": 3
+      }
+    },
+    {
+      "id": "F01",
+      "operation": "fracture",
+      "criteria": [
+        "SAM-FRACTURE-AC01"
+      ],
+      "input": {
+        "control": "force_N",
+        "value": "9",
+        "members": [
+          {
+            "id": "A",
+            "k": 10,
+            "limit": 3
+          },
+          {
+            "id": "B",
+            "k": 10,
+            "limit": 5
+          },
+          {
+            "id": "C",
+            "k": 10,
+            "limit": 8
+          }
+        ]
+      },
+      "expected": {
+        "state": "equilibrium",
+        "removed_batches": [],
+        "reaction_N": "9"
+      }
+    },
+    {
+      "id": "F02",
+      "operation": "fracture",
+      "criteria": [
+        "SAM-FRACTURE-AC02"
+      ],
+      "input": {
+        "control": "force_N",
+        "value": "9.6",
+        "members": [
+          {
+            "id": "A",
+            "k": 10,
+            "limit": 3
+          },
+          {
+            "id": "B",
+            "k": 10,
+            "limit": 5
+          },
+          {
+            "id": "C",
+            "k": 10,
+            "limit": 8
+          }
+        ]
+      },
+      "expected": {
+        "state": "equilibrium",
+        "removed_batches": [
+          [
+            "A"
+          ]
+        ],
+        "reaction_N": "48/5"
+      }
+    },
+    {
+      "id": "F03",
+      "operation": "fracture",
+      "criteria": [
+        "SAM-FRACTURE-AC03"
+      ],
+      "input": {
+        "control": "force_N",
+        "value": "10.5",
+        "members": [
+          {
+            "id": "A",
+            "k": 10,
+            "limit": 3
+          },
+          {
+            "id": "B",
+            "k": 10,
+            "limit": 5
+          },
+          {
+            "id": "C",
+            "k": 10,
+            "limit": 8
+          }
+        ]
+      },
+      "expected": {
+        "state": "no_load_path",
+        "removed_batches": [
+          [
+            "A"
+          ],
+          [
+            "B"
+          ],
+          [
+            "C"
+          ]
+        ],
+        "reaction_N": "0"
+      }
+    },
+    {
+      "id": "F04",
+      "operation": "fracture",
+      "criteria": [
+        "SAM-FRACTURE-AC04"
+      ],
+      "input": {
+        "control": "extension_m",
+        "value": "0.35",
+        "members": [
+          {
+            "id": "A",
+            "k": 10,
+            "limit": 3
+          },
+          {
+            "id": "B",
+            "k": 10,
+            "limit": 5
+          },
+          {
+            "id": "C",
+            "k": 10,
+            "limit": 8
+          }
+        ]
+      },
+      "expected": {
+        "state": "equilibrium",
+        "removed_batches": [
+          [
+            "A"
+          ]
+        ],
+        "reaction_N": "7"
+      }
+    },
+    {
+      "id": "F05",
+      "operation": "fracture",
+      "criteria": [
+        "SAM-CASCADE-AC01"
+      ],
+      "input": {
+        "control": "force_N",
+        "value": "9.6",
+        "members": [
+          {
+            "id": "A",
+            "k": 10,
+            "limit": 3
+          },
+          {
+            "id": "B",
+            "k": 10,
+            "limit": 3
+          },
+          {
+            "id": "C",
+            "k": 10,
+            "limit": 8
+          }
+        ]
+      },
+      "expected": {
+        "state": "no_load_path",
+        "removed_batches": [
+          [
+            "A",
+            "B"
+          ],
+          [
+            "C"
+          ]
+        ],
+        "reaction_N": "0"
+      }
+    },
+    {
+      "id": "F06",
+      "operation": "fracture",
+      "criteria": [
+        "SAM-CASCADE-AC03"
+      ],
+      "input": {
+        "control": "force_N",
+        "value": "10.5",
+        "members": [
+          {
+            "id": "C",
+            "k": 10,
+            "limit": 8
+          },
+          {
+            "id": "B",
+            "k": 10,
+            "limit": 5
+          },
+          {
+            "id": "A",
+            "k": 10,
+            "limit": 3
+          }
+        ]
+      },
+      "expected": {
+        "state": "no_load_path",
+        "removed_batches": [
+          [
+            "A"
+          ],
+          [
+            "B"
+          ],
+          [
+            "C"
+          ]
+        ],
+        "reaction_N": "0"
+      }
+    }
+  ]
+}

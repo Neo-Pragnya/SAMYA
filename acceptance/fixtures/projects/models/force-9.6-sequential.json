@@ -1,0 +1,10 @@
+{
+  "schema": "samya.load-scenario/1",
+  "scenario_id": "force-9.6-seq",
+  "control": {
+    "mode": "force",
+    "value": "9.6",
+    "unit": "N"
+  },
+  "protocol": "sequential_largest_overload"
+}

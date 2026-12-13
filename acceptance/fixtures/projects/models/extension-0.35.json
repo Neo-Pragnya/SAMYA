@@ -1,0 +1,9 @@
+{
+  "schema": "samya.load-scenario/1",
+  "scenario_id": "extension-0.35",
+  "control": {
+    "mode": "extension",
+    "value": "0.35",
+    "unit": "m"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "schema": "samya.capacity-model/1",
+  "model_id": "guide-mirror-shared-index",
+  "unit": "reads/min",
+  "routes": [
+    {
+      "id": "mirror",
+      "capacity": 50,
+      "used": 35,
+      "resources": [
+        "index"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "index",
+      "headroom": 6
+    }
+  ]
+}

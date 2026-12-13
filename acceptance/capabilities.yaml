@@ -1,0 +1,23 @@
+# What SAMYA must be able to do before a release, and how much of the CLI the scenarios exercise.
+# Capability IDs are the specification's packet IDs. Scenarios prove a capability by tagging themselves
+# @cap_<id> (dots and dashes become underscores). blocker: true means a failing or unproven capability BLOCKs
+# the release; the rest hold it at CONDITIONAL.
+product: SAMYA
+default_fixture: models
+binaries: [samya]
+surface_target: 1.0
+
+capabilities:
+  - { id: INT-RELEASE, title: "A clean install of the wheel runs the declared suites offline, with no other package or credential", dimension: release, blocker: true }
+  - { id: SAM-CAPACITY, title: "Capacity allocation: partial, shared headroom, ineligible, unknown with age, zero demand, compare", dimension: core, blocker: true }
+  - { id: SAM-MEMBER, title: "Member laws: signed force, energy, residual, reactions; coincident nodes rejected", dimension: core, blocker: true }
+  - { id: SAM-CASCADE, title: "Rupture protocols: batch vs sequential, stable order, resource-limited without new fracture", dimension: core, blocker: true }
+  - { id: SAM-FRACTURE, title: "Exact parallel fracture under force and extension control, strict threshold", dimension: core, blocker: true }
+
+surface:   # every user-facing command, for CLI coverage reporting
+  - samya            # bare command: --version and --help (options are not counted by the harness)
+  - samya capacity
+  - samya fracture
+  - samya members
+  - samya compare
+  - samya conformance-adapter
