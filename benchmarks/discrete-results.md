@@ -6,7 +6,7 @@ Measured by `benchmarks/discrete_bench.py` (best of 3 runs; one run for the per-
 - python: 3.12.11
 - rustc: rustc 1.100.0 (0ef1bc386 2026-11-09)
 - samya: 0.1.0
-- after: this tree at 342f5e8 (installed samya: /Users/abhikanap/Documents/Repositories/SAMYA-Dhrithi-workbench/scratch/samya-discrete/after-venv/lib/python3.12/site-packages/samya)
+- after: this tree at 342f5e8 plus the distance-graph parsing change committed in 481dfb7 (release wheel; installed samya: /Users/abhikanap/Documents/Repositories/SAMYA-Dhrithi-workbench/scratch/samya-discrete/after-venv/lib/python3.12/site-packages/samya)
 - before: Stage A wheel in /Users/abhikanap/Documents/Repositories/SAMYA-Dhrithi-workbench/scratch/samya-discrete/stage-a-venv/bin/python
 
 ## Mandate target

@@ -158,7 +158,9 @@ def branch_and_bound(
 # ── Time-expanded min-cost max-flow ─────────────────────────────────────────────────────────────────────────
 
 INF = 1 << 62
-BIG = 10**12  # lexicographic (cost, rank) packed as cost * BIG + rank; path rank sums stay far below BIG
+BIG = (
+    10**12
+)  # lexicographic (cost, rank) packed as cost * BIG + rank; path rank sums stay far below BIG
 
 
 class _Net:

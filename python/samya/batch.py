@@ -16,7 +16,7 @@ import array
 import json
 import sys
 from collections.abc import Sequence
-from typing import Any
+from typing import Any, TypeAlias
 
 from samya import _native
 from samya.capacity import (
@@ -36,8 +36,9 @@ __all__ = ["NULL", "CapacityBatch", "allocate_capacity_many"]
 NULL = -1
 
 #: Columns may be lists (``None`` for unknown), packed little-endian int64 ``bytes``, or ``array('q')``.
-IntColumn = Sequence[int | None] | bytes | bytearray | memoryview | array.array[int]
-BoolColumn = Sequence[bool] | bytes | bytearray
+# String aliases: ``array.array[int]`` is not subscriptable at runtime before Python 3.12.
+IntColumn: TypeAlias = "Sequence[int | None] | bytes | bytearray | memoryview | array.array[int]"
+BoolColumn: TypeAlias = "Sequence[bool] | bytes | bytearray"
 
 _CODES = (AllocationStatus.COMPLETE, AllocationStatus.PARTIAL, AllocationStatus.UNKNOWN)
 

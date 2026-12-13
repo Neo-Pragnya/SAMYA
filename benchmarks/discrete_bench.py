@@ -29,8 +29,6 @@ import argparse
 import array
 import hashlib
 import json
-import os
-import platform
 import random
 import subprocess
 import sys
@@ -158,7 +156,9 @@ def capacity_rows(opts: argparse.Namespace) -> tuple[list[list[str]], dict[str, 
         pargs = [pk[k] for k in cols]
         t_lists, b = timed(lambda a=args: samya.allocate_capacity_many(*a, seal=False), opts.repeat)
         check(batch_rows(b) == ref, f"batch (lists) disagrees with the reference at n={n}")
-        t_packed, b = timed(lambda a=pargs: samya.allocate_capacity_many(*a, seal=False), opts.repeat)
+        t_packed, b = timed(
+            lambda a=pargs: samya.allocate_capacity_many(*a, seal=False), opts.repeat
+        )
         check(batch_rows(b) == ref, f"batch (packed) disagrees with the reference at n={n}")
         t_sealed_lists, bs = timed(lambda a=args: samya.allocate_capacity_many(*a), opts.repeat)
         check(batch_rows(bs) == ref, f"sealed batch disagrees with the reference at n={n}")
@@ -174,8 +174,12 @@ def capacity_rows(opts: argparse.Namespace) -> tuple[list[list[str]], dict[str, 
                 single = samya.allocate_capacity(*docs[i])
                 text = json.dumps(single.to_dict(), sort_keys=True, separators=(",", ":"))
                 check(bs.sealed_json(i) == text, f"sealed row {i} differs from the single call")
-            t_typed, rs = timed(lambda d=docs: [samya.allocate_capacity(m, s) for m, s in d], opts.repeat)
-            proj = [{"status": r.status.value, "recovered": r.recovered, "unmet": r.unmet} for r in rs]
+            t_typed, rs = timed(
+                lambda d=docs: [samya.allocate_capacity(m, s) for m, s in d], opts.repeat
+            )
+            proj = [
+                {"status": r.status.value, "recovered": r.recovered, "unmet": r.unmet} for r in rs
+            ]
             check(proj == ref, f"allocate_capacity disagrees with the reference at n={n}")
             typed_after = t_typed
             if opts.before_python:
@@ -196,26 +200,59 @@ def capacity_rows(opts: argparse.Namespace) -> tuple[list[list[str]], dict[str, 
             check(before["digest"] == ref_digest, f"Stage A run_conformance disagrees at n={n}")
             conf_before = before["conformance_s"]
             if "typed_s" in before:
-                check(before["typed_digest"] == ref_digest, f"Stage A allocate_capacity disagrees at n={n}")
+                check(
+                    before["typed_digest"] == ref_digest,
+                    f"Stage A allocate_capacity disagrees at n={n}",
+                )
                 typed_before = before["typed_s"]
 
-        def us(t: float | None) -> str:
+        def us(t: float | None, n: int = n) -> str:
             return "—" if t is None else f"{t / n * 1e6:.3f}"
 
-        def x(t: float | None) -> str:
+        def x(t: float | None, t_ref: float = t_ref) -> str:
             return "—" if t is None else f"{t_ref / t:.2f}x"
 
         size = f"{n:,}"
         out += [
             [size, "python reference loop", us(t_ref), "1.00x", "—"],
             [size, "run_conformance loop: before (Stage A)", us(conf_before), x(conf_before), "—"],
-            [size, "run_conformance loop: after", us(t_conf), x(t_conf), _gain(conf_before, t_conf)],
-            [size, "allocate_capacity loop: before (Stage A)", us(typed_before), x(typed_before), "—"],
-            [size, "allocate_capacity loop: after", us(typed_after), x(typed_after), _gain(typed_before, typed_after)],
+            [
+                size,
+                "run_conformance loop: after",
+                us(t_conf),
+                x(t_conf),
+                _gain(conf_before, t_conf),
+            ],
+            [
+                size,
+                "allocate_capacity loop: before (Stage A)",
+                us(typed_before),
+                x(typed_before),
+                "—",
+            ],
+            [
+                size,
+                "allocate_capacity loop: after",
+                us(typed_after),
+                x(typed_after),
+                _gain(typed_before, typed_after),
+            ],
             [size, "allocate_capacity_many, lists, unsealed", us(t_lists), x(t_lists), "new"],
             [size, "allocate_capacity_many, packed, unsealed", us(t_packed), x(t_packed), "new"],
-            [size, "allocate_capacity_many, lists, sealed", us(t_sealed_lists), x(t_sealed_lists), "new"],
-            [size, "allocate_capacity_many, packed, sealed", us(t_sealed_packed), x(t_sealed_packed), "new"],
+            [
+                size,
+                "allocate_capacity_many, lists, sealed",
+                us(t_sealed_lists),
+                x(t_sealed_lists),
+                "new",
+            ],
+            [
+                size,
+                "allocate_capacity_many, packed, sealed",
+                us(t_sealed_packed),
+                x(t_sealed_packed),
+                "new",
+            ],
         ]
         if n == 100_000:
             mandate = {
@@ -259,10 +296,18 @@ def multi_route_case(
         model_id=f"multi-{routes}",
         unit="reads/min",
         routes=tuple(
-            Route(rids[v], caps[v], 0, uses=tuple(Use(f"p{j:03d}", a) for j, a in uses[v]), cost=costs[v])
+            Route(
+                rids[v],
+                caps[v],
+                0,
+                uses=tuple(Use(f"p{j:03d}", a) for j, a in uses[v]),
+                cost=costs[v],
+            )
             for v in range(routes)
         ),
-        resources=tuple(Resource(f"p{j:03d}", headroom[j], unit="calls/min") for j in range(resources)),
+        resources=tuple(
+            Resource(f"p{j:03d}", headroom[j], unit="calls/min") for j in range(resources)
+        ),
         cost_unit="usd/request",
     )
     scenario = samya.OutageScenario(
@@ -291,12 +336,16 @@ def multi_route_rows(opts: argparse.Namespace) -> list[list[str]]:
         model, scenario, prob = multi_route_case(routes, seed=routes, budget=budget)
         t_py, py = timed(lambda p=prob: pyref.branch_and_bound(**p), opts.repeat)
         t_rs, r = timed(lambda m=model, s=scenario: samya.allocate_capacity(m, s), opts.repeat)
-        check(r.search is not None, "multi-route result has no search statistics")
-        assert r.search is not None
-        check([a.recovered for a in r.allocations] == py["x"], f"allocations differ at {routes} routes")
+        search = r.search
+        if search is None:
+            raise SystemExit("benchmark aborted: multi-route result has no search statistics")
+        check(
+            [a.recovered for a in r.allocations] == py["x"],
+            f"allocations differ at {routes} routes",
+        )
         check(r.cost_total == py["cost"], f"costs differ at {routes} routes")
-        check(r.search.nodes == py["nodes"], f"search node counts differ at {routes} routes")
-        check(r.search.exhausted == py["exhausted"], f"exhaustion differs at {routes} routes")
+        check(search.nodes == py["nodes"], f"search node counts differ at {routes} routes")
+        check(search.exhausted == py["exhausted"], f"exhaustion differs at {routes} routes")
         outcome = (
             f"budget {budget:,} exhausted: resource_limited, best {py['total']} of at most {r.bounds.recovered_at_most}"
             if py["exhausted"] and r.bounds is not None
@@ -363,7 +412,13 @@ def flow_rows(opts: argparse.Namespace) -> list[list[str]]:
             facilities=tuple(samya.Facility(f"f{i:05d}") for i in range(case["facilities"])),
             arcs=tuple(
                 samya.Arc(
-                    a["id"], a["from"], iso(a["depart"]), a["to"], iso(a["arrive"]), a["capacity"], a["cost"]
+                    a["id"],
+                    a["from"],
+                    iso(a["depart"]),
+                    a["to"],
+                    iso(a["arrive"]),
+                    a["capacity"],
+                    a["cost"],
                 )
                 for a in case["arcs"]
             ),
@@ -376,10 +431,14 @@ def flow_rows(opts: argparse.Namespace) -> list[list[str]]:
             (samya.Delivery("due", case["delivery"][0], iso(case["delivery"][1])),),
         )
         t_py, py = timed(
-            lambda c=case: pyref.time_expanded_flow(c["arcs"], c["supply"], c["delivery"]), opts.repeat
+            lambda c=case: pyref.time_expanded_flow(c["arcs"], c["supply"], c["delivery"]),
+            opts.repeat,
         )
-        t_rs, r = timed(lambda: samya.solve_logistics(model, scenario), opts.repeat)
-        check((r.on_time, r.cost_total) == (py["on_time"], py["cost"]), f"flow differs at {n_arcs} arcs")
+        t_rs, r = timed(lambda m=model, s=scenario: samya.solve_logistics(m, s), opts.repeat)
+        check(
+            (r.on_time, r.cost_total) == (py["on_time"], py["cost"]),
+            f"flow differs at {n_arcs} arcs",
+        )
         flows = {f.arc: f.flow for f in r.flows}
         check(flows == py["flows"], f"per-arc flows differ at {n_arcs} arcs")
         out.append(
@@ -418,8 +477,10 @@ def geometry_rows(opts: argparse.Namespace) -> list[list[str]]:
             f"g{n}", tuple(names), tuple(samya.Edge(names[a], names[b], d) for a, b, d in edges)
         )
         query = samya.ThresholdQuery(tuple(thresholds), partitions=False)
-        t_py, py = timed(lambda: pyref.component_counts(n, edges, thresholds), opts.repeat)
-        t_rs, r = timed(lambda: samya.component_counts(graph, query), opts.repeat)
+        t_py, py = timed(
+            lambda n=n, e=edges, t=thresholds: pyref.component_counts(n, e, t), opts.repeat
+        )
+        t_rs, r = timed(lambda g=graph, q=query: samya.component_counts(g, q), opts.repeat)
         check(list(r.counts()) == py["counts"], f"component counts differ at n={n}")
         deaths = sorted((int(p.death), p.multiplicity) for p in r.persistence)
         check(deaths == py["deaths"], f"persistence differs at n={n}")
@@ -442,9 +503,15 @@ def geometry_rows(opts: argparse.Namespace) -> list[list[str]]:
 def machine(before_python: str | None) -> dict[str, str]:
     info = stage_a_bench.machine()
     commit = subprocess.run(
-        ["git", "rev-parse", "--short", "HEAD"], cwd=REPO, capture_output=True, text=True, check=False
+        ["git", "rev-parse", "--short", "HEAD"],
+        cwd=REPO,
+        capture_output=True,
+        text=True,
+        check=False,
     ).stdout.strip()
-    info["after"] = f"this tree at {commit or 'unknown'} (installed samya: {Path(samya.__file__).parent})"
+    info["after"] = (
+        f"this tree at {commit or 'unknown'} (installed samya: {Path(samya.__file__).parent})"
+    )
     if before_python:
         info["before"] = f"Stage A wheel in {before_python}"
     return info
@@ -460,7 +527,9 @@ def table(header: list[str], rows: list[list[str]], right: int) -> list[str]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     p.add_argument("--out", type=Path)
     p.add_argument("--repeat", type=int, default=3)
     p.add_argument("--before-python", help="interpreter with the Stage A wheel installed")
@@ -479,15 +548,21 @@ def main(argv: list[str] | None = None) -> int:
 
     target = 10.0
     verdict = []
-    for key, label in () if not mandate else (
-        ("lists_unsealed", "from Python lists, unsealed"),
-        ("packed_unsealed", "from packed arrays, unsealed"),
-        ("lists_sealed", "from Python lists, sealed"),
-        ("packed_sealed", "from packed arrays, sealed"),
+    for key, label in (
+        ()
+        if not mandate
+        else (
+            ("lists_unsealed", "from Python lists, unsealed"),
+            ("packed_unsealed", "from packed arrays, unsealed"),
+            ("lists_sealed", "from Python lists, sealed"),
+            ("packed_sealed", "from packed arrays, sealed"),
+        )
     ):
         got = mandate[key]
         state = "met" if got >= target else "**MISSED**"
-        verdict.append(f"- Batch {label}: {got:.2f}x the Python loop per problem at 10^5. Target {target:.0f}x: {state}.")
+        verdict.append(
+            f"- Batch {label}: {got:.2f}x the Python loop per problem at 10^5. Target {target:.0f}x: {state}."
+        )
 
     lines = [
         "# Discrete Stage B benchmark results",
@@ -522,7 +597,11 @@ def main(argv: list[str] | None = None) -> int:
         "which measures time per search node on instances the exact search cannot finish. The SAMYA time "
         "includes building the typed result in Python (one call).",
         "",
-        *table(["Instance", "outcome", "search nodes", "pure Python (s)", "samya (s)", "speed-up"], multi, 4),
+        *table(
+            ["Instance", "outcome", "search nodes", "pure Python (s)", "samya (s)", "speed-up"],
+            multi,
+            4,
+        ),
         "",
         "## Time-expanded min-cost max-flow",
         "",
