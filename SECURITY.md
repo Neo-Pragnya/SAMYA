@@ -14,8 +14,11 @@ Only the latest release on PyPI receives fixes.
 - It reads the JSON documents you pass and returns a result. It opens no network connection, starts no process
   (outside its own command line's argument handling), and writes no file except what the CLI prints.
 - It holds no credentials and reads no environment secrets.
-- Hostile input cannot make it allocate without bound: exact decimal exponents and text lengths are capped, JSON
-  with repeated keys is rejected, and the core forbids unsafe Rust.
+- Inputs that a few bytes could blow up are capped: exact decimal exponents and text lengths, lattice size,
+  column vertex counts and display bandwidths. JSON with repeated keys is rejected, and the core forbids unsafe
+  Rust. Some solvers still have no time or memory budget, for example exact fracture on long rationals,
+  logistics and the costed multi-route search. If you pass untrusted input, set your own limits; measured costs
+  are in [docs/concepts/resource-use.md](docs/concepts/resource-use.md).
 - Results are deterministic for the same input and version, and carry SHA-256 digests over canonical JSON.
 
 Each release is checked by `make verify`, `cargo deny`, the distribution scan (`make scan`) and the acceptance gate

@@ -32,6 +32,8 @@ the same kind (`compare`).
   - [Network equilibrium and the network cascade](concepts/network-equilibrium.md): method, statuses and
     pruning between rounds.
   - [Exact fracture performance](concepts/exact-fracture-performance.md)
+  - [Resource use](concepts/resource-use.md): enforced limits, measured costs, and what callers handling
+    untrusted input must limit themselves.
 - Guides
   - [Getting started](guides/getting-started.md)
   - [The elastic data-space experiment](guides/elastic-experiment.md)
