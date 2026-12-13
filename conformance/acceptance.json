@@ -154,6 +154,34 @@
       "given": "A clean numerical example runs with no Dhrithi, Ananke or runtime credentials",
       "then": "The declared SAMYA acceptance suite is runnable offline",
       "reference_vectors": []
+    },
+    {
+      "packet": "SAM-ELASTIC",
+      "id": "SAM-ELASTIC-AC01",
+      "given": "Two 0.5-weight tracers are separated by a duplicated crack vertex",
+      "then": "Exactly two IDs remain and their weights sum to 1",
+      "reference_vectors": []
+    },
+    {
+      "packet": "SAM-ELASTIC",
+      "id": "SAM-ELASTIC-AC02",
+      "given": "Zero applied crowding and an initially balanced mesh",
+      "then": "No bond ruptures and deviation from initial geometry stays within declared tolerance",
+      "reference_vectors": []
+    },
+    {
+      "packet": "SAM-ELASTIC",
+      "id": "SAM-ELASTIC-AC03",
+      "given": "Different bandwidths on the same saved transformed samples",
+      "then": "Treat changes as a display-sensitivity result under the same run ID",
+      "reference_vectors": []
+    },
+    {
+      "packet": "SAM-ELASTIC",
+      "id": "SAM-ELASTIC-AC04",
+      "given": "A step produces an inverted triangle under the chosen tracer rule",
+      "then": "Mark the affected run invalid or apply a predeclared recovery rule and record its use",
+      "reference_vectors": []
     }
   ]
 }

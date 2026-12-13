@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from fractions import Fraction
 from functools import cached_property
-from typing import Any
+from typing import TYPE_CHECKING, Any, overload
 
 from samya._bridge import call
 from samya._common import (
@@ -25,6 +25,9 @@ from samya._common import (
     sources_from,
 )
 from samya._parts import LazyList, call_parts, request_text
+
+if TYPE_CHECKING:
+    from samya.network import Lattice, NetworkFractureResult, NetworkScenario
 
 __all__ = [
     "BalanceStatus",
@@ -589,9 +592,34 @@ class MemberReport:
         )
 
 
-def solve_fracture(model: ElasticModel, scenario: LoadScenario) -> FractureResult:
-    """Quasi-static brittle fracture: exact rational arithmetic for a parallel-member model, the iterative
-    equilibrium solver for a network model."""
+@overload
+def solve_fracture(model: ElasticModel, scenario: LoadScenario) -> FractureResult: ...
+
+
+@overload
+def solve_fracture(
+    model: ElasticModel | Lattice, scenario: NetworkScenario
+) -> NetworkFractureResult: ...
+
+
+def solve_fracture(
+    model: ElasticModel | Lattice, scenario: LoadScenario | NetworkScenario
+) -> FractureResult | NetworkFractureResult:
+    """Quasi-static brittle fracture. A :class:`LoadScenario` on a parallel-member model runs the exact rational
+    engine and returns a :class:`FractureResult`; a :class:`~samya.network.NetworkScenario` on a network model
+    or lattice runs the network cascade on the floating-point equilibrium solver and returns a
+    :class:`~samya.network.NetworkFractureResult`."""
+    from samya.errors import ValidationError
+    from samya.network import NetworkScenario, solve_network_fracture
+
+    if isinstance(scenario, NetworkScenario):
+        return solve_network_fracture(model, scenario)
+    if not isinstance(model, ElasticModel) or model.topology is Topology.NETWORK:
+        raise ValidationError(
+            "validation.field",
+            "a LoadScenario drives the exact parallel-member engine; give a network model a NetworkScenario",
+            "/scenario",
+        )
     text = request_text(model=model.wire_json, scenario=json.dumps(scenario.to_dict()))
     head, rounds = call_parts("solve_fracture", text)
     if rounds is None:

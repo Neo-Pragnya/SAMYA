@@ -107,3 +107,48 @@ __all__ = [
     "run_conformance",
     "solve_fracture",
 ]
+
+# --- mechanics (Stage B) ---
+from samya.elastic import (
+    ElasticDisplay,
+    ElasticExperiment,
+    ElasticRun,
+    display_elastic_run,
+    run_elastic_experiment,
+)
+from samya.network import (
+    EquilibriumResult,
+    EquilibriumStatus,
+    Lattice,
+    LatticeKind,
+    NetworkFractureResult,
+    NetworkLoad,
+    NetworkRound,
+    NetworkScenario,
+    Prescribed,
+    SolverSettings,
+    build_lattice,
+    solve_equilibrium,
+    solve_network_fracture,
+)
+
+__all__ += [
+    "ElasticDisplay",
+    "ElasticExperiment",
+    "ElasticRun",
+    "EquilibriumResult",
+    "EquilibriumStatus",
+    "Lattice",
+    "LatticeKind",
+    "NetworkFractureResult",
+    "NetworkLoad",
+    "NetworkRound",
+    "NetworkScenario",
+    "Prescribed",
+    "SolverSettings",
+    "build_lattice",
+    "display_elastic_run",
+    "run_elastic_experiment",
+    "solve_equilibrium",
+    "solve_network_fracture",
+]
