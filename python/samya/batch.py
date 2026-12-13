@@ -19,6 +19,7 @@ from collections.abc import Sequence
 from typing import Any, TypeAlias
 
 from samya import _native
+from samya._common import encode_json
 from samya.capacity import (
     AllocationResult,
     AllocationStatus,
@@ -229,7 +230,7 @@ def allocate_capacity_many(
         eligible_col,
         headroom_col,
         modeled_col,
-        json.dumps(options),
+        encode_json(options),
     )
     env = json.loads(envelope)
     if env.get("ok") is not True:

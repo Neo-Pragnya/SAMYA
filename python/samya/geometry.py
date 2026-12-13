@@ -16,7 +16,7 @@ from typing import Any
 
 from samya import _native
 from samya._bridge import call_text
-from samya._common import Solver
+from samya._common import Solver, encode_json
 from samya.errors import error_from_payload
 
 __all__ = [
@@ -241,7 +241,7 @@ def component_counts_columns(
         "distance_scale": distance_scale,
         "query": query.to_dict(),
     }
-    text = _native.component_counts_columns(a, b, distance, vertices, json.dumps(options))
+    text = _native.component_counts_columns(a, b, distance, vertices, encode_json(options))
     envelope = json.loads(text)
     if envelope.get("ok") is True:
         return ComponentResult._from_owned(envelope["result"])

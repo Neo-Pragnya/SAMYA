@@ -2,26 +2,127 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Mapping
 from dataclasses import dataclass
+from enum import StrEnum
 from fractions import Fraction
-from typing import Any
+from typing import Any, TypeVar
+
+from samya.errors import ValidationError
 
 #: An exact number as accepted by the core: an integer, a decimal or fraction string, or a Fraction.
 ExactNumber = int | str | Fraction
 
 
+#: JSON integers the core reads exactly; larger ones would be read as binary floating point.
+_I64_MIN = -(2**63)
+_U64_LIMIT = 2**64
+
+
 def exact_to_json(value: ExactNumber | float) -> int | str | float:
-    """Fractions travel as ``"p/q"`` text so nothing is rounded. Floats pass through (the core rejects them in
-    exact fields)."""
+    """Fractions travel as ``"p/q"`` text so nothing is rounded. Integers outside the 64-bit range travel as
+    decimal text for the same reason. Floats pass through (the core rejects them in exact fields)."""
     if isinstance(value, Fraction):
+        return str(value)
+    if (
+        isinstance(value, int)
+        and not isinstance(value, bool)
+        and not _I64_MIN <= value < _U64_LIMIT
+    ):
         return str(value)
     return value
 
 
+def encode_json(document: Any, *, sort_keys: bool = False) -> str:
+    """Serialize a request for the core. Anything JSON cannot carry exactly is a typed ``ValidationError``:
+    NaN and infinities (``validation.invalid_number``), values of other types, circular references and nesting
+    too deep for Python's encoder (``validation.invalid_json``)."""
+    try:
+        return json.dumps(
+            document,
+            ensure_ascii=True,
+            allow_nan=False,
+            sort_keys=sort_keys,
+            separators=(",", ":"),
+        )
+    except ValueError as exc:
+        if "Circular" in str(exc):
+            raise ValidationError("validation.invalid_json", str(exc)) from None
+        raise ValidationError(
+            "validation.invalid_number", f"JSON has no NaN or infinity: {exc}"
+        ) from None
+    except (TypeError, RecursionError) as exc:
+        raise ValidationError("validation.invalid_json", f"not encodable as JSON: {exc}") from None
+
+
+def check_integers(document: Any) -> None:
+    """Refuse integers outside [-2**63, 2**64): the core would read them as binary floating point, so two
+    different integers could share a digest."""
+    stack = [document]
+    while stack:
+        item = stack.pop()
+        if isinstance(item, int) and not isinstance(item, bool):
+            if not _I64_MIN <= item < _U64_LIMIT:
+                raise ValidationError(
+                    "validation.invalid_number",
+                    f"integer {item} is outside the 64-bit range; write it as a decimal string",
+                )
+        elif isinstance(item, Mapping):
+            stack.extend(item.values())
+        elif isinstance(item, list | tuple):
+            stack.extend(item)
+
+
+#: Digits per piece when decoding long integers: CPython limits ``int(str)`` to 4300 digits by default.
+_CHUNK = 4000
+
+
+def _int_from_text(text: str) -> int:
+    digits = text.lstrip("+-")
+    if len(digits) <= _CHUNK:
+        return int(text)
+    value = 0
+    for start in range(0, len(digits), _CHUNK):
+        piece = digits[start : start + _CHUNK]
+        value = value * 10 ** len(piece) + int(piece)
+    return -value if text.startswith("-") else value
+
+
+def parse_fraction(value: Any) -> Fraction:
+    """Parse the core's exact text (``"p/q"``, an integer, or an integer JSON number) into a Fraction.
+
+    Unlike ``Fraction(str)``, numerators and denominators of any length decode (the core has no 4300-digit
+    limit, and an exact cascade can produce longer values).
+    """
+    if isinstance(value, int) and not isinstance(value, bool):
+        return Fraction(value)
+    text = str(value)
+    if len(text) <= _CHUNK:
+        return Fraction(text)
+    num, _, den = text.partition("/")
+    return Fraction(_int_from_text(num), _int_from_text(den) if den else 1)
+
+
 def fraction_or_none(value: Any) -> Fraction | None:
     """Parse the core's reduced-fraction text; ``None`` stays ``None`` (unknown is not zero)."""
-    return None if value is None else Fraction(str(value))
+    return None if value is None else parse_fraction(value)
+
+
+_E = TypeVar("_E", bound=StrEnum)
+
+
+def enum_value(cls: type[_E], value: object, path: str) -> str:
+    """The wire value of an enum field, or a typed ``validation.field`` error for an unknown value."""
+    try:
+        if not isinstance(value, str):
+            raise ValueError(value)
+        return cls(value).value
+    except ValueError:
+        allowed = ", ".join(repr(m.value) for m in cls)
+        raise ValidationError(
+            "validation.field", f"expected one of {allowed}, found {value!r}", path
+        ) from None
 
 
 @dataclass(frozen=True)

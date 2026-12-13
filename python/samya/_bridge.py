@@ -6,6 +6,7 @@ import json
 from typing import Any
 
 from samya import _native
+from samya._common import check_integers, encode_json
 from samya.errors import SamyaError, error_from_payload
 
 JSONDict = dict[str, Any]
@@ -13,7 +14,7 @@ JSONDict = dict[str, Any]
 
 def call(operation: str, request: JSONDict) -> JSONDict:
     """Run ``operation`` in the Rust core and return its result object, or raise the typed error."""
-    text = json.dumps(request, ensure_ascii=True, allow_nan=False)
+    text = encode_json(request)
     envelope = json.loads(_native.execute(operation, text))
     if envelope.get("ok") is True:
         result = envelope["result"]
@@ -24,7 +25,10 @@ def call(operation: str, request: JSONDict) -> JSONDict:
 
 
 def digest(document: JSONDict) -> str:
-    """SHA-256 of a document's canonical JSON, exactly as the core computes model and scenario digests."""
+    """SHA-256 of a document's canonical JSON, exactly as the core computes model and scenario digests.
+
+    Integers outside [-2**63, 2**64) raise ``ValidationError`` (the core would read them as floats)."""
+    check_integers(document)
     return str(call("digest", {"document": document})["sha256"])
 
 
@@ -36,7 +40,7 @@ def call_text(operation: str, request: JSONDict) -> JSONDict:
 
     Used for operations whose result has no detached record; see ``samya._parts`` for the ones that do.
     """
-    text = json.dumps(request, ensure_ascii=True, allow_nan=False)
+    text = encode_json(request)
     envelope_text, _detached = _native.execute_parts(operation, text)
     envelope = json.loads(envelope_text)
     if envelope.get("ok") is True:

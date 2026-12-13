@@ -16,6 +16,7 @@ from functools import cached_property
 from typing import Any
 
 from samya._bridge import call
+from samya._common import encode_json, enum_value
 from samya.mechanics import ElasticModel, OverloadRule, Protocol, Record, Tolerance, Topology
 
 __all__ = [
@@ -76,7 +77,7 @@ class Lattice:
             "schema": LATTICE_SCHEMA,
             "model_id": self.model_id,
             "units": {"force": "N", "length": "m", "stiffness": "N/m"},
-            "kind": LatticeKind(self.kind).value,
+            "kind": enum_value(LatticeKind, self.kind, "/model/kind"),
             "nx": self.nx,
             "ny": self.ny,
             "spacing_m": self.spacing_m,
@@ -96,7 +97,7 @@ class Lattice:
 
     @cached_property
     def wire_json(self) -> str:
-        return json.dumps(self.to_dict(), ensure_ascii=True, allow_nan=False, separators=(",", ":"))
+        return encode_json(self.to_dict())
 
     @staticmethod
     def node(row: int, col: int) -> str:
@@ -170,9 +171,11 @@ class NetworkScenario:
         if self.model_sha256 is not None:
             out["model_sha256"] = self.model_sha256
         if fracture:
-            out["protocol"] = Protocol(self.protocol).value
-            out["overload_rule"] = OverloadRule(self.overload_rule).value
-            out["record"] = Record(self.record).value
+            out["protocol"] = enum_value(Protocol, self.protocol, "/scenario/protocol")
+            out["overload_rule"] = enum_value(
+                OverloadRule, self.overload_rule, "/scenario/overload_rule"
+            )
+            out["record"] = enum_value(Record, self.record, "/scenario/record")
             if self.max_equilibrium_solves is not None:
                 out["budget"] = {"max_equilibrium_solves": self.max_equilibrium_solves}
             if self.threshold_band_N is not None:

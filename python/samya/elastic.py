@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from samya._bridge import call
+from samya._common import enum_value
 from samya.mechanics import OverloadRule, Protocol, Tolerance
 from samya.network import Lattice, Prescribed, SolverSettings
 
@@ -54,8 +55,12 @@ class ElasticExperiment:
     def to_dict(self) -> dict[str, Any]:
         fracture: dict[str, Any] = {"enabled": self.fracture}
         if self.fracture:
-            fracture["protocol"] = Protocol(self.protocol).value
-            fracture["overload_rule"] = OverloadRule(self.overload_rule).value
+            fracture["protocol"] = enum_value(
+                Protocol, self.protocol, "/manifest/fracture/protocol"
+            )
+            fracture["overload_rule"] = enum_value(
+                OverloadRule, self.overload_rule, "/manifest/fracture/overload_rule"
+            )
             if self.max_equilibrium_solves is not None:
                 fracture["max_equilibrium_solves"] = self.max_equilibrium_solves
         out: dict[str, Any] = {

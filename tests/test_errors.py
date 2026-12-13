@@ -118,3 +118,71 @@ def test_error_mapping() -> None:
         error_from_payload({"code": "unsupported.feature"}), samya.UnsupportedFeatureError
     )
     assert isinstance(error_from_payload({}), SamyaError)
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), -float("inf")])
+def test_non_finite_floats_are_a_typed_error_not_a_bare_value_error(bad: float) -> None:
+    with pytest.raises(samya.ValidationError) as exc:
+        samya.allocate_capacity(guide_model(capacity=bad), outage())  # type: ignore[arg-type]
+    assert exc.value.code == "validation.invalid_number"
+    with pytest.raises(samya.ValidationError):
+        samya.digest({"a": bad})
+
+
+def test_unencodable_and_too_deep_documents_are_typed_errors() -> None:
+    deep: list[object] = []
+    cursor = deep
+    for _ in range(100_000):
+        nxt: list[object] = []
+        cursor.append(nxt)
+        cursor = nxt
+    for document in ({"a": {1, 2}}, {"a": deep}):
+        with pytest.raises(samya.ValidationError) as exc:
+            samya.digest(document)
+        assert exc.value.code == "validation.invalid_json"
+
+
+def test_digest_refuses_integers_the_core_would_read_as_floats() -> None:
+    assert samya.digest({"a": 2**64 - 1}) != samya.digest({"a": 2**63})
+    for big in (2**64, 10**40, -(2**63) - 1):
+        with pytest.raises(samya.ValidationError) as exc:
+            samya.digest({"a": [big]})
+        assert exc.value.code == "validation.invalid_number"
+
+
+def test_exact_fields_take_integers_beyond_64_bits() -> None:
+    big = 10**30
+    model = samya.ElasticModel.parallel(
+        "big", (samya.Member("A", big, big * 3), samya.Member("B", big, big * 5))
+    )
+    result = samya.solve_fracture(model, samya.LoadScenario("s", samya.Control.force(big)))
+    assert result.state == samya.FractureState.EQUILIBRIUM
+    assert result.reaction_n == big
+
+
+def test_fracture_values_longer_than_4300_digits_decode() -> None:
+    d1 = "1/" + "9" * 2400 + "7"
+    d2 = "1/" + "9" * 2400 + "1"
+    model = samya.ElasticModel.parallel(
+        "long", (samya.Member("A", d1, 1000), samya.Member("B", d2, 1000))
+    )
+    result = samya.solve_fracture(model, samya.LoadScenario("s", samya.Control.force(1)))
+    assert result.extension_m is not None
+    # more than 4300 decimal digits: past the default limit of CPython int(str)
+    assert result.extension_m.numerator.bit_length() > 4300 * 3.33
+
+
+def test_unknown_enum_values_are_typed_errors() -> None:
+    lattice = samya.Lattice("l", "hexagonal", 2, 2)  # type: ignore[arg-type]
+    with pytest.raises(samya.ValidationError) as exc:
+        samya.build_lattice(lattice)
+    assert exc.value.code == "validation.field"
+    good = samya.Lattice("l", samya.LatticeKind.GRID, 2, 2, strength=5.0)
+    scenario = samya.NetworkScenario(
+        "s",
+        samya.Tolerance(1e-9, 1e-12, 1.0),
+        protocol="fastest",  # type: ignore[arg-type]
+    )
+    with pytest.raises(samya.ValidationError) as exc:
+        samya.solve_fracture(samya.build_lattice(good), scenario)
+    assert exc.value.code == "validation.field"

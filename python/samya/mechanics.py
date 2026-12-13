@@ -20,8 +20,10 @@ from samya._common import (
     ExactNumber,
     Solver,
     SourceRef,
+    encode_json,
     exact_to_json,
     fraction_or_none,
+    parse_fraction,
     sources_from,
 )
 from samya._parts import LazyList, call_parts, request_text
@@ -223,7 +225,7 @@ class ElasticModel:
     @cached_property
     def wire_json(self) -> str:
         """Compact JSON sent to the core, built once per (immutable) model and reused by later solves."""
-        return json.dumps(self.to_dict(), ensure_ascii=True, allow_nan=False, separators=(",", ":"))
+        return encode_json(self.to_dict())
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> ElasticModel:
@@ -380,13 +382,13 @@ class FractureRound:
         return cls(
             round=int(r["round"]),
             active=None if active is None else tuple(active),
-            extension_m=Fraction(r["extension_m"]),
-            reaction_n=Fraction(r["reaction_N"]),
+            extension_m=parse_fraction(r["extension_m"]),
+            reaction_n=parse_fraction(r["reaction_N"]),
             members=tuple(
                 MemberForce(
                     m["id"],
-                    Fraction(m["force_N"]),
-                    Fraction(m["strength_N"]),
+                    parse_fraction(m["force_N"]),
+                    parse_fraction(m["strength_N"]),
                     m["overloaded"],
                 )
                 for m in r["members"]
@@ -463,7 +465,7 @@ class FractureResult:
             protocol=Protocol(data["protocol"]),
             overload_rule=OverloadRule(data["overload_rule"]),
             record=Record(data["record"]),
-            control=Control(ControlMode(c["mode"]), Fraction(c["value"])),
+            control=Control(ControlMode(c["mode"]), parse_fraction(c["value"])),
             rounds=LazyList(rounds, FractureRound.from_dict),
             ledger=dict(data["ledger"]),
             diagnostics=dict(data["diagnostics"]),
@@ -620,7 +622,7 @@ def solve_fracture(
             "a LoadScenario drives the exact parallel-member engine; give a network model a NetworkScenario",
             "/scenario",
         )
-    text = request_text(model=model.wire_json, scenario=json.dumps(scenario.to_dict()))
+    text = request_text(model=model.wire_json, scenario=encode_json(scenario.to_dict()))
     head, rounds = call_parts("solve_fracture", text)
     if rounds is None:
         return FractureResult.from_dict(head)
