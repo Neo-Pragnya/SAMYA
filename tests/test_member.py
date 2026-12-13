@@ -166,3 +166,35 @@ def test_two_dimensional_triangle_balances_internally() -> None:
     for axis in (0, 1):
         assert sum(n.internal_force_n[axis] for n in r.nodes) == pytest.approx(0.0, abs=1e-9)
     assert r.dimension == 2
+
+
+@pytest.mark.parametrize("x", [1e200, 1e160])
+def test_member_values_beyond_binary64_are_a_typed_error(x: float) -> None:
+    """A configuration whose force or energy overflows binary64 is refused with a typed error; it used to come
+    back `balanced` with null numbers and fail in Python with a bare TypeError."""
+    with pytest.raises(samya.ValidationError) as exc:
+        samya.evaluate_members(one_member(MemberLaw.SPRING, x), scenario())
+    assert exc.value.code == "validation.domain"
+
+
+def test_distances_beyond_1e154_do_not_overflow() -> None:
+    """Coordinates whose squared difference overflows still give a finite length (scaled computation)."""
+    model = samya.ElasticModel(
+        model_id="far",
+        topology=samya.Topology.NETWORK,
+        dimension=2,
+        nodes=(samya.Node("S", (0.0, 0.0)), samya.Node("N", (3e200, 4e200))),
+        supports=("S",),
+        members=(
+            samya.Member(
+                id="m",
+                law=MemberLaw.SPRING,
+                from_node="S",
+                to_node="N",
+                rest_length=5e200,
+                stiffness=1e-300,
+            ),
+        ),
+    )
+    report = samya.evaluate_members(model, scenario())
+    assert report.members[0].length_m == pytest.approx(5e200, rel=1e-15)

@@ -45,7 +45,8 @@ The `ledger` checks conservation: in force mode, applied = carried + unmet in ev
 
 `balanced` when the largest free-node residual is within the scenario's tolerance threshold, otherwise
 `unbalanced`. Each member reports length, extension, signed force, energy and whether it is active (a cable
-in compression and a strut in tension carry nothing).
+in compression and a strut in tension carry nothing). A configuration whose length, force or energy exceeds the
+binary64 range is refused with `validation.domain` (the report never holds a non-number).
 
 ## Errors
 

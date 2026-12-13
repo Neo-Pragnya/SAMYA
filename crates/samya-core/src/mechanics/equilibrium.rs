@@ -180,6 +180,21 @@ pub fn law(l: MemberLaw, k: f64, e: f64) -> (f64, f64, f64) {
     }
 }
 
+/// Euclidean norm computed with scaling, so components above about 1e154 (or below 1e-154) do not overflow
+/// (or underflow) when squared. Used only where the plain sum of squares fails, so ordinary results keep their
+/// bytes.
+pub fn scaled_norm(v: &[f64]) -> f64 {
+    let scale = v.iter().fold(0.0f64, |m, x| m.max(x.abs()));
+    if scale == 0.0 || !scale.is_finite() {
+        return scale;
+    }
+    scale
+        * v.iter()
+            .map(|x| (x / scale) * (x / scale))
+            .sum::<f64>()
+            .sqrt()
+}
+
 /// Evaluate one member at positions `x`.
 pub fn eval_member(net: &Net, x: &[f64], m: usize) -> MemberEval {
     let dim = net.dim;
@@ -191,7 +206,11 @@ pub fn eval_member(net: &Net, x: &[f64], m: usize) -> MemberEval {
         dir[a] = v;
         d2 += v * v;
     }
-    let d = d2.sqrt();
+    let d = if d2.is_finite() && d2 >= f64::MIN_POSITIVE {
+        d2.sqrt()
+    } else {
+        scaled_norm(&dir[..dim])
+    };
     if d > 0.0 {
         for v in dir.iter_mut().take(dim) {
             *v /= d;
@@ -1015,6 +1034,24 @@ pub fn solve(p: &Problem<'_>, x_start: &[f64], targets: &[f64]) -> Outcome {
             out.stop_reason = "unbounded_displacement";
             out.unbounded_nodes = far;
             break;
+        }
+    }
+    // A solve is never reported as converged (or underdetermined) unless every number it reports is finite:
+    // positions, member length, extension, force and energy, and the residual and reactions at every node.
+    if matches!(out.status, Status::Converged) {
+        let members_finite = (0..net.members()).all(|m| {
+            !p.present[m] || {
+                let ev = &evals[m];
+                ev.d.is_finite() && ev.e.is_finite() && ev.t.is_finite() && ev.u.is_finite()
+            }
+        });
+        if !members_finite
+            || !energy.is_finite()
+            || !x.iter().all(|v| v.is_finite())
+            || !r.iter().all(|v| v.is_finite())
+        {
+            out.status = Status::ResourceLimited;
+            out.stop_reason = "non_finite_values";
         }
     }
     // Local mechanisms at a converged state: a free node whose own tangent block is singular.

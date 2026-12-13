@@ -322,3 +322,32 @@ def test_seal_recomputes_for_floats_of_every_magnitude(disp: float) -> None:
     doc = samya.solve_equilibrium(model, scenario).to_dict()
     seal = doc.pop("result_sha256")
     assert samya.digest(doc) == seal
+
+
+@pytest.mark.parametrize(("stiffness", "disp"), [(1.0, 1e155), (1e308, 10.0), (1.0, 1e300)])
+def test_non_finite_numbers_are_never_reported_as_converged(stiffness: float, disp: float) -> None:
+    """A solve whose forces or energies overflow binary64 is `resource_limited` (stop reason
+    `non_finite_values`), never `converged` with null numbers."""
+    model = samya.ElasticModel(
+        model_id="o",
+        topology=samya.Topology.NETWORK,
+        dimension=1,
+        nodes=(Node("S", (0.0,)), Node("P", (1.0,))),
+        supports=("S",),
+        members=(
+            Member(
+                id="a",
+                law=MemberLaw.SPRING,
+                from_node="S",
+                to_node="P",
+                rest_length=1.0,
+                stiffness=stiffness,
+            ),
+        ),
+    )
+    scenario = NetworkScenario(
+        "s", Tolerance(1e-9, 1e-12, 1.0), prescribed=(Prescribed("P", (disp,)),)
+    )
+    r = samya.solve_equilibrium(model, scenario)
+    assert r.status == samya.EquilibriumStatus.RESOURCE_LIMITED
+    assert r.diagnostics["stop_reason"] == "non_finite_values"

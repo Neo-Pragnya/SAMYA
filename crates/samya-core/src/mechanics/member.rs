@@ -96,11 +96,13 @@ pub struct MemberScenario {
 }
 
 fn distance(a: &[f64], b: &[f64]) -> f64 {
-    a.iter()
-        .zip(b)
-        .map(|(x, y)| (y - x) * (y - x))
-        .sum::<f64>()
-        .sqrt()
+    let d2 = a.iter().zip(b).map(|(x, y)| (y - x) * (y - x)).sum::<f64>();
+    if d2.is_finite() && d2 >= f64::MIN_POSITIVE {
+        d2.sqrt()
+    } else {
+        let diff: Vec<f64> = a.iter().zip(b).map(|(x, y)| y - x).collect();
+        crate::mechanics::equilibrium::scaled_norm(&diff)
+    }
 }
 
 fn positive(v: &Value, path: &str) -> Result<f64> {
@@ -445,7 +447,7 @@ fn state(law: MemberLaw, e: f64) -> &'static str {
 }
 
 /// Evaluate member forces, energy, residuals and reactions. Returns the sealed `samya.member-report/1`.
-pub fn evaluate(model: &NetworkModel, scenario: &MemberScenario) -> Value {
+pub fn evaluate(model: &NetworkModel, scenario: &MemberScenario) -> Result<Value> {
     let dim = model.dimension;
     let mut internal: BTreeMap<&str, Vec<f64>> = model
         .nodes
@@ -461,6 +463,9 @@ pub fn evaluate(model: &NetworkModel, scenario: &MemberScenario) -> Value {
         let e = d - m.rest_length;
         let t = axial_force(m.law, m.stiffness, e);
         let u_energy = energy(m.law, m.stiffness, e);
+        if ![d, e, t, u_energy].iter().all(|v| v.is_finite()) {
+            return Err(non_finite(&m.id));
+        }
         total_energy += u_energy;
         for a in 0..dim {
             let u = (xj[a] - xi[a]) / d;
@@ -517,6 +522,15 @@ pub fn evaluate(model: &NetworkModel, scenario: &MemberScenario) -> Value {
         }
         nodes_out.push(entry);
     }
+    if !total_energy.is_finite()
+        || !free_inf.is_finite()
+        || !reaction_sum
+            .iter()
+            .chain(&external_sum)
+            .all(|v| v.is_finite())
+    {
+        return Err(non_finite("total"));
+    }
     let threshold = scenario.tolerance.threshold();
     let balanced = free_inf <= threshold;
     let input_sha256 = digest(&json!({"model": model.sha256, "scenario": scenario.sha256}));
@@ -564,14 +578,24 @@ pub fn evaluate(model: &NetworkModel, scenario: &MemberScenario) -> Value {
     out.insert("model_sha256".into(), json!(model.sha256));
     out.insert("scenario_sha256".into(), json!(scenario.sha256));
     out.insert("input_sha256".into(), json!(input_sha256));
-    seal(Value::Object(out))
+    Ok(seal(Value::Object(out)))
+}
+
+fn non_finite(what: &str) -> SamyaError {
+    SamyaError::new(
+        ErrorCode::Domain,
+        "/model",
+        format!(
+            "the values of `{what}` exceed the binary64 range (force, energy or length overflows)"
+        ),
+    )
 }
 
 /// Validate both documents and evaluate.
 pub fn evaluate_documents(model: &Value, scenario: &Value) -> Result<Value> {
     let m = parse_network(model)?;
     let s = parse_scenario(scenario, &m)?;
-    Ok(evaluate(&m, &s))
+    evaluate(&m, &s)
 }
 
 #[cfg(test)]

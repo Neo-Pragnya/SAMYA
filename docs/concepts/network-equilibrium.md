@@ -42,10 +42,10 @@ Reductions are summed in fixed chunks, in order, so a result is the same on ever
 
 | Status | When | What you get |
 |---|---|---|
-| `converged` | the rule holds and no zero-stiffness mode was found | the equilibrium |
+| `converged` | the rule holds, no zero-stiffness mode was found, and every reported number is finite | the equilibrium |
 | `underdetermined` | a part has no support but no load either, or a node can move freely at no cost (a mechanism) | the state reached, with the floating parts or mechanism nodes listed |
 | `no_load_path` | a loaded part has no support, or the load drives a node beyond any bounded configuration | the parts or nodes concerned |
-| `resource_limited` | the Newton or line-search budget ran out first | the partial state and its residuals; never a new fracture |
+| `resource_limited` | the Newton or line-search budget ran out first, or the numbers left the binary64 range (`diagnostics.stop_reason` is then `non_finite_values`; such values are written as `null`) | the partial state and its residuals; never a new fracture |
 
 ## Result (`samya.equilibrium-result/1`)
 
