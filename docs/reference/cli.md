@@ -16,3 +16,14 @@ samya [--version] {capacity,fracture,members,compare,conformance-adapter} ...
 
 Exit codes: 0 on success; 2 on a SAMYA error (validation, unsupported version or feature, invalid JSON), with
 `{"code", "message", "path", "details"}` printed on stderr. `python -m samya` is the same program.
+
+<!-- --- mechanics (Stage B) --- -->
+## Mechanics commands (Stage B)
+
+| Command | Inputs | Output |
+|---|---|---|
+| `samya equilibrium` | `--model FILE --scenario FILE` (or `--request`): a network model or `samya.lattice/1`, and a network load scenario | `samya.equilibrium-result/1` |
+| `samya fracture` | a network model or lattice with a network scenario (loads, prescribed, tolerance, protocol) | `samya.network-fracture-result/1` |
+| `samya lattice` | `--model FILE`: a `samya.lattice/1` specification | `{model, nodes, members, triangles, specification_sha256}` with the explicit network model |
+| `samya elastic` | `--manifest FILE`: a `samya.elastic-experiment/1` manifest | `samya.elastic-run/1` |
+| `samya elastic-display` | `--run FILE --display FILE`: a saved run and `{bandwidths_m, grid?, space?, include_density?}` | `samya.elastic-display/1` |
