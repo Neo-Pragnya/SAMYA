@@ -16,3 +16,15 @@ samya [--version] {capacity,fracture,members,compare,conformance-adapter} ...
 
 Exit codes: 0 on success; 2 on a SAMYA error (validation, unsupported version or feature, invalid JSON), with
 `{"code", "message", "path", "details"}` printed on stderr. `python -m samya` is the same program.
+
+<!-- discrete (Stage B) -->
+## Discrete solvers (Stage B)
+
+| Command | Inputs | Output |
+|---|---|---|
+| `samya capacity-many` | `--columns FILE` (`{"demand": [...], "capacity": [...], "used": [...], "eligible": [...], "shared_headroom"?, "shared_modeled"?}`) and `--options FILE` (`{"unit"?, "model_id"?, "scenario_prefix"?, "seal"?}`), or `--request FILE` holding `{columns, options}` | `samya.allocation-batch/1` |
+| `samya logistics` | `--model FILE --scenario FILE`, or `--request FILE` | `samya.logistics-result/1` |
+| `samya components` | `--graph FILE --query FILE`, or `--request FILE` | `samya.component-result/1` |
+| `samya benchmark` | `--manifest FILE --observations FILE`, or `--request FILE` | `samya.benchmark-report/1` |
+
+Details: [discrete solvers reference](discrete.md).

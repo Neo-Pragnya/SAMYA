@@ -1,0 +1,143 @@
+# Discrete solvers: reference
+
+The functions, types, statuses, schemas and commands added in 0.1 Stage B. Every result is sealed: it carries
+`input_sha256` and its own `result_sha256` over canonical JSON (sorted keys, compact separators, ASCII
+escapes). All numbers are exact: integers, or decimal strings where noted.
+
+## Functions
+
+```python
+samya.allocate_capacity(model: CapacityModel, scenario: OutageScenario) -> AllocationResult
+samya.allocate_capacity_many(
+    demand, capacity, used, eligible, shared_headroom=None, shared_modeled=None, *,
+    unit="reads/min", model_id="capacity-batch", scenario_prefix="row-", seal=True,
+) -> CapacityBatch
+samya.solve_logistics(model: LogisticsModel, scenario: ShipmentScenario) -> LogisticsResult
+samya.component_counts(graph: DistanceGraph, query: ThresholdQuery) -> ComponentResult
+samya.evaluate_benchmark(manifest: BenchmarkManifest, observations: BenchmarkObservations) -> BenchmarkReport
+```
+
+The JSON operations behind them, through `samya._native.execute` and the conformance adapter, are
+`allocate_capacity`, `allocate_capacity_many`, `solve_logistics`, `component_counts` and
+`evaluate_benchmark`. `samya._native.execute_text` is the same as `execute`, except that sealed results are
+written once as canonical text.
+
+## Capacity: new inputs
+
+| Type | Fields added in Stage B |
+|---|---|
+| `Route` | `uses: tuple[Use, ...] = ()`, `cost: int \| None`, `latency_ms: tuple[LatencyComponent, ...] \| None` |
+| `Use` | `resource: str`, `amount: int = 1`, `occupancy_s: int \| None \| ABSENT = ABSENT` (`None` = unknown) |
+| `Resource` | `unit: str \| None`, `kind: "rate" \| "concurrency" = "rate"` |
+| `LatencyComponent` | `component: str`, `value: int` (ms), `kind: "upper_bound" \| "mean" \| "distribution"` |
+| `CapacityModel` | `cost_unit: str \| None` |
+| `OutageScenario` | `deadline_ms: int \| None`, `max_search_nodes: int \| None` (default 1,000,000; ≥ 1) |
+
+Several entries in `fallback_routes` are allowed. Each needs an explicit entry in `eligibility`, and
+`lost_route` may not be a fallback.
+
+## Capacity: new result fields
+
+`AllocationResult` gains optional `unresolved_inputs`, `constraints: tuple[Constraint, ...]`,
+`routes: tuple[RouteReport, ...]`, `bounds: Bounds`, `search: SearchStats`, `cost_total` and `cost_unit`. All
+are `None` on the single-route path.
+
+- `Constraint(kind, id, unit, capacity, used, slack, binding, incidences)`. `kind` is `demand`,
+  `route_capacity` or `shared_resource`.
+- `Incidence(route, amount, coefficient, active, occupancy_s)`.
+- `RouteReport(route, eligible, timeliness, excluded_by, spare, recovered, latency_upper_ms, cost_per_unit)`.
+  `timeliness` is `not_assessed`, `guaranteed`, `exceeds_deadline`, `not_bounded` or `unknown`.
+- `Bounds(recovered_at_least, recovered_at_most)`, and `SearchStats(nodes, budget, exhausted)`.
+
+The solver name is `samya.capacity.multi-route`, and `decided_by` is one of `zero_demand`, `no_eligible_route`,
+`missing_measurement`, `budget_exhausted` or `optimum`.
+
+## Statuses
+
+| Status | Produced by | Meaning |
+|---|---|---|
+| `complete` | all | everything recovered or delivered on time |
+| `partial` | all | a known part; the rest is unmet, and `limiting` says why |
+| `unknown` | capacity, logistics | the answer depends on a missing input; `bounds` brackets it |
+| `resource_limited` | capacity (multi-route) | the search budget ran out before optimality was proved |
+
+`infeasible` and `underdetermined` are not produced. See
+[multi-route allocation](../concepts/multi-route-allocation.md#statuses) for the reasons.
+
+## `allocate_capacity_many`
+
+Columns hold one value per row. Integer columns are Python lists of `int | None`, or packed little-endian
+int64 (`array('q')`, `bytes`, `bytearray`, `memoryview`) where `-1` (`samya.batch.NULL`) means unknown.
+Boolean columns are lists of `bool`, or bytes of 0/1. `demand` is never unknown. `shared_modeled` says per row
+whether the shared resource exists (default: every row, when `shared_headroom` is given). Invalid input raises
+`ValidationError` naming the first bad row, for example `/columns/demand/1`. Floats, bools in integer columns,
+negative numbers and values above 2^63 are all refused.
+
+`CapacityBatch`:
+
+- `status_codes`, `recovered` and `unmet` are `memoryview` columns (`recovered` and `unmet` use `NULL` for
+  unknown); `STATUS` maps codes to `AllocationStatus`;
+- `status(i)`, `recovered_at(i)`, `unmet_at(i)`, `row(i)` (the conformance projection) and `counts()`;
+- `documents(i)` gives the `(CapacityModel, OutageScenario)` the row stands for;
+- `sealed_json(i)` gives the row's canonical sealed result, byte-identical to `allocate_capacity(*documents(i))`,
+  and `result(i)` gives it as an `AllocationResult`. Both work on an unsealed batch too (they seal on request);
+- `sealed` is true when the batch was sealed in bulk.
+
+Schema of the JSON operation's result: `samya.allocation-batch/1`, with `count`, `status`, `recovered`,
+`unmet`, `status_codes`, `null`, `unit`, `model_id`, `scenario_prefix`, `sealed`, `solver`, and `results` when
+sealed.
+
+## Logistics
+
+Inputs: `LogisticsModel(model_id, quantity_unit, cost_unit, facilities, arcs, vertex_capacities=())`,
+`Facility(id, storage=ABSENT)`, `Arc(id, source, depart, target, arrive, capacity, cost=0, kind="transport")`
+(JSON keys `from` and `to`), `VertexCapacity(facility, at, capacity)`,
+`ShipmentScenario(scenario_id, quantity_unit, supply, deliveries, tie_order=None, as_of=None)`,
+`Supply(id, facility, at, quantity)` and `Delivery(id, facility, deadline, quantity=None)`. Times are UTC
+`YYYY-MM-DDTHH:MM:SSZ`. Capacities are integers, or `None` for unknown.
+
+`LogisticsResult(status, on_time, unmet_by_cutoff, supply, cost_total, cost_unit, flows, conservation, limiting,
+excluded_late, missing_inputs, unresolved_inputs, solver, input_sha256, result_sha256)`.
+
+Schemas: `samya.logistics-model/1`, `samya.shipment-scenario/1` and `samya.logistics-result/1`. The solver is
+`samya.logistics.successive-shortest-paths`.
+
+## Component counts
+
+Inputs: `DistanceGraph(graph_id, vertices, edges, distance_unit="dimensionless")`,
+`Edge(a, b, distance, id=None, stiffness=None, strength=None)` and
+`ThresholdQuery(thresholds, comparison="inclusive", partitions=True, query_id=None)`. Distances and thresholds
+are `int`, `Decimal` or decimal strings; floats are refused.
+
+`ComponentResult(status, comparison, thresholds, levels, persistence, essential, topology_sha256, ...)`.
+`counts()` gives the counts in query order.
+
+Schemas: `samya.distance-graph/1`, `samya.threshold-query/1` and `samya.component-result/1`.
+
+## Benchmark
+
+Inputs: `BenchmarkManifest(benchmark_id, frozen_at, population, cutoff, baseline_id, candidate_id, metric,
+metric_unit, direction, decision_unit, missing_data_rule, leakage_policy, adoption_rule, ...)`,
+`AdoptionRule(min_aggregate_change, min_win_fraction, max_unit_loss, min_coverage)`,
+`BenchmarkObservations(benchmark_id, units, evaluated_at)`,
+`UnitObservation(id, baseline, candidate, abstain_reason=None, cutoff=None, features=())` and
+`Feature(id, observed_at)`.
+
+`BenchmarkReport(population, compared, wins, losses, ties, abstained, missing, win_fraction, coverage,
+aggregate_change, worst_unit_change, verdict, candidate_underperforms_baseline, units, negative_results,
+excluded_features, ...)`, with `UnitOutcome(unit, outcome, baseline, candidate, improvement, reason)`.
+
+Schemas: `samya.benchmark-manifest/1`, `samya.benchmark-observations/1` and `samya.benchmark-report/1`. The new
+error code is `validation.temporal_leakage`.
+
+## Command line
+
+```bash
+samya capacity-many --columns cols.json --options opts.json   # {"demand": [...], ...}; {"unit", "seal", ...}
+samya logistics     --model model.json --scenario scenario.json
+samya components    --graph graph.json --query query.json
+samya benchmark     --manifest manifest.json --observations observations.json
+```
+
+As with the other commands: JSON on stdout, exit 0; a validation error goes to stderr as
+`{"error": {"code", "message", "path"}}`, exit 2.

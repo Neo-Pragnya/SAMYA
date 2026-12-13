@@ -36,3 +36,45 @@ Each item is a decision 0.1 makes where the specification leaves room, or a gap 
 - Should "largest overload" be absolute or relative to strength?
 - Should a fallback route with zero spare capacity be `partial` (as the vectors say) or `infeasible`?
 - Is multi-route reallocation (splitting demand across several fallbacks) wanted, and with what priority rule?
+
+<!-- discrete (Stage B) -->
+## Discrete solvers (Stage B): decisions and open questions
+
+Decisions made in Stage B:
+
+1. **Several fallback routes are supported** (this supersedes item 5 above). With one fallback and no Stage B
+   feature, the Stage A single-route path runs unchanged, and its results are byte-identical. The Stage A test
+   that expected `unsupported.feature` for two fallbacks now expects the multi-route answer.
+2. **Objective**: maximize completed units, then minimize cost, then fill routes in the declared
+   `fallback_routes` order. Equal value per unit; no tenant priorities.
+3. **`infeasible` and `underdetermined` are not produced.** Allocating nothing is always feasible, because every
+   constraint is an upper bound. The tie rules make the optimum unique.
+4. **Exhausted search gives `resource_limited`** with the incumbent and `bounds`, and never a claimed optimum.
+   The default budget is 1,000,000 nodes.
+5. **Slots are not a rate.** A concurrency resource needs `occupancy_s` per use: an absent occupancy is
+   `validation.units`, and a `null` occupancy is unknown.
+6. **Unknown inputs are bounded by two solves** (all unknowns at 0, then unlimited). Equal totals give a known
+   answer, with the unknowns listed in `unresolved_inputs`.
+7. **Latency guarantee**: only declared `upper_bound` components count. Their sum is compared inclusively with
+   `deadline_ms`. A mean or a distribution never qualifies.
+8. **Logistics deadlines are inclusive at whole seconds, in UTC.** Ties after volume and cost are broken by
+   `tie_order` (default: sorted arc IDs).
+9. **Geometry distances are exact decimals**, and tied distances form one filtration level. Mechanical fields
+   are validated and then ignored by the topology projection.
+10. **Benchmark leakage** checks only the feature timestamps the observations declare.
+
+Open questions:
+
+- **Zero spare with an unknown shared headroom.** On the multi-route path, a route with zero spare and an
+  unknown headroom gives `partial` with 0, because the unknown cannot matter. The Stage A single-route order
+  (missing measurement before bounds) would say `unknown`. The single-route path keeps the Stage A behaviour,
+  which the golden vectors fix. Should the two paths agree, and which way?
+- **Search scale.** Random instances with 12 or more routes and about 6 shared resources exhaust the default
+  budget. Is a stronger bound (an LP relaxation) or a larger default budget wanted, or is `resource_limited`
+  with bounds acceptable at that size?
+- **Retry rates (INT-ROUTES)**: the latency projection has no probabilistic retry model; a retry multiplier
+  would need its own declared model.
+- **Time-varying dock throughput (SAM-LOGISTICS)**: a vertex capacity applies at one instant. A dock with a
+  throughput per hour would need one vertex capacity per instant, or a rate model.
+- **`sha2` versions**: Stage B uses `sha2` 0.11 (hardware SHA) beside the workspace's existing `sha2`.
+  Unify on one version at merge.

@@ -59,3 +59,11 @@ produced it.
 `SamyaError(code, message, path, details)` and its subclasses `ValidationError` (`validation.*`),
 `UnsupportedVersionError` (`unsupported.schema_version`) and `UnsupportedFeatureError`
 (`unsupported.feature`, `unsupported.operation`).
+
+<!-- discrete (Stage B) -->
+## Discrete solvers (Stage B)
+
+`allocate_capacity_many`, `solve_logistics`, `component_counts`, `evaluate_benchmark`, the new capacity inputs
+(`Use`, `LatencyComponent`, route costs, resource kinds) and result fields (`Constraint`, `Incidence`,
+`RouteReport`, `Bounds`, `SearchStats`) are documented in the [discrete solvers reference](discrete.md).
+`AllocationStatus` gains `RESOURCE_LIMITED`.
