@@ -1,0 +1,20 @@
+---
+// SAMYA's mark: the simplest rigid structure in balance. A load presses on the apex of a braced triangle; the two
+// rafters carry it in compression (carmine), the tie holds their feet in tension (verdigris). Sāmya is balance,
+// equilibrium.
+interface Props {
+  class?: string;
+}
+const { class: cls = "brand-emblem" } = Astro.props;
+---
+
+<svg class={cls} viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+  <path class="em-load" d="M32 3 V12 M28 8.5 L32 12.5 L36 8.5" />
+  <path class="em-strut" d="M11 47 L32 16 L53 47" />
+  <path class="em-tie" d="M11 47 H53" />
+  <circle class="em-node" cx="32" cy="16" r="3.6" />
+  <circle class="em-node" cx="11" cy="47" r="3.6" />
+  <circle class="em-node" cx="53" cy="47" r="3.6" />
+  <path class="em-ground" d="M5 57 H59" />
+  <path class="em-support" d="M11 50.6 L7 56 H15 Z M53 50.6 L49 56 H57 Z" />
+</svg>

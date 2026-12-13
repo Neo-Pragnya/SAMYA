@@ -1,0 +1,677 @@
+/*
+ * SAMYA theme layer, imported after global.css in Layout.astro.
+ * Sāmya is balance, equilibrium. The look follows the subject: a cool drafting-paper ground with a faint braced
+ * lattice behind the hero, verdigris for members in tension and carmine for members in compression (the colours of
+ * the emblem's tie and rafters), indigo, saffron and graphite as the other line colours, condensed engineering type
+ * for headings, square-ish corners and no wobble. Light by default; dark only when the visitor opts in.
+ * Contrast of every text pair is checked numerically (WCAG AA, 4.5:1) in both themes.
+ */
+:root {
+  --bg: #f4f6f5;
+  --bg-2: #e9eeec;
+  --surface: #ffffff;
+  --surface-2: #eef2f0;
+  --ink: #17211f;
+  --muted: #4b5755;
+  --line: #d6dedb;
+  --brand: #17211f;
+  --brand-ink: #ffffff;
+  --link: #0b5a50;
+  --code-bg: #eef2f0;
+
+  /* SAMYA tints: strong (marks), soft (fills), ink (text on soft and on the surface, ≥ 4.5:1) */
+  --verdigris: #138a7c;
+  --verdigris-soft: #dcefeb;
+  --verdigris-ink: #0b5a50;
+  --carmine: #c23b5e;
+  --carmine-soft: #f8e3e9;
+  --carmine-ink: #8f1f3f;
+  --indigo: #4c51bf;
+  --indigo-soft: #e5e6f8;
+  --indigo-ink: #34389a;
+  --saffron: #d99a16;
+  --saffron-soft: #fbefd2;
+  --saffron-ink: #6e4700;
+  --graphite: #5d6772;
+  --graphite-soft: #e6e9ec;
+  --graphite-ink: #343c45;
+
+  --radius: 8px;
+  --shadow: 0 1px 0 rgb(23 33 31 / 5%), 0 6px 16px rgb(23 33 31 / 5%);
+  --display: "IBM Plex Sans Condensed", "Arial Narrow", var(--font);
+  --lattice-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='83.14' viewBox='0 0 48 83.14'%3E%3Cg fill='none' stroke='rgba(19,138,124,0.10)' stroke-width='1'%3E%3Cpath d='M0 0.5H48M0 41.57H48M0 0L24 41.57L48 0M0 83.14L24 41.57L48 83.14'/%3E%3C/g%3E%3Cg fill='rgba(23,33,31,0.12)'%3E%3Ccircle cx='0' cy='0' r='2'/%3E%3Ccircle cx='48' cy='0' r='2'/%3E%3Ccircle cx='24' cy='41.57' r='2'/%3E%3Ccircle cx='0' cy='83.14' r='2'/%3E%3Ccircle cx='48' cy='83.14' r='2'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+:root[data-theme="dark"] {
+  --bg: #0f1514;
+  --bg-2: #131b1a;
+  --surface: #172120;
+  --surface-2: #1d2928;
+  --ink: #e9f1ef;
+  --muted: #a3b2af;
+  --line: #2a3836;
+  --brand: #7fd6c9;
+  --brand-ink: #0f1514;
+  --link: #7fd6c9;
+  --code-bg: #1b2625;
+  --verdigris: #4cc2b2;
+  --verdigris-soft: #12302c;
+  --verdigris-ink: #9fe3d8;
+  --carmine: #ec7b98;
+  --carmine-soft: #3a1a24;
+  --carmine-ink: #f6b7c7;
+  --indigo: #9599f0;
+  --indigo-soft: #1e2045;
+  --indigo-ink: #c5c7fa;
+  --saffron: #f0bd52;
+  --saffron-soft: #33280c;
+  --saffron-ink: #f6d68f;
+  --graphite: #a2adb8;
+  --graphite-soft: #232b31;
+  --graphite-ink: #d2d9e0;
+  --shadow: 0 1px 2px rgb(0 0 0 / 35%);
+  --lattice-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='83.14' viewBox='0 0 48 83.14'%3E%3Cg fill='none' stroke='rgba(76,194,178,0.09)' stroke-width='1'%3E%3Cpath d='M0 0.5H48M0 41.57H48M0 0L24 41.57L48 0M0 83.14L24 41.57L48 83.14'/%3E%3C/g%3E%3Cg fill='rgba(233,241,239,0.10)'%3E%3Ccircle cx='0' cy='0' r='2'/%3E%3Ccircle cx='48' cy='0' r='2'/%3E%3Ccircle cx='24' cy='41.57' r='2'/%3E%3Ccircle cx='0' cy='83.14' r='2'/%3E%3Ccircle cx='48' cy='83.14' r='2'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+:root,
+:root[data-theme="dark"] {
+  /* the template's palette mapped onto SAMYA's, so callouts, Mermaid and template classes match */
+  --coral: var(--carmine);
+  --coral-soft: var(--carmine-soft);
+  --coral-ink: var(--carmine-ink);
+  --pink: var(--carmine);
+  --pink-soft: var(--carmine-soft);
+  --pink-ink: var(--carmine-ink);
+  --lemon: var(--saffron);
+  --lemon-soft: var(--saffron-soft);
+  --lemon-ink: var(--saffron-ink);
+  --lime: var(--verdigris);
+  --lime-soft: var(--verdigris-soft);
+  --lime-ink: var(--verdigris-ink);
+  --teal: var(--verdigris);
+  --teal-soft: var(--verdigris-soft);
+  --teal-ink: var(--verdigris-ink);
+  --lilac: var(--indigo);
+  --lilac-soft: var(--indigo-soft);
+  --lilac-ink: var(--indigo-ink);
+  --sky: var(--graphite);
+  --sky-soft: var(--graphite-soft);
+  --sky-ink: var(--graphite-ink);
+  --ok: var(--verdigris-ink);
+  --ok-soft: var(--verdigris-soft);
+  --warn: var(--saffron-ink);
+  --warn-soft: var(--saffron-soft);
+  --deny: var(--carmine-ink);
+  --deny-soft: var(--carmine-soft);
+}
+
+.t-verdigris { --kc: var(--verdigris); --kc-soft: var(--verdigris-soft); --kc-ink: var(--verdigris-ink); }
+.t-carmine { --kc: var(--carmine); --kc-soft: var(--carmine-soft); --kc-ink: var(--carmine-ink); }
+.t-indigo { --kc: var(--indigo); --kc-soft: var(--indigo-soft); --kc-ink: var(--indigo-ink); }
+.t-saffron { --kc: var(--saffron); --kc-soft: var(--saffron-soft); --kc-ink: var(--saffron-ink); }
+.t-graphite { --kc: var(--graphite); --kc-soft: var(--graphite-soft); --kc-ink: var(--graphite-ink); }
+
+body.mk-grain::before {
+  opacity: 0.025;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--display);
+  letter-spacing: -0.005em;
+  font-weight: 650;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- header */
+.brand {
+  font-family: var(--display);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.brand-text small {
+  letter-spacing: 0;
+}
+
+.brand-emblem {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.brand-emblem .em-load {
+  stroke: var(--ink);
+  stroke-width: 2.6;
+}
+
+.brand-emblem .em-strut {
+  stroke: var(--carmine);
+  stroke-width: 4.5;
+}
+
+.brand-emblem .em-tie {
+  stroke: var(--verdigris);
+  stroke-width: 4.5;
+}
+
+.brand-emblem .em-node {
+  fill: var(--surface);
+  stroke: var(--ink);
+  stroke-width: 2.2;
+}
+
+.brand-emblem .em-ground {
+  stroke: var(--graphite);
+  stroke-width: 2;
+}
+
+.brand-emblem .em-support {
+  fill: var(--graphite);
+  stroke: var(--graphite);
+  stroke-width: 1.5;
+}
+
+.top-nav a {
+  border-radius: 6px;
+}
+
+.top-nav a[aria-current="page"] {
+  background: var(--verdigris-soft);
+  color: var(--verdigris-ink);
+}
+
+.theme-toggle {
+  border-radius: 6px;
+}
+
+.eyebrow {
+  color: var(--verdigris-ink);
+  letter-spacing: 0.08em;
+}
+
+.btn {
+  border-radius: 6px;
+}
+
+pre {
+  border-radius: 6px;
+}
+
+:not(pre) > code {
+  border-radius: 4px;
+}
+
+/* ---------------------------------------------------------------- hero: a braced lattice, three cables */
+.sm-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 48px);
+  align-items: center;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  /* a triangulated lattice tile (bonds and nodes), drawn faintly behind the copy */
+  background-color: var(--surface);
+  background-image: var(--lattice-tile), linear-gradient(160deg, var(--surface) 0%, var(--bg-2) 100%);
+  background-size: 48px 83.14px, auto;
+}
+
+.sm-hero-plain {
+  background: linear-gradient(160deg, var(--surface) 0%, var(--bg-2) 100%);
+  border-radius: 10px;
+}
+
+.sm-hero .hero-content {
+  max-width: none;
+}
+
+.hero h1 {
+  font-size: clamp(2.1rem, 4.4vw, 3.5rem);
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+}
+
+.hero h1 .hl {
+  background: none;
+  color: var(--verdigris-ink);
+  -webkit-background-clip: initial;
+  background-clip: initial;
+}
+
+.hero .lede {
+  opacity: 1;
+  color: var(--ink);
+  max-width: 62ch;
+}
+
+.install-line {
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.sm-name {
+  margin: 14px 0 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.sm-404-mark {
+  width: 72px;
+  height: 72px;
+}
+
+@media (max-width: 960px) {
+  .sm-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* the three-cables figure */
+.sm-cables {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  padding: 14px 14px 12px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+}
+
+.sm-fig-title {
+  margin: 0 0 6px;
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 0.98rem;
+}
+
+.sm-panels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.sm-panel {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sm-panel svg {
+  width: 100%;
+  height: auto;
+  max-height: 210px;
+  overflow: visible;
+}
+
+.sm-beam {
+  stroke: var(--graphite);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.sm-hatch {
+  stroke: var(--graphite);
+  stroke-width: 1.2;
+  opacity: 0.7;
+}
+
+.sm-cable {
+  stroke: var(--verdigris);
+  stroke-linecap: round;
+  stroke-dasharray: 116;
+  stroke-dashoffset: 0;
+  animation: sm-draw 0.9s var(--mk-ease) both;
+}
+
+.sm-stub {
+  stroke: var(--carmine);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-dasharray: 4 3;
+}
+
+.sm-broken .sm-stub-top {
+  animation: sm-snap-up 0.5s var(--mk-ease) both;
+  animation-delay: calc(0.5s + var(--r) * 0.45s);
+}
+
+.sm-broken .sm-stub-bottom {
+  animation: sm-snap-down 0.5s var(--mk-ease) both;
+  animation-delay: calc(0.5s + var(--r) * 0.45s);
+}
+
+.sm-round {
+  fill: var(--carmine-ink);
+  font: 600 9px var(--mono);
+}
+
+.sm-force {
+  fill: var(--verdigris-ink);
+  font: 600 9px var(--mono);
+}
+
+.sm-label {
+  fill: var(--ink);
+  font: 700 10px var(--font);
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 3px;
+}
+
+.sm-strength {
+  fill: var(--graphite-ink);
+  font: 600 8px var(--mono);
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 3px;
+}
+
+.sm-plate {
+  fill: var(--graphite);
+}
+
+.sm-plate-free {
+  fill: none;
+  stroke: var(--graphite);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 2;
+}
+
+.sm-load {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sm-load-label {
+  fill: var(--ink);
+  font: 600 9.5px var(--mono);
+}
+
+.sm-panel-load {
+  margin: 2px 0 2px;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.02rem;
+  color: var(--ink);
+}
+
+.sm-rounds {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 0.74rem;
+  line-height: 1.4;
+  color: var(--muted);
+  flex: 1;
+}
+
+.sm-rounds li + li {
+  margin-top: 2px;
+}
+
+.sm-state {
+  margin: 6px 0 0;
+  font-size: 0.76rem;
+  color: var(--ink);
+}
+
+.sm-state code {
+  font-size: 0.72rem;
+}
+
+.sm-cables figcaption {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+@keyframes sm-draw {
+  from {
+    stroke-dashoffset: 116;
+  }
+}
+
+@keyframes sm-snap-up {
+  from {
+    transform: translateY(8px);
+    opacity: 0.2;
+  }
+}
+
+@keyframes sm-snap-down {
+  from {
+    transform: translateY(-8px);
+    opacity: 0.2;
+  }
+}
+
+@media (max-width: 560px) {
+  .sm-panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sm-panel svg {
+    max-height: 170px;
+  }
+}
+
+/* ---------------------------------------------------------------- stats, cards */
+.stats {
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  margin-bottom: 6px;
+}
+
+.stat {
+  border-top: 4px solid var(--kc);
+}
+
+.stat strong {
+  font-family: var(--display);
+  color: var(--kc-ink);
+}
+
+.sm-source {
+  margin-top: 4px;
+}
+
+.feature {
+  border-top-width: 4px;
+}
+
+.feature .glyph {
+  width: 30px;
+  height: 30px;
+}
+
+.sm-section ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+/* ---------------------------------------------------------------- capacity bars */
+.sm-bars {
+  display: grid;
+  gap: 12px;
+}
+
+.sm-bar-row {
+  padding: 14px 18px;
+}
+
+.sm-bar-title {
+  margin: 0 0 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+}
+
+.sm-bar-title .muted {
+  font-size: 0.86rem;
+}
+
+.sm-bar {
+  display: grid;
+  grid-template-columns: var(--rec) 1fr;
+  min-height: 34px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.sm-bar span {
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+
+.sm-bar-rec {
+  background: var(--verdigris-soft);
+  color: var(--verdigris-ink);
+  border-right: 3px solid var(--verdigris);
+}
+
+.sm-bar-unmet {
+  background: repeating-linear-gradient(135deg, var(--carmine-soft) 0 8px, var(--surface) 8px 12px);
+  color: var(--carmine-ink);
+}
+
+.sm-bar-unknown {
+  grid-template-columns: 1fr;
+  background: repeating-linear-gradient(135deg, var(--graphite-soft) 0 8px, var(--surface) 8px 12px);
+  color: var(--graphite-ink);
+}
+
+.sm-bar-note {
+  margin: 8px 0 0;
+  font-size: 0.86rem;
+}
+
+/* ---------------------------------------------------------------- limits */
+.sm-limits {
+  margin-top: 36px;
+  padding: 4px clamp(18px, 3vw, 32px) 12px;
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--carmine);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.sm-limits ul {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 10px;
+}
+
+.sm-limits li {
+  color: var(--muted);
+}
+
+.sm-limits li strong {
+  color: var(--ink);
+}
+
+/* ---------------------------------------------------------------- try it, benchmarks */
+.sm-try {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 14px;
+}
+
+.sm-try .card {
+  min-width: 0;
+}
+
+.sm-try pre {
+  overflow-x: auto;
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.55;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+th.num,
+td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+tr.sm-slower td {
+  background: var(--carmine-soft);
+}
+
+.sm-tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 6px;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--carmine-ink);
+  border: 1px solid var(--carmine);
+  vertical-align: 1px;
+}
+
+/* ---------------------------------------------------------------- docs */
+.sidebar-link.active {
+  border-left: 3px solid var(--kc);
+  border-radius: 0 6px 6px 0;
+}
+
+.sidebar-link,
+.toc-link,
+.doc-sidebar summary {
+  border-radius: 6px;
+}
+
+.toc-link {
+  border-radius: 0;
+}
+
+.doc-article h2 {
+  border-top-style: solid;
+}
+
+.doc-article table {
+  border-radius: 6px;
+}
+
+.pager a,
+.card {
+  border-radius: var(--radius);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal],
+  .sm-cable,
+  .sm-stub {
+    transition: none !important;
+    animation: none !important;
+  }
+}

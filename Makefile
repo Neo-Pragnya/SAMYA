@@ -1,7 +1,7 @@
 .PHONY: check-uv install develop fmt fmt-check clippy rust-test deny audit lint format format-check typecheck \
         test coverage traceability conformance spec-conformance verify build build-check wheel dist dist-linux \
         py-compat py-compat-wheel acceptance acceptance-wheel acceptance-dist conformance-wheel scan scan-dist \
-        sbom trivy-scan security bench clean release-paths-check publish-testpypi publish-pypi
+        sbom trivy-scan security bench docs-site docs-check clean release-paths-check publish-testpypi publish-pypi
 
 UV ?= uv
 CARGO ?= cargo
@@ -183,6 +183,13 @@ security: deny audit trivy-scan
 # ── Benchmarks ───────────────────────────────────────────────────────────────
 bench:
 	$(UV) run python benchmarks/bench.py --out benchmarks/results.md
+
+# ── Documentation site (website/: Astro, reads docs/ directly; needs Node 22) ─────────────────────────────────
+# SITE_BASE=/SAMYA/ builds the site as GitHub Pages serves it; unset, it is served from /.
+docs-site:
+	cd website && npm ci && $(if $(SITE_BASE),SITE_BASE=$(SITE_BASE) )npm run build
+docs-check: docs-site
+	python3 website/scripts/check_site.py website/dist --base $(or $(SITE_BASE),/)
 
 clean:
 	rm -rf build dist .pytest_cache .mypy_cache .ruff_cache htmlcov coverage.xml .coverage scan-report scan-dist \

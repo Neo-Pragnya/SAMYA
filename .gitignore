@@ -44,3 +44,8 @@ trivy-results.sarif
 scan-dist/
 sbom.cdx.json
 benchmarks/.inputs/
+
+# Documentation site (website/): dependencies and build output
+website/node_modules/
+website/dist/
+website/.astro/
