@@ -9,7 +9,7 @@ allocate_capacity(model: CapacityModel, scenario: OutageScenario) -> AllocationR
 solve_fracture(model: ElasticModel, scenario: LoadScenario) -> FractureResult
 evaluate_members(model: ElasticModel, scenario: LoadScenario) -> MemberReport
 compare(baseline: AllocationResult | FractureResult, candidate: AllocationResult | FractureResult) -> Comparison
-digest(document: Any) -> str            # SHA-256 of the canonical JSON
+digest(document: dict[str, Any]) -> str  # SHA-256 of the canonical JSON; ints must fit in 64 bits
 run_conformance(operation: str, data: Any) -> dict[str, Any]
 __version__: str
 ```

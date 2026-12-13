@@ -41,6 +41,8 @@ def test_elastic_ac01_tracers_keep_identity_and_mass_across_a_tear() -> None:
 
     Not proven: that the two sides of a tear separate in the solve itself; the network solve keeps one
     position per node, so duplicated vertex copies start together and only reconstruction treats them apart.
+    Also not proven: that only fractured bonds tear the mesh. Members the cascade prunes (they can carry no
+    force) are currently listed in broken_bonds and split like fractured ones (an open question).
     """
     run = samya.run_elastic_experiment(experiment(pressure=65.0))
     assert run.broken_bonds, "the fixture must tear"

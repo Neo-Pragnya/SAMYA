@@ -24,10 +24,10 @@ Speed-up is the pure-Python time divided by SAMYA's time: below 1.00x means SAMY
 | Exact fracture, batch, summary record | 10^5 members | 13.4x | mechanics-results.md |
 | Exact fracture, sequential, events record | 10^4 members | 1672x | mechanics-results.md |
 | Exact fracture, batch, through `run_conformance` | 5·10^4 members | 2.95x | results.md |
-| Exact fracture, full round record | 5·10^4 members | 5.95x | results.md |
+| Exact fracture, full round record (rounds decoded only when read) | 5·10^4 members | 5.95x | results.md |
 | Network equilibrium | 10^4 members | about 50x | mechanics-results.md |
 | Network equilibrium | 10^5 members | 3.4 s (no Python run) | mechanics-results.md |
-| Multi-route search, same algorithm and budget | 10–64 routes | 32–58x | discrete-results.md |
+| Multi-route search, same algorithm and budget (the search before the LP bound; the shipped search is newer) | 10–64 routes | 32–58x | discrete-results.md |
 | Multi-route search, proved optimal in budget | 16 routes | 5/5 (0/5 before the LP bound) | search-results.md |
 | Min-cost flow (logistics) | 100–50,000 arcs | 3.03x–1.08x | boundary-results.md |
 | Capacity batch, packed int64 columns, unsealed | 10^5 problems | 10.67x | discrete-results.md |
@@ -39,7 +39,7 @@ Speed-up is the pure-Python time divided by SAMYA's time: below 1.00x means SAMY
 
 | Case | Size | Speed-up | Why |
 |---|---|---:|---|
-| Capacity, one `run_conformance` call per problem | 10^4–10^6 problems | 0.01x–0.02x | The reference returns three numbers; each SAMYA call validates a document and returns a full sealed result (assumptions, every constraint, two SHA-256 digests), plus a JSON round trip across the Python boundary. About 18 µs per call against 0.3 µs. Use `allocate_capacity_many` for many problems. |
+| Capacity, one `run_conformance` call per problem | 10^4–10^6 problems | 0.01x–0.02x | The reference returns three numbers; each SAMYA call validates a document and returns a full sealed result (assumptions, every constraint, two SHA-256 digests), plus a JSON round trip across the Python boundary. About 18–31 µs per call against 0.3 µs (discrete-results.md, results.md). Use `allocate_capacity_many` for many problems. |
 | Capacity, one typed `allocate_capacity` call per problem | 10^4–10^5 problems | 0.01x | As above, plus building frozen dataclasses for the result. |
 | Capacity batch, every row sealed | 10^4–10^6 problems | 0.10x–0.27x | Each sealed row is the full canonical document (about 1.1 KB) with two digests; that costs 1.2–1.7 µs per row even in parallel. Against the single call it is about 10x faster for the same bytes. |
 | Component counts, graph document | 10^3 / 10^4 / 10^5 vertices | 0.19x / 0.29x / 0.74x | The document is JSON text that must be encoded, parsed and validated (unique IDs, exact decimals) before the union-find runs, and the result carries three digests and the full filtration. Fixed costs dominate small graphs. |
@@ -62,10 +62,10 @@ so the comparison includes work the references do not do.
 
 ## Threads
 
-Parallel passes run on one pool of `min(cores, 8)` threads (`SAMYA_THREADS` overrides it). On the machine above,
-a 10^5-member equilibrium took 1.19 s with 8 threads, 1.18 s with 4, 1.95 s with 32 and 4.0 s with 1; a 10^6-row
-capacity batch took 2.8 ms with 8 threads, 2.7 ms with 32 and 12.9 ms with 1. Beyond 8 threads the gain was
-nil or negative, which is why the default is capped at 8.
+Parallel passes run on one pool of `min(cores, 8)` threads (`SAMYA_THREADS` overrides it). The cap of 8 comes
+from informal runs during development in which more threads gained nothing; thread scaling is not part of the
+committed benchmarks, so no figures are given here. Results do not depend on the thread count (sealed bytes were
+compared at 1, 2 and 8 threads).
 
 ## Running
 

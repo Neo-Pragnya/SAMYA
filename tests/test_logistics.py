@@ -195,8 +195,9 @@ def test_logistics_ac01_property_equals_enumeration(
 ) -> None:
     """SAM-LOGISTICS-AC01: random route sets (capacity, cost, on time or late) match direct enumeration.
 
-    Not proven: networks with intermediate hubs and holdover chains (covered by the Rust flow property test on
-    small graphs, not by enumeration here).
+    Not proven: networks with intermediate hubs and holdover chains. The Rust property test
+    flow.rs::ssp_equals_enumeration checks the min-cost max-flow on small generic graphs, not the time-expanded
+    construction itself; the review's independent fuzz of that construction is not part of this suite.
     """
     arcs = []
     for k, (cap, cost, on_time) in enumerate(routes):

@@ -38,8 +38,46 @@ samya-core           pure Rust library                               (crates/sam
   not verify (`validation.result_digest_mismatch`).
 - A scenario may pin `model_sha256`; a different model is refused (`validation.model_digest_mismatch`).
 
-Canonical JSON matches Python's `json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=True)`, so
-digests can be checked without SAMYA.
+Canonical JSON is UTF-8 text with object keys sorted by code point, no whitespace, every non-ASCII character
+escaped as `\uXXXX` (surrogate pairs above U+FFFF), arrays in order, integers in plain decimal. For strings,
+integers, booleans and null this is exactly Python's
+`json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=True)`.
+
+Floats (only results of the network solvers, the member report and the elastic experiment contain them) use
+the shortest digits that round-trip, as Python's `repr` does, with two differences in spelling: a negative
+exponent is not zero-padded (`1e-7`, where Python writes `1e-07`), and values whose exponent is -5 are written
+in plain decimal (`0.000015`, where Python writes `1.5e-05`). Positive exponents keep the sign (`1e+16`). So a
+seal can be checked without SAMYA with:
+
+```python
+import hashlib, json
+from decimal import Decimal
+
+def _float(x: float) -> str:
+    r = repr(x)
+    if "e" not in r:
+        return r
+    mantissa, exp = r.split("e")
+    if int(exp) == -5:
+        return format(Decimal(r), "f")
+    return f"{mantissa}e{'+' if int(exp) > 0 else '-'}{abs(int(exp))}"
+
+def canonical(v: object) -> str:
+    if isinstance(v, float):
+        return _float(v)
+    if isinstance(v, dict):
+        return "{" + ",".join(json.dumps(k) + ":" + canonical(v[k]) for k in sorted(v)) + "}"
+    if isinstance(v, list):
+        return "[" + ",".join(canonical(x) for x in v) + "]"
+    return json.dumps(v, ensure_ascii=True)
+
+def seal_ok(result: dict) -> bool:
+    body = {k: x for k, x in result.items() if k != "result_sha256"}
+    return hashlib.sha256(canonical(body).encode("ascii")).hexdigest() == result["result_sha256"]
+```
+
+`samya.digest(document)` computes the same digest in the core. Integers outside [-2^63, 2^64) cannot be digested
+(the core would read them as floats); write such values as decimal strings.
 
 ## Threads
 

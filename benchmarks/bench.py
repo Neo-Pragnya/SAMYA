@@ -9,7 +9,8 @@ Three timings per case:
 - ``samya (Python API)``: ``samya.run_conformance`` from Python. This includes JSON encoding, the native call,
   lifting the profile into a full model, building the full result (rounds, ledger, digests) and projecting it.
 - The ``full round record`` rows time ``samya.solve_fracture`` with ``record: "full"``: every member's exact
-  force in every round, converted into frozen dataclasses on the Python side. The reference has no equivalent
+  force in every round. ``FractureResult.rounds`` decodes a round only when it is read, and the timed call
+  reads none, so this row does not include building per-member Python objects. The reference has no equivalent
   output; its time is the same projection-only oracle as above.
 - ``samya-core (Rust only)``: the same requests through ``samya_core::api::run`` in a release-built Rust binary,
   without Python. Process start and file parsing are excluded.

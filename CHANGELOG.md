@@ -16,7 +16,18 @@ First release.
   module `samya._native` exposes JSON-text entry points with the GIL released. Python 3.11+ (abi3), no runtime
   dependencies. The decision to start in Rust is recorded in `docs/adr/0001-rust-core.md`.
 - **Sealed results.** Every result is canonical JSON with `input_sha256` and `result_sha256`. JSON floats are
-  parsed with correct rounding, so a float result read back verifies against its seal.
+  parsed with correct rounding and written in one spelling everywhere, so a float result read back verifies
+  against its seal; `docs/concepts/architecture.md` gives the canonical form, floats included, precisely
+  enough to recompute a seal without SAMYA.
+- **Typed errors only.** Input that JSON cannot carry exactly (NaN, infinities, integers outside 64 bits given
+  to `digest`, unknown enum strings, unencodable values) raises `ValidationError` with a stable code. The CLI
+  and the conformance adapter parse files as strictly as the core (UTF-8, no repeated keys, no `NaN`), and exit
+  2 with a JSON error otherwise.
+- **Size limits.** A graph given as columns has at most 2^25 vertices; logistics quantities and total supply
+  are at most 2^53 - 1, with supply times the arc-cost sum below 2^120.
+- **Releases come from CI-built artifacts only.** `make publish-pypi` refuses a wheel that contains the local
+  home directory (`scripts/check_release_paths.py`), and local wheel builds remap build paths out of the
+  native module.
 - **One thread pool** of `min(cores, 8)` threads for every parallel pass, overridable with `SAMYA_THREADS`.
   Results do not depend on the thread count (`docs/concepts/architecture.md`).
 - **Command line** `samya` with `capacity`, `capacity-many`, `logistics`, `components`, `benchmark`, `members`,

@@ -5,8 +5,8 @@ with `unsupported.schema_version` before any other field is read. Unknown fields
 
 | Schema | Role |
 |---|---|
-| `samya.capacity-model/1` | routes (`id`, `capacity`, `used`, optional `resources`), shared `resources` (`id`, `headroom`), `unit` |
-| `samya.outage-scenario/1` | `lost_route`, `demand`, `unit`, `fallback_routes` (one or more), `eligibility`, optional `as_of`, `eligibility_ref`, `window`, `model_sha256` |
+| `samya.capacity-model/1` | `model_id`, `unit`, routes (`id`, `capacity`, `used`, optional `resources`, `uses`, `cost`, `latency_ms`), shared `resources` (`id`, `headroom`, optional `unit`, `kind`), optional `window`, `sources`, `cost_unit` |
+| `samya.outage-scenario/1` | `scenario_id`, `demand`, `unit`, `fallback_routes` (one or more), `eligibility`, optional `lost_route`, `as_of`, `eligibility_ref`, `deadline_ms`, `max_search_nodes`, `model_sha256` |
 | `samya.allocation-result/1` | output of `allocate_capacity` |
 | `samya.elastic-model/1` | `units` (`force: N`, `length: m`), `topology` (`parallel` or `network`), `members`; for networks also `dimension`, `nodes`, `supports` |
 | `samya.load-scenario/1` | `control` (`mode`, `value`, `unit`) for fracture; `loads` and `tolerance` for a member check; optional `protocol`, `overload_rule`, `record`, `budget` |

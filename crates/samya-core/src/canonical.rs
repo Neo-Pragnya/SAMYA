@@ -3,8 +3,8 @@
 //! Canonical form: object keys sorted by code point, compact separators, every non-ASCII character escaped as
 //! `\uXXXX` (surrogate pairs above U+FFFF), arrays in their given order. This matches Python's
 //! `json.dumps(obj, ensure_ascii=True, sort_keys=True, separators=(",", ":"))` for strings, integers, booleans
-//! and null. Floating-point numbers are written in serde_json's shortest round-trip form; digests over models
-//! that contain floats are reproducible by this library, not necessarily by other serializers.
+//! and null. Floating-point numbers are written in serde_json's shortest round-trip form (`1e+16`, `1e-7`,
+//! `0.000015`); `docs/concepts/architecture.md` gives the exact rule and a Python recomputation.
 
 use serde_json::Value;
 use std::fmt::Write;

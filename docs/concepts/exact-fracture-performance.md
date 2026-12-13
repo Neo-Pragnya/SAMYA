@@ -35,5 +35,5 @@ protocols, both control modes, both overload rules and all record modes.
 ## Known limits
 
 The Python API pays for JSON text across the boundary and for building Python objects. At 5·10^4 members in
-summary mode it is several times faster than the pure-Python oracle but short of ten times; see the benchmark
-for the measured ratio.
+summary mode it measured 10.9 times faster than the pure-Python oracle (`benchmarks/mechanics-results.md`),
+which meets the ten-times target only narrowly; at 10^3 members the ratio is about 1.5.

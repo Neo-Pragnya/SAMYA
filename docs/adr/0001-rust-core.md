@@ -27,10 +27,11 @@ for larger networks was planned from the start (ADR 0002), and there speed matte
 
 - Wheels must be built per platform (manylinux2014 x86_64 and aarch64, macOS arm64 and x86_64, Windows
   x86_64). The sdist needs a Rust toolchain.
-- Exact arithmetic costs time. Measured in `benchmarks/results.md`: with the summary record, fracture is
-  1.1 to 1.7 times faster than the Python reference; with a full round-by-round record it is 3 to 11 times
-  slower (it writes every member's force in every round as exact text); capacity is about 57 to 74 times slower
-  per problem (about 17 µs against 0.3 µs) because each call validates, seals four digests and builds a full
-  result.
+- Exact arithmetic costs time. Measured in `benchmarks/results.md` against the specification's Python
+  reference: through `run_conformance`, fracture is 1.98 to 3.43 times faster (10^3 to 5·10^4 members); with a
+  full round-by-round record the typed API call is 5.95 to 6.27 times faster, because it leaves the round
+  records undecoded until they are read (the Rust core alone is 1.68 to 1.75 times faster); capacity is about
+  80 to 100 times slower per problem (about 25 to 31 µs against 0.3 µs) because each call validates, seals two
+  digests and builds a full result. `allocate_capacity_many` is the answer for many problems.
 - Python-side code stays small and typed; behaviour is tested once in Rust and again through Python,
   conformance vectors and Gherkin acceptance on the built wheel.

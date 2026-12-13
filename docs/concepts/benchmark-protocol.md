@@ -21,7 +21,8 @@ any outcome is read.
 ## Observations (`samya.benchmark-observations/1`)
 
 Per unit: `baseline`, `candidate` (or `null` with an `abstain_reason`), an optional `cutoff`, and the
-`features` used, each with its `observed_at`. Values are exact decimals.
+`features` used, each with its `observed_at`. Values are exact decimals, written as in
+[component counts](component-counts.md).
 
 ## Temporal leakage
 

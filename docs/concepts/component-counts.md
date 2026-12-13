@@ -6,8 +6,10 @@ threshold. It also reports at which distances groups merge (0-dimensional persis
 ## Input
 
 A `samya.distance-graph/1` lists vertices and undirected edges with **exact decimal** distances (an integer or
-a decimal string such as `"3.99"`; binary floats are refused). Pairs that are not listed are not joined
-directly. Each pair may appear only once.
+a decimal string such as `"3.99"`; binary floats are refused). A decimal is written as an optional `-`, digits, and an optional `.` followed by at least one digit (no
+exponent, no leading `+`, no `.5` or `5.`), with at most 18 digits after the point once trailing zeros are dropped, and
+the digits without the point (leading zeros dropped) below 10^20; anything else is `validation.invalid_number`. Pairs that are not listed are
+not joined directly. Each pair may appear only once.
 
 Edges may also carry `stiffness` and `strength`. These mechanical fields are validated and then ignored:
 topology is a separate projection from any mechanical model, and the result names them in

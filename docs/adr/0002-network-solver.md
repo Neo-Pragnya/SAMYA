@@ -33,8 +33,8 @@ not a number, tells the caller what went wrong.
 
 ## Consequences
 
-- Measured on this machine: 10^5 members in about 1.5–2 s, 10^6 in about 40 s (see
-  `benchmarks/mechanics-results.md`). The incomplete Cholesky sweeps are sequential, so additional cores help
+- Measured on one machine (`benchmarks/mechanics-results.md`): equilibrium of 99,736 members in 3.4 s and of
+  996,480 members in 44.0 s through the Python API (36.9 s in Rust alone). The incomplete Cholesky sweeps are sequential, so additional cores help
   only the matrix-vector products.
 - CG iteration counts still grow roughly with the lattice's linear size; a multigrid preconditioner would remove
   that growth and is the next step if 10^6-member cascades must run in seconds.

@@ -13,7 +13,8 @@ cannot decide. Its solvers share one core written in Rust:
   data-space experiment (`run_elastic_experiment`).
 
 Every result is versioned (`samya.<kind>/1`), carries the digests of its inputs and its own `result_sha256`,
-and can be compared with another result of the same kind (`compare`).
+and verifies against its seal. Allocation and fracture results can also be compared with another result of
+the same kind (`compare`).
 
 ## Contents
 

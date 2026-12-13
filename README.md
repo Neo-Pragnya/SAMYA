@@ -66,9 +66,12 @@ Each row names the Python entry point and the specification ID its tests trace t
 | The same cascade on networks; members that can carry no force after a round are pruned and recorded apart from fractured ones | `samya.solve_fracture(model, NetworkScenario(...))` | SAM-CASCADE |
 | Lattices generated in the core (grid or triangulated, seeded strengths) | `samya.Lattice`, `samya.build_lattice` | — |
 | Elastic data-space experiment: seeded tracers, crack vertex duplication, run IDs, display sensitivity, inverted-triangle rules | `samya.run_elastic_experiment`, `samya.display_elastic_run` | SAM-ELASTIC |
-| Paired comparison of two results (digests verified first) | `samya.compare` | — |
+| Paired comparison of two allocation results or two fracture results (digests verified first) | `samya.compare` | — |
 
-Every result carries a `status`, the assumptions it made, `input_sha256` and `result_sha256`. Invalid input
+Every solver result carries a `status`, the assumptions it made, `input_sha256` and `result_sha256` (an elastic
+run carries its `run_id` and `manifest_sha256` instead of `input_sha256`). An elastic display and a comparison
+have no status or assumptions; they carry the digests of what they read (`run_id` and `display_sha256`;
+`baseline_sha256` and `candidate_sha256`) and their own `result_sha256`. Invalid input
 (negative quantities, mixed or undeclared units, duplicate IDs, coincident nodes, an unsupported schema major)
 raises `samya.ValidationError` or `samya.UnsupportedVersionError` with a stable `code`. A valid problem with a bad
 outcome (unknown capacity, no load path, an exhausted budget) is a status, never an exception.
