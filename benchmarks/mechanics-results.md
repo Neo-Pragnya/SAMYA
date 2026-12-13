@@ -53,3 +53,31 @@ Machine: {'machine': 'Darwin 27.2.0 arm64, Apple M3 Ultra, 32 logical CPUs', 'py
 - No "before" row exists for the sequential protocol: Stage A has no events record, and its summary record is
   O(N·rounds) by format (8.6 s at 10^4 members in Stage A).
 
+
+## Cascade pruning between rounds
+
+Members that can carry no force after a round's removals (dangling members and unloaded parts with no
+support) are now pruned before the next solve (see `docs/concepts/network-equilibrium.md`). Measured with
+`cargo run --release -p samya-core --example network_profile -- <n> <n> cascade <max_solves>` on the same
+triangulated lattices as above (batch protocol, strict rule, events record), with and without the pruning step,
+on an 8-thread pool and a machine load average of about 30. Times are wall-clock milliseconds for the whole
+request; one run each.
+
+| Lattice | Members | Solve budget | Without pruning | With pruning |
+|---|---|---|---|---|
+| 183 x 183 | 99,736 | 5 (the table above) | 5 rounds, 4.4 s, nothing to prune | 5 rounds, 5.5 s, nothing pruned |
+| 183 x 183 | 99,736 | 40 | 12 rounds, 65.3 s, then `resource_limited` | 14 rounds (27 pruned), 78.2 s, then `resource_limited` |
+| 120 x 120 | 42,841 | 40 | 18 rounds, 17.0 s, then `resource_limited` | 19 rounds (71 pruned), 22.5 s, then `resource_limited` |
+| 100 x 100 | 29,701 | 40 | 16 rounds, 7.9 s, then `resource_limited` | 17 rounds, 10.5 s, then `resource_limited` |
+| 60 x 60 | 10,561 | 40 | 7 rounds, 0.38 s, `equilibrium` | identical document, 0.38 s |
+
+What this shows:
+
+- Pruning lets each tearing cascade go one or two rounds further before the Newton budget (200 iterations) runs
+  out, and the extra rounds account for the extra time. It does not make the 10^5 cascade reach a terminal
+  state: from round 11 onward the lattice tears apart (hundreds of members per round) and the stopping solve
+  ends with `iteration_budget_exhausted`.
+- The stopping solves are slowed by collective mechanisms (free nodes held by two members that can swing into
+  line, and pieces hanging by thin chains), which pruning by the zero-force rule cannot remove without
+  changing the answer.
+- The 5-solve case prunes nothing, so its document is unchanged; the time difference is machine load.

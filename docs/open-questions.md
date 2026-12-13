@@ -85,8 +85,10 @@ Open questions:
 - `solve_equilibrium` and the network cascade now exist (the two "not yet" items above are done for networks).
 - **Cascades on large lattices after heavy breakage.** Once many bonds have broken, dangling members and hinges
   leave near-zero-stiffness directions; Newton-CG then often stops at its iteration or line-search limit and the
-  cascade ends `resource_limited` (honestly, without asserting further fracture). A per-round mechanism
-  pruning step or a multigrid preconditioner would help; both are open.
+  cascade ends `resource_limited` (honestly, without asserting further fracture). Dangling members and
+  unloaded unsupported parts are now pruned between rounds; that adds one or two rounds on the 10^5 lattice
+  but does not reach a terminal state (`benchmarks/mechanics-results.md`). Collective mechanisms remain; a
+  multigrid preconditioner or a mechanism-aware step is open.
 - **Floating-point threshold band.** A network member within `threshold_band_N` (default: the convergence
   threshold) of its strength is treated as exactly at it. Is that the intended convention?
 - **Elastic experiment crowding law.** Crowding is a static load proportional to interpolated tracer mass, pointing

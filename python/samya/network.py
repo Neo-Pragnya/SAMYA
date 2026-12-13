@@ -311,6 +311,9 @@ class NetworkRound:
     reactions_N: Mapping[str, tuple[float, ...]]
     active: tuple[str, ...] | None = None
     overloaded_count: int | None = None
+    pruned: tuple[Mapping[str, str], ...] = ()
+    """Members taken out after this round's removals because they can carry no force, each with its
+    ``reason`` (``dangling`` or ``unsupported_part``). They are not fractured and not surviving."""
 
     @classmethod
     def from_dict(cls, r: Mapping[str, Any]) -> NetworkRound:
@@ -323,6 +326,7 @@ class NetworkRound:
             reactions_N={k: tuple(v) for k, v in r.get("reactions_N", {}).items()},
             active=None if active is None else tuple(active),
             overloaded_count=r.get("overloaded_count"),
+            pruned=tuple(dict(p) for p in r.get("pruned", ())),
         )
 
 

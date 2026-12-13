@@ -214,6 +214,27 @@ def test_network_cascade_reproduces_the_exact_parallel_oracle() -> None:
     assert seq.removed_batches == (("A",), ("B",), ("C",))
 
 
+def test_cascade_prunes_members_that_can_carry_no_force() -> None:
+    """When the weak member w breaks, c hangs from P with nothing at its far end: pruned, not fractured."""
+    spring = MemberLaw.SPRING
+    model = net(
+        {"S1": (0.0,), "P": (1.0,), "Q": (2.0,), "S2": (3.0,)},
+        [
+            ("a", "S1", "P", spring, 1.0, 100.0, 20.0),
+            ("c", "P", "Q", spring, 1.0, 100.0, 20.0),
+            ("w", "Q", "S2", spring, 1.0, 100.0, 2.0),
+        ],
+        ("S1", "S2"),
+    )
+    r = samya.solve_fracture(model, NetworkScenario("pull", TOL, (NetworkLoad("P", (10.0,)),)))
+    assert isinstance(r, samya.NetworkFractureResult)
+    assert r.state == "equilibrium"
+    assert r.removed_batches == (("w",),)
+    assert r.rounds[0].pruned == ({"id": "c", "reason": "dangling"},)
+    assert r.rounds[1].pruned == ()
+    assert r.surviving == ("a",)
+
+
 def test_cascade_ac04_network_iteration_limit_is_resource_limited_without_new_fracture() -> None:
     """SAM-CASCADE-AC04: the network solver's own iteration limit, reached through the public API, gives a
     resource-limited result with diagnostics, the partial residual and no newly asserted fracture.

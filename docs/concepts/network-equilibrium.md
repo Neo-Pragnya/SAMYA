@@ -66,6 +66,28 @@ under the inclusive rule it breaks. The cascade stops at equilibrium, at no load
 (SAM-CASCADE-AC04). Parallel members written as a one-dimensional network reproduce the exact engine's batches
 on F01–F06; the exact engine stays the default for parallel models.
 
+### Pruning between rounds
+
+After a round's removals, members that can no longer carry any force are taken out before the next solve, so
+it does not carry their zero-stiffness modes:
+
+- `unsupported_part`: every member of a connected part that has no constrained node and no load on any node.
+- `dangling`: a member whose end node is unconstrained, unloaded and joined by no other present member.
+  Equilibrium at that node forces the member's axial force to zero for every member law and dimension.
+  Removing it can leave another dangling member, which is peeled in turn. Only parts that hold a constrained
+  node are peeled.
+
+A loaded part with no constrained node is not pruned: the next solve reports it as `no_load_path`. Pruning
+does not run before the first round. Pruned members are not fractured: they do not appear in `removed` or
+`removed_batches`, and they are not listed in `surviving`. Each round that pruned anything carries a `pruned`
+list of `{"id", "reason"}` objects in pruning order; rounds that pruned nothing have no `pruned` key, so
+documents of cascades that never prune are unchanged. Nodes left with no members keep no unique position,
+so later solves report `underdetermined`, as before.
+
+Pruning does not remove collective mechanisms (for example a free node held by two members that can swing
+into line). On generated lattices that tear apart, these, not dangling members, are what exhaust the Newton
+budget; see `benchmarks/mechanics-results.md`.
+
 ## Scale
 
 Members are stored as struct-of-arrays; the tangent is block-sparse; a `samya.lattice/1` specification is

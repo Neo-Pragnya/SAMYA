@@ -1,6 +1,6 @@
 //! Time one network equilibrium solve (or cascade) on a generated triangulated lattice.
 //!
-//! cargo run --release -p samya-core --example network_profile -- <nx> <ny> [equilibrium|cascade]
+//! cargo run --release -p samya-core --example network_profile -- <nx> <ny> [equilibrium|cascade] [max_solves]
 //!
 //! The lattice is a triangulated spring mesh held on its bottom row; every top-row node is pulled up
 //! and sideways. The cascade variant gives bonds seeded strengths so that some of them break.
@@ -41,8 +41,12 @@ fn main() {
         scenario["protocol"] = json!("batch");
         scenario["overload_rule"] = json!("strict");
         scenario["record"] = json!("events");
-        if nx > 100 {
-            scenario["budget"] = json!({"max_equilibrium_solves": 5});
+        let budget: Option<u64> = args
+            .get(4)
+            .and_then(|s| s.parse().ok())
+            .or((nx > 100).then_some(5));
+        if let Some(b) = budget {
+            scenario["budget"] = json!({"max_equilibrium_solves": b});
         }
         "solve_fracture"
     } else {
@@ -70,4 +74,24 @@ fn main() {
         r["free_residual_inf_N"],
         out.len()
     );
+    let last = &r["diagnostics"]["last_solve"];
+    if !last.is_null() {
+        println!(
+            "  stopping solve: stop_reason={} newton={}",
+            last["stop_reason"], last["newton_iterations"]
+        );
+    }
+    if let Some(rounds) = r["rounds"].as_array() {
+        for (i, round) in rounds.iter().enumerate() {
+            let count = |k: &str| round[k].as_array().map(Vec::len).unwrap_or(0);
+            println!(
+                "  round {}: status={} newton={} removed={} pruned={}",
+                i + 1,
+                round["equilibrium"]["status"],
+                round["equilibrium"]["newton_iterations"],
+                count("removed"),
+                count("pruned"),
+            );
+        }
+    }
 }

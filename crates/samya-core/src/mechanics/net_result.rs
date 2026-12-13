@@ -296,6 +296,8 @@ struct NetRound {
     active: Vec<u32>,
     rows: Vec<(u32, f64, bool, bool)>,
     removed: Vec<u32>,
+    /// Members taken out after this round's removals because they can carry no force, with the reason.
+    pruned: Vec<(u32, &'static str)>,
     overloaded: usize,
     status: Status,
     newton: u64,
@@ -318,6 +320,100 @@ fn reactions(
         .filter(|&i| constrained[i])
         .map(|i| (i as u32, (0..dim).map(|a| -r[i * dim + a]).collect()))
         .collect()
+}
+
+/// Why a pruned member can carry no force.
+pub const PRUNE_UNSUPPORTED: &str = "unsupported_part";
+/// Why a pruned member can carry no force.
+pub const PRUNE_DANGLING: &str = "dangling";
+
+/// Take out members that can carry no force once others have been removed, so the next solve does not
+/// carry their zero-stiffness modes.
+///
+/// - `unsupported_part`: every member of a connected part with no constrained node and no load on any
+///   of its nodes. Nothing holds the part in place and nothing acts on it.
+/// - `dangling`: a member whose end node is unconstrained, unloaded and joined by no other present
+///   member. Equilibrium at that node forces the member's axial force to zero, in any dimension and
+///   for any member law, so it carries nothing; removing it can leave a new dangling member behind,
+///   which is peeled in turn. Only parts that hold a constrained node are peeled.
+///
+/// A loaded part with no constrained node is left alone: the solve reports it as `no_load_path`.
+/// Pruned members are not fractured. Order: unsupported parts by smallest node, members in index
+/// order within a part, then dangling members in peeling order (lowest node index first).
+pub fn prune(
+    net: &Net,
+    loads: &[f64],
+    present: &mut [bool],
+    constrained: &[bool],
+) -> Vec<(u32, &'static str)> {
+    let dim = net.dim;
+    let loaded = |i: usize| (0..dim).any(|a| loads[i * dim + a] != 0.0);
+    let mut out: Vec<(u32, &'static str)> = Vec::new();
+    let comps = equilibrium::components(net, present);
+    let mut comp_of = vec![0u32; net.nodes()];
+    let mut idle = vec![false; comps.len()];
+    let mut supported = vec![false; comps.len()];
+    for (c, nodes) in comps.iter().enumerate() {
+        for &i in nodes {
+            comp_of[i as usize] = c as u32;
+        }
+        supported[c] = nodes.iter().any(|&i| constrained[i as usize]);
+        idle[c] = nodes.len() > 1 && !supported[c] && !nodes.iter().any(|&i| loaded(i as usize));
+    }
+    if idle.iter().any(|&b| b) {
+        let mut by_comp: Vec<Vec<u32>> = vec![Vec::new(); comps.len()];
+        for m in 0..net.members() {
+            let c = comp_of[net.from[m] as usize] as usize;
+            if present[m] && idle[c] {
+                by_comp[c].push(m as u32);
+            }
+        }
+        for ms in by_comp {
+            for m in ms {
+                present[m as usize] = false;
+                out.push((m, PRUNE_UNSUPPORTED));
+            }
+        }
+    }
+    let mut degree = vec![0u32; net.nodes()];
+    let mut incident: Vec<Vec<u32>> = vec![Vec::new(); net.nodes()];
+    for m in 0..net.members() {
+        if present[m] {
+            for i in [net.from[m], net.to[m]] {
+                degree[i as usize] += 1;
+                incident[i as usize].push(m as u32);
+            }
+        }
+    }
+    let leaf = |i: usize, degree: &[u32]| {
+        degree[i] == 1 && !constrained[i] && !loaded(i) && supported[comp_of[i] as usize]
+    };
+    let mut heap: std::collections::BinaryHeap<std::cmp::Reverse<u32>> = (0..net.nodes())
+        .filter(|&i| leaf(i, &degree))
+        .map(|i| std::cmp::Reverse(i as u32))
+        .collect();
+    while let Some(std::cmp::Reverse(i)) = heap.pop() {
+        let i = i as usize;
+        if !leaf(i, &degree) {
+            continue;
+        }
+        let Some(&m) = incident[i].iter().find(|&&m| present[m as usize]) else {
+            continue;
+        };
+        present[m as usize] = false;
+        out.push((m, PRUNE_DANGLING));
+        let other = if net.from[m as usize] as usize == i {
+            net.to[m as usize]
+        } else {
+            net.from[m as usize]
+        } as usize;
+        degree[i] -= 1;
+        degree[other] -= 1;
+        if leaf(other, &degree) {
+            heap.push(std::cmp::Reverse(other as u32));
+        }
+    }
+    out
 }
 
 /// Run the network fracture cascade and render the sealed `samya.network-fracture-result/1`.
@@ -354,6 +450,13 @@ impl Cascade {
         self.rounds
             .iter()
             .flat_map(|r| r.removed.iter().copied())
+            .collect()
+    }
+    /// Members pruned (no force possible), in pruning order, with the reason.
+    pub fn pruned(&self) -> Vec<(u32, &'static str)> {
+        self.rounds
+            .iter()
+            .flat_map(|r| r.pruned.iter().copied())
             .collect()
     }
     /// Number of rounds.
@@ -455,6 +558,7 @@ pub fn cascade(net: &Net, s: &NetScenario) -> Cascade {
             active,
             rows,
             removed: removed.clone(),
+            pruned: Vec::new(),
             overloaded: over.len(),
             status: o.status,
             newton: o.newton,
@@ -468,6 +572,10 @@ pub fn cascade(net: &Net, s: &NetScenario) -> Cascade {
         }
         for m in removed {
             present[m as usize] = false;
+        }
+        let pruned = prune(net, &s.loads, &mut present, &constrained);
+        if let Some(r) = rounds.last_mut() {
+            r.pruned = pruned;
         }
     };
     Cascade {
@@ -571,6 +679,15 @@ pub fn fracture_result(net: &Net, s: &NetScenario) -> Vec<u8> {
             "removed",
             str_array(r.removed.iter().map(|&m| mid(m))),
         );
+        if !r.pruned.is_empty() {
+            // Present only in rounds that pruned, so documents without pruning keep their bytes.
+            let rows: Vec<Value> = r
+                .pruned
+                .iter()
+                .map(|&(m, why)| json!({"id": mid(m), "reason": why}))
+                .collect();
+            putv(&mut rf, "pruned", &json!(rows));
+        }
         putv(
             &mut rf,
             "equilibrium",
@@ -696,4 +813,116 @@ pub fn fracture_result(net: &Net, s: &NetScenario) -> Vec<u8> {
 fn unreachable_fracture() -> ! {
     // parse(.., fracture = true) always sets the fracture settings.
     panic!("network fracture scenario without fracture settings")
+}
+
+#[cfg(test)]
+mod prune_tests {
+    use super::*;
+
+    /// A 1-D network: `S1 —a— P —c— Q —w— S2` plus a free pair `F —f— G` hanging off `Q` by `h`.
+    fn case(loads: Value) -> (Net, NetScenario) {
+        let node = |id: &str, x: f64| json!({"id": id, "position": [x]});
+        let member = |id: &str, a: &str, b: &str, strength: f64| {
+            json!({"id": id, "law": "spring", "from": a, "to": b, "rest_length": 1.0,
+                   "stiffness": 100.0, "strength": strength})
+        };
+        let model = json!({
+            "schema": "samya.elastic-model/1", "model_id": "prune", "units": {"force": "N", "length": "m"},
+            "topology": "network", "dimension": 1,
+            "nodes": [node("S1", 0.0), node("P", 1.0), node("Q", 2.0), node("S2", 3.0),
+                      node("F", 4.0), node("G", 5.0)],
+            "supports": [{"node": "S1"}, {"node": "S2"}],
+            "members": [member("a", "S1", "P", 20.0), member("c", "P", "Q", 20.0),
+                        member("w", "Q", "S2", 2.0), member("h", "Q", "F", 20.0),
+                        member("f", "F", "G", 20.0)],
+        });
+        let scenario = json!({"schema": "samya.load-scenario/1", "scenario_id": "s", "loads": loads,
+                              "protocol": "batch",
+                              "tolerance": {"absolute_N": 1e-9, "relative": 1e-12, "reference_force_N": 10.0}});
+        parse(&model, &scenario, true).unwrap()
+    }
+
+    fn ids(net: &Net, rows: &[(u32, &'static str)]) -> Vec<(String, &'static str)> {
+        rows.iter()
+            .map(|&(m, why)| (net.member_ids[m as usize].clone(), why))
+            .collect()
+    }
+
+    /// Present flags with the named members absent.
+    fn without(net: &Net, absent: &[&str]) -> Vec<bool> {
+        net.member_ids
+            .iter()
+            .map(|id| !absent.contains(&id.as_str()))
+            .collect()
+    }
+
+    fn rows(list: &[(&str, &'static str)]) -> Vec<(String, &'static str)> {
+        list.iter().map(|&(m, w)| (m.to_owned(), w)).collect()
+    }
+
+    #[test]
+    fn dangling_chains_are_peeled_and_unsupported_parts_dropped() {
+        let (net, s) = case(json!([{"node": "P", "force": [10.0], "unit": "N"}]));
+        let constrained = s.constrained(&net);
+        // The branch Q-F-G ends at a free, unloaded node: peeled from its free end. Q stays (c and w).
+        let mut present = without(&net, &[]);
+        let pruned = prune(&net, &s.loads, &mut present, &constrained);
+        assert_eq!(
+            ids(&net, &pruned),
+            rows(&[("f", PRUNE_DANGLING), ("h", PRUNE_DANGLING)])
+        );
+        assert_eq!(present, without(&net, &["f", "h"]));
+        // Without w as well, c hangs from P.
+        let mut present = without(&net, &["w"]);
+        let pruned = prune(&net, &s.loads, &mut present, &constrained);
+        assert_eq!(
+            ids(&net, &pruned),
+            rows(&[
+                ("f", PRUNE_DANGLING),
+                ("h", PRUNE_DANGLING),
+                ("c", PRUNE_DANGLING)
+            ])
+        );
+        assert_eq!(present, without(&net, &["c", "f", "h", "w"]));
+        // Without c and w, Q-F-G is a part with no support and no load.
+        let mut present = without(&net, &["c", "w"]);
+        let pruned = prune(&net, &s.loads, &mut present, &constrained);
+        assert_eq!(
+            ids(&net, &pruned),
+            rows(&[("f", PRUNE_UNSUPPORTED), ("h", PRUNE_UNSUPPORTED)])
+        );
+        assert_eq!(present, without(&net, &["c", "f", "h", "w"]));
+    }
+
+    #[test]
+    fn loaded_nodes_and_loaded_parts_are_kept() {
+        let (net, s) = case(json!([{"node": "G", "force": [1.0], "unit": "N"}]));
+        let constrained = s.constrained(&net);
+        // G is loaded, so the branch to it is not dangling: it carries the load.
+        let mut present = without(&net, &["w"]);
+        assert_eq!(prune(&net, &s.loads, &mut present, &constrained), vec![]);
+        // A loaded part with no support (Q-F-G) is left for the solve to report as no_load_path;
+        // P, unloaded and held only by a, hangs from S1.
+        let mut present = without(&net, &["c", "w"]);
+        let pruned = prune(&net, &s.loads, &mut present, &constrained);
+        assert_eq!(ids(&net, &pruned), rows(&[("a", PRUNE_DANGLING)]));
+    }
+
+    #[test]
+    fn cascade_records_pruned_members_apart_from_fractured_ones() {
+        let (net, s) = case(json!([{"node": "P", "force": [10.0], "unit": "N"}]));
+        let doc: Value = serde_json::from_slice(&fracture_result(&net, &s)).unwrap();
+        assert_eq!(doc["state"], "equilibrium");
+        assert_eq!(doc["removed_batches"], json!([["w"]]));
+        assert_eq!(
+            doc["rounds"][0]["pruned"],
+            json!([{"id": "f", "reason": "dangling"}, {"id": "h", "reason": "dangling"},
+                   {"id": "c", "reason": "dangling"}])
+        );
+        assert!(doc["rounds"][1].get("pruned").is_none());
+        assert_eq!(doc["surviving"], json!(["a"]));
+        // Detached nodes keep no unique position, so the status says so; the load is carried by a alone.
+        assert_eq!(doc["rounds"][1]["equilibrium"]["status"], "underdetermined");
+        assert!((doc["reactions_N"]["S1"][0].as_f64().unwrap() + 10.0).abs() < 1e-6);
+    }
 }
