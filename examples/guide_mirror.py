@@ -39,7 +39,13 @@ for model in (mirror_only, shared_index):
 
 # Report anything imported from outside the standard library and samya itself.
 stdlib = set(sys.stdlib_module_names)
+# Interpreter start-up hooks that some environments install; they are not imports made by this example.
+site_hooks = {"sitecustomize", "usercustomize"}
 for name in sorted(sys.modules):
     root = name.split(".")[0]
-    if root not in stdlib and root not in {"samya", "__main__"} and not root.startswith("_"):
+    if (
+        root not in stdlib
+        and root not in {"samya", "__main__", *site_hooks}
+        and not root.startswith("_")
+    ):
         print(f"non-stdlib module: {name}")
