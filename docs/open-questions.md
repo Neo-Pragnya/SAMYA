@@ -69,9 +69,9 @@ Open questions:
 - **Zero spare with an unknown shared headroom** (decided). Both paths return `unknown` and name the headroom:
   a missing measurement is reported before any bound, on the multi-route path as on the single-route path.
   The golden vectors are unchanged.
-- **Search scale.** Random instances with 12 or more routes and about 6 shared resources exhaust the default
-  budget. Is a stronger bound (an LP relaxation) or a larger default budget wanted, or is `resource_limited`
-  with bounds acceptable at that size?
+- **Search scale** (improved). An LP relaxation bound, dominance and a greedy floor now prove random
+  instances optimal up to 16 routes within the default budget; from about 24 routes the answer is
+  `resource_limited` with bounds. A stronger cost bound (an LP over cost) would be the next step.
 - **Retry rates (INT-ROUTES)**: the latency projection has no probabilistic retry model; a retry multiplier
   would need its own declared model.
 - **Time-varying dock throughput (SAM-LOGISTICS)**: a vertex capacity applies at one instant. A dock with a

@@ -43,6 +43,10 @@ use std::collections::BTreeSet;
 /// Solver identity recorded in multi-route results.
 pub const SOLVER: &str = "samya.capacity.multi-route";
 
+/// The LP relaxation is re-solved on entering each depth up to this one; deeper nodes reuse the nearest dual.
+/// Measured on random instances (`benchmarks/search_bench.py`): deeper re-solves add time without proving more.
+const LP_DEPTH: usize = 10;
+
 /// Search budget when the scenario does not set `max_search_nodes`.
 pub const DEFAULT_MAX_SEARCH_NODES: u64 = 1_000_000;
 
@@ -104,6 +108,13 @@ struct Search<'a> {
     nodes: u64,
     exhausted: bool,
     caps: Vec<u64>,
+    /// LP dual prices of the shared rows, and each variable's priced resource use `Σ_j a_jv y_j`, by depth:
+    /// `duals[k]` is computed on entering depth `k` (for `k ≤ LP_DEPTH`); deeper nodes use the nearest one above.
+    duals: Vec<Option<(Vec<f64>, Vec<f64>)>>,
+    /// For each variable, earlier variables that dominate it (no costlier, no more of any resource).
+    dominators: Vec<Vec<usize>>,
+    /// A total known to be achievable (from a greedy allocation): branches that cannot reach it are cut.
+    floor_total: u64,
 }
 
 impl<'a> Search<'a> {
@@ -135,7 +146,48 @@ impl<'a> Search<'a> {
             nodes: 0,
             exhausted: false,
             caps: vec![0; n],
+            duals: vec![None; n + 1],
+            dominators: dominators(p),
+            floor_total: 0,
         }
+    }
+
+    /// Upper bound on `Σ_{v ≥ k} x_v` from the root LP dual prices `y` of the shared rows (any `y ≥ 0` gives a
+    /// valid bound): `Σ_j hrem_j y_j + drem z + Σ_v caps_v max(0, 1 − z − s_v)`, minimized over `z ≥ 0` (the
+    /// demand row's price; each variable's cap price is then chosen optimally). Computed in f64 and rounded up
+    /// with a margin, so it never cuts a feasible total.
+    fn dual_bound(&self, k: usize, drem: u64) -> Option<u64> {
+        let (y, s) = (0..=k.min(LP_DEPTH))
+            .rev()
+            .find_map(|d| self.duals[d].as_ref())?;
+        let base: f64 = self.hrem.iter().zip(y).map(|(&h, &yj)| h as f64 * yj).sum();
+        let mut zs: Vec<f64> = vec![0.0];
+        zs.extend(
+            (k..self.n)
+                .map(|v| 1.0 - s[v])
+                .filter(|&z| z > 0.0 && z < 1.0),
+        );
+        zs.push(1.0);
+        let mut best = f64::INFINITY;
+        for &z in &zs {
+            let mut f = base + drem as f64 * z;
+            for v in k..self.n {
+                let w = 1.0 - z - s[v];
+                if w > 0.0 {
+                    f += self.caps[v] as f64 * w;
+                }
+            }
+            best = best.min(f);
+        }
+        if !best.is_finite() || best >= u64::MAX as f64 {
+            return None;
+        }
+        Some((best + 1e-6 + best.abs() * 1e-9).floor() as u64)
+    }
+
+    /// The best total any branch must reach to matter: the search incumbent or the greedy floor.
+    fn target(&self) -> u64 {
+        self.best_total.max(self.floor_total)
     }
 
     /// Largest value variable `v` can take given remaining resources and demand.
@@ -241,7 +293,16 @@ impl<'a> Search<'a> {
             self.leaf(total, cost);
             return;
         }
-        let hi = self.ind_cap(k, drem);
+        if k > 0 && k <= LP_DEPTH {
+            self.fill_caps(k, u64::MAX, drem);
+            self.duals[k] = lp_dual(self.p, k, &self.hrem, &self.caps, drem);
+        }
+        // Dominance: an earlier variable that is no costlier and uses no more of any resource takes units first
+        // in the lexicographically largest optimum, so `x_k > 0` needs every such variable at its cap.
+        let dominated = self.dominators[k]
+            .iter()
+            .any(|&u| self.x[u] < self.p.caps[u]);
+        let hi = if dominated { 0 } else { self.ind_cap(k, drem) };
         let mut v = hi;
         loop {
             self.nodes += 1;
@@ -251,11 +312,15 @@ impl<'a> Search<'a> {
             }
             // Bound for the remaining branches x_k ∈ [0, v].
             self.fill_caps(k, v, drem);
-            let bound = total + self.relax_bound(k, drem);
-            if bound < self.best_total {
+            let mut rest = self.relax_bound(k, drem);
+            if let Some(d) = self.dual_bound(k, drem) {
+                rest = rest.min(d);
+            }
+            let bound = total + rest;
+            if bound < self.target() {
                 break;
             }
-            if bound == self.best_total {
+            if bound == self.best_total && self.best_total >= self.floor_total {
                 match self.cost_bound(k, self.best_total - total) {
                     Some(lb) if cost + lb < self.best_cost => {}
                     _ => break,
@@ -283,31 +348,212 @@ impl<'a> Search<'a> {
 }
 
 /// Exact lexicographic optimum (total, then cost, then declared order) by branch and bound within the budget.
+///
+/// Bounds: the per-row fractional knapsack bound and the root LP dual bound (the smaller is used); a greedy
+/// allocation's total cuts every branch that cannot reach it; dominated variables are fixed at 0 until their
+/// dominators are full. None of these changes which optimum is returned (the lexicographically largest of the
+/// best (total, cost) allocations), only how many nodes it takes to prove it.
 pub fn solve(p: &Problem) -> Solution {
     let mut s = Search::new(p);
     let n = s.n;
+    let greedy = greedy(p);
     let root_ub = if n == 0 {
         0
     } else {
         s.fill_caps(0, u64::MAX, p.demand);
-        s.relax_bound(0, p.demand)
+        let r = s.relax_bound(0, p.demand);
+        s.duals[0] = root_dual(p);
+        s.dual_bound(0, p.demand).map_or(r, |d| r.min(d))
     };
+    s.floor_total = greedy.1;
     if n > 0 {
         s.dfs(0, 0, 0);
     }
     let exhausted = s.exhausted;
+    let (mut x, mut total, mut cost) = (s.best_x, s.best_total, s.best_cost);
+    if exhausted && (greedy.1 > total || (greedy.1 == total && greedy.2 < cost)) {
+        (x, total, cost) = greedy;
+    }
     Solution {
-        total: s.best_total,
-        cost: s.best_cost,
+        total,
+        cost,
         nodes: s.nodes,
         exhausted,
-        upper_bound: if exhausted {
-            root_ub.max(s.best_total)
-        } else {
-            s.best_total
-        },
-        x: s.best_x,
+        upper_bound: if exhausted { root_ub.max(total) } else { total },
+        x,
     }
+}
+
+/// For each variable `v`, the earlier variables `u < v` with `cost_u ≤ cost_v` and, in every row, a
+/// coefficient no larger than `v`'s (a row without `u` counts as 0). Moving a unit from `v` to such a `u` keeps
+/// every constraint, never raises the cost and makes the allocation lexicographically larger.
+fn dominators(p: &Problem) -> Vec<Vec<usize>> {
+    let n = p.caps.len();
+    let mut coef = vec![vec![0u128; p.rows.len()]; n];
+    for (j, row) in p.rows.iter().enumerate() {
+        for &(v, a) in &row.terms {
+            coef[v][j] += a;
+        }
+    }
+    (0..n)
+        .map(|v| {
+            (0..v)
+                .filter(|&u| {
+                    p.costs[u] <= p.costs[v] && coef[u].iter().zip(&coef[v]).all(|(a, b)| a <= b)
+                })
+                .collect()
+        })
+        .collect()
+}
+
+/// A feasible allocation from two greedy passes (declared order, and cheapest resource use first); the better
+/// one by (total, cost).
+fn greedy(p: &Problem) -> (Vec<u64>, u64, u128) {
+    let n = p.caps.len();
+    let mut use_of = vec![0f64; n];
+    for row in &p.rows {
+        for &(v, a) in &row.terms {
+            use_of[v] += a as f64 / (row.capacity.max(1) as f64);
+        }
+    }
+    let mut by_use: Vec<usize> = (0..n).collect();
+    by_use.sort_by(|&a, &b| {
+        use_of[a]
+            .total_cmp(&use_of[b])
+            .then(p.costs[a].cmp(&p.costs[b]))
+            .then(a.cmp(&b))
+    });
+    let mut best: (Vec<u64>, u64, u128) = (vec![0; n], 0, 0);
+    for order in [(0..n).collect::<Vec<_>>(), by_use] {
+        let mut hrem: Vec<u128> = p.rows.iter().map(|r| r.capacity).collect();
+        let mut x = vec![0u64; n];
+        let mut left = p.demand;
+        for v in order {
+            let mut c = p.caps[v].min(left) as u128;
+            for (j, row) in p.rows.iter().enumerate() {
+                for &(w, a) in &row.terms {
+                    if w == v {
+                        c = c.min(hrem[j] / a);
+                    }
+                }
+            }
+            for (j, row) in p.rows.iter().enumerate() {
+                for &(w, a) in &row.terms {
+                    if w == v {
+                        hrem[j] -= a * c;
+                    }
+                }
+            }
+            x[v] = c as u64;
+            left -= c as u64;
+        }
+        let total: u64 = x.iter().sum();
+        let cost: u128 = x
+            .iter()
+            .zip(&p.costs)
+            .map(|(&a, &c)| a as u128 * c as u128)
+            .sum();
+        if total > best.1 || (total == best.1 && cost < best.2) {
+            best = (x, total, cost);
+        }
+    }
+    best
+}
+
+/// Dual prices of the shared rows at the optimum of the LP relaxation `max Σ x` subject to the rows, the demand
+/// and the caps, by a dense primal simplex (Bland's rule) in f64. `None` when it does not finish within its
+/// iteration limit; the prices only tighten a bound, so any nonnegative values would still be valid.
+fn root_dual(p: &Problem) -> Option<(Vec<f64>, Vec<f64>)> {
+    let hrem: Vec<u128> = p.rows.iter().map(|r| r.capacity).collect();
+    lp_dual(p, 0, &hrem, &p.caps, p.demand)
+}
+
+/// [`root_dual`] for the subproblem of variables `k..` with remaining row capacities `hrem`, variable caps
+/// `caps` (entries before `k` are ignored) and remaining demand `drem`.
+fn lp_dual(
+    p: &Problem,
+    k: usize,
+    hrem: &[u128],
+    caps: &[u64],
+    drem: u64,
+) -> Option<(Vec<f64>, Vec<f64>)> {
+    let n = p.caps.len();
+    let m = p.rows.len();
+    if n == 0 || m == 0 || k >= n {
+        return None;
+    }
+    let rows = m + 1 + n;
+    let cols = n + rows;
+    // Tableau rows: constraints, then the objective row (reduced costs, negated).
+    let mut tab = vec![vec![0f64; cols + 1]; rows + 1];
+    for (j, row) in p.rows.iter().enumerate() {
+        for &(v, a) in &row.terms {
+            if v >= k {
+                tab[j][v] += a as f64;
+            }
+        }
+        tab[j][cols] = hrem[j] as f64;
+    }
+    for v in 0..n {
+        let cap = if v >= k { caps[v] } else { 0 };
+        tab[m][v] = 1.0;
+        tab[m + 1 + v][v] = 1.0;
+        tab[m + 1 + v][cols] = cap as f64;
+    }
+    tab[m][cols] = drem as f64;
+    for (i, r) in tab.iter_mut().enumerate().take(rows) {
+        r[n + i] = 1.0;
+    }
+    for c in tab[rows].iter_mut().take(n) {
+        *c = -1.0;
+    }
+    let mut basis: Vec<usize> = (n..n + rows).collect();
+    let eps = 1e-9;
+    for _ in 0..(50 * cols) {
+        // Bland: the lowest-index column with a negative reduced cost enters.
+        let Some(e) = (0..cols).find(|&c| tab[rows][c] < -eps) else {
+            let y: Vec<f64> = (0..m).map(|j| tab[rows][n + j].max(0.0)).collect();
+            let mut s = vec![0f64; n];
+            for (j, row) in p.rows.iter().enumerate() {
+                for &(v, a) in &row.terms {
+                    s[v] += a as f64 * y[j];
+                }
+            }
+            return Some((y, s));
+        };
+        // Ratio test, ties by the lowest basic variable index.
+        let mut leave: Option<(usize, f64)> = None;
+        for (i, r) in tab.iter().enumerate().take(rows) {
+            if r[e] > eps {
+                let ratio = r[cols] / r[e];
+                let better = match leave {
+                    None => true,
+                    Some((li, lr)) => {
+                        ratio < lr - eps || (ratio <= lr + eps && basis[i] < basis[li])
+                    }
+                };
+                if better {
+                    leave = Some((i, ratio));
+                }
+            }
+        }
+        let (l, _) = leave?;
+        let piv = tab[l][e];
+        for c in tab[l].iter_mut() {
+            *c /= piv;
+        }
+        let pivot_row = tab[l].clone();
+        for (i, r) in tab.iter_mut().enumerate() {
+            if i != l && r[e].abs() > 0.0 {
+                let f = r[e];
+                for (c, pc) in r.iter_mut().zip(&pivot_row) {
+                    *c -= f * pc;
+                }
+            }
+        }
+        basis[l] = e;
+    }
+    None
 }
 
 /// Reference: enumerate every integer vector within the caps (small problems only).
@@ -1119,6 +1365,48 @@ mod tests {
         })
     }
 
+    /// Wider problems with frequent cost ties and repeated routes (so dominance and the tie rule both matter).
+    fn arb_wide_problem() -> impl Strategy<Value = Problem> {
+        (2usize..=6, 1usize..=3).prop_flat_map(|(n, m)| {
+            (
+                0u64..=20,
+                prop::collection::vec(0u64..=3, n),
+                prop::collection::vec(0u64..=1, n),
+                prop::collection::vec((0u128..=8, prop::collection::vec(0u128..=2, n)), m),
+                prop::collection::vec(any::<bool>(), n),
+            )
+                .prop_map(|(demand, mut caps, mut costs, mut rows, copy)| {
+                    // Make some routes exact copies of their predecessor.
+                    for v in 1..caps.len() {
+                        if copy[v] {
+                            caps[v] = caps[v - 1];
+                            costs[v] = costs[v - 1];
+                            for row in rows.iter_mut() {
+                                row.1[v] = row.1[v - 1];
+                            }
+                        }
+                    }
+                    Problem {
+                        demand,
+                        caps,
+                        costs,
+                        rows: rows
+                            .into_iter()
+                            .map(|(capacity, coefs)| Row {
+                                capacity,
+                                terms: coefs
+                                    .into_iter()
+                                    .enumerate()
+                                    .filter(|(_, a)| *a > 0)
+                                    .collect(),
+                            })
+                            .collect(),
+                        budget: 1_000_000,
+                    }
+                })
+        })
+    }
+
     proptest! {
         /// SAM-RESOURCE-AC01
         #[test]
@@ -1128,6 +1416,50 @@ mod tests {
             prop_assert!(!s.exhausted);
             prop_assert_eq!((s.x, s.total, s.cost), (x, total, cost));
         }
+
+        /// SAM-RESOURCE-AC01: the LP dual bound, dominance and the greedy floor keep the brute-force optimum
+        /// and its tie rule on wider problems.
+        #[test]
+        fn stronger_bounds_keep_the_enumerated_optimum(p in arb_wide_problem()) {
+            let s = solve(&p);
+            let (x, total, cost) = brute_force(&p);
+            prop_assert!(!s.exhausted);
+            prop_assert_eq!((s.x, s.total, s.cost), (x, total, cost));
+            prop_assert!(s.upper_bound >= s.total);
+        }
+
+        /// An exhausted search still returns a feasible allocation and a valid upper bound.
+        #[test]
+        fn exhausted_search_is_feasible_and_bounded(p in arb_wide_problem(), budget in 1u64..6) {
+            let s = solve(&Problem { budget, ..p.clone() });
+            let (_, best, _) = brute_force(&p);
+            prop_assert!(s.total <= best && best <= s.upper_bound.max(s.total) || !s.exhausted);
+            prop_assert!(s.x.iter().sum::<u64>() == s.total && s.total <= p.demand);
+            for row in &p.rows {
+                prop_assert!(row.terms.iter().map(|&(v, a)| a * s.x[v] as u128).sum::<u128>() <= row.capacity);
+            }
+        }
+    }
+
+    #[test]
+    fn root_dual_bound_is_the_lp_value() {
+        // Two routes share one row 1·x0 + 2·x1 ≤ 12, caps 10 each, demand 30: the LP optimum is 10 + 1 = 11.
+        let p = Problem {
+            demand: 30,
+            caps: vec![10, 10],
+            costs: vec![1, 2],
+            rows: vec![Row {
+                capacity: 12,
+                terms: vec![(0, 1), (1, 2)],
+            }],
+            budget: 1000,
+        };
+        let mut s = Search::new(&p);
+        s.fill_caps(0, u64::MAX, p.demand);
+        s.duals[0] = root_dual(&p);
+        assert_eq!(s.dual_bound(0, p.demand), Some(11));
+        assert_eq!(dominators(&p), vec![vec![], vec![0]]);
+        assert_eq!(greedy(&p).1, 11);
     }
 
     #[test]

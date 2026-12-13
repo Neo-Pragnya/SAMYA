@@ -339,13 +339,14 @@ def multi_route_rows(opts: argparse.Namespace) -> list[list[str]]:
         search = r.search
         if search is None:
             raise SystemExit("benchmark aborted: multi-route result has no search statistics")
-        check(
-            [a.recovered for a in r.allocations] == py["x"],
-            f"allocations differ at {routes} routes",
-        )
-        check(r.cost_total == py["cost"], f"costs differ at {routes} routes")
-        check(search.nodes == py["nodes"], f"search node counts differ at {routes} routes")
-        check(search.exhausted == py["exhausted"], f"exhaustion differs at {routes} routes")
+        # The core's search has stronger bounds than this reference (LP dual bound, dominance, a greedy floor),
+        # so node counts differ; where both finish, the allocation and cost must be the same.
+        if not py["exhausted"] and not search.exhausted:
+            check(
+                [a.recovered for a in r.allocations] == py["x"],
+                f"allocations differ at {routes} routes",
+            )
+            check(r.cost_total == py["cost"], f"costs differ at {routes} routes")
         outcome = (
             f"budget {budget:,} exhausted: resource_limited, best {py['total']} of at most {r.bounds.recovered_at_most}"
             if py["exhausted"] and r.bounds is not None

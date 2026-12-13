@@ -46,13 +46,27 @@ whose latency is a `mean` or `distribution`, or is missing, is excluded from the
 3. Then follow the declared `fallback_routes` order: among equal-total, equal-cost allocations, the earlier
    route gets as much as possible (the lexicographically largest vector in route order).
 
-The answer is the exact integer optimum, found by depth-first branch and bound (largest value first, a
-per-resource fractional relaxation bound, a greedy cost bound). `max_search_nodes` (default 1,000,000) caps
-the search. When the cap is reached first the status is `resource_limited`: the result carries the best
-allocation found and `bounds` (`recovered_at_least`, `recovered_at_most`), and does not claim optimality.
+The answer is the exact integer optimum, found by depth-first branch and bound over the routes in declared
+order, largest value first, so the first optimum found is the one the tie rule picks. Branches are cut by:
 
-The search is exact but not polynomial. On random instances, 10 routes and 5 shared resources solved in about
-250,000 nodes; 12 routes and 6 resources ran out of the default budget (see `benchmarks/discrete-results.md`).
+- the smaller of two upper bounds on the units still to place: a fractional knapsack bound per shared resource,
+  and the LP relaxation bound over all shared resources together (dual prices from a small simplex, re-solved
+  at the first ten depths and inherited below; any nonnegative prices give a valid bound, and it is rounded up
+  with a margin, so it never cuts a feasible total);
+- a greedy allocation found before the search: its total is a floor every branch must reach (it is never used
+  to break cost ties, so the tie rule is unaffected);
+- dominance: when an earlier route is no costlier and uses no more of every resource than a later one, the
+  later route gets units only once the earlier one is at its capacity;
+- a greedy lower bound on the cost of the units still needed, once the best total is reached.
+
+`max_search_nodes` (default 1,000,000) caps the search. When the cap is reached first the status is
+`resource_limited`: the result carries the best allocation found (the search's or the greedy one, whichever is
+better) and `bounds` (`recovered_at_least`, `recovered_at_most`), and does not claim optimality. Property
+tests check the optimum, ties included, against brute-force enumeration.
+
+The search is exact but not polynomial. On random instances (`benchmarks/search-results.md`), every seed up to
+16 routes and 8 shared resources is proved optimal within the default budget (at most about 0.1 s), 3 of 5
+seeds at 20 routes, and none from 24 routes up, where the result is `resource_limited` with bounds.
 
 ## Unknown inputs
 
