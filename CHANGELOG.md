@@ -34,3 +34,37 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) — [SemVer](ht
 - **Acceptance gate** against the built wheel (`make acceptance-wheel`), including a venv that holds only the wheel
   and runs both conformance suites offline (INT-RELEASE-AC01).
 - **Benchmarks** comparing the Rust core with the pure-Python reference (`benchmarks/results.md`).
+
+<!-- discrete (Stage B) -->
+### Added: discrete solvers (Stage B)
+
+- **Several fallback routes with shared resources (SAM-RESOURCE, INT-ROUTES).** `allocate_capacity` accepts
+  several fallbacks, routes with `uses` (amount per unit of each resource, by stable ID), `cost` with the model's
+  `cost_unit`, and rate or concurrency resources. Concurrency resources need an `occupancy_s`; without one the
+  call fails with `validation.units`, and a null one is unknown. The answer is the exact integer optimum (most
+  units, then lowest cost, then declared route order) by branch and bound with `max_search_nodes`. An
+  exhausted budget gives the new status `resource_limited` with bounds. Results report every constraint with
+  its incidences, the binding ones, and per-route eligibility and timeliness. Ineligible routes have no
+  variable. A `deadline_ms` excludes routes whose declared latency upper bounds exceed it. With one fallback and
+  no new feature, the Stage A path and its results are unchanged.
+- **`allocate_capacity_many`**: many single-route problems in one call, from lists or packed int64 columns.
+  Results are read column-wise through memoryviews. Rows are sealed in parallel on request, byte-identical to
+  the single call.
+- **`solve_logistics` (SAM-LOGISTICS)**: on-time delivery on a time-expanded network, solved exactly as
+  integer min-cost max-flow (successive shortest paths). Deadlines are inclusive at whole seconds. Vertex
+  capacities model shared docks. Ties go by volume, then cost, then `tie_order`. Results record flow
+  conservation, on-time and unmet-by-cutoff totals, late arcs and the minimum cut.
+- **`component_counts` (SAM-GEOMETRY)**: components of a distance graph at inclusive or strict thresholds,
+  with exact decimals, 0-dimensional persistence and a topology digest that ignores mechanical fields.
+- **`evaluate_benchmark` (SAM-BENCH)**: paired comparison against a declared baseline. It uses a frozen
+  population, a temporal-leakage policy (`reject` gives the new error `validation.temporal_leakage`, `exclude`
+  turns the unit into an abstention), and coverage and win rate with abstentions kept in the denominator.
+  Negative results and the adoption verdict are retained in the report.
+- **Command line**: `samya capacity-many`, `samya logistics`, `samya components` and `samya benchmark`.
+- **Faster single capacity call**: canonical JSON and the seal are written in one pass. In
+  `benchmarks/discrete-results.md`, `run_conformance` went from 22.8 to 18.4 µs per problem and the typed
+  `allocate_capacity` from 72.6 to 37.9 µs, at 10^5 problems. The same file records the targets this misses.
+
+### Changed: discrete solvers (Stage B)
+
+- Two or more `fallback_routes` no longer raise `unsupported.feature`; they use the multi-route solver.

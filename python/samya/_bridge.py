@@ -26,3 +26,18 @@ def call(operation: str, request: JSONDict) -> JSONDict:
 def digest(document: JSONDict) -> str:
     """SHA-256 of a document's canonical JSON, exactly as the core computes model and scenario digests."""
     return str(call("digest", {"document": document})["sha256"])
+
+
+# --- discrete (Stage B) ---
+
+
+def call_text(operation: str, request: JSONDict) -> JSONDict:
+    """Like :func:`call`, through the core's one-pass text path (sealed results are written once)."""
+    text = json.dumps(request, ensure_ascii=True, allow_nan=False)
+    envelope = json.loads(_native.execute_text(operation, text))
+    if envelope.get("ok") is True:
+        result = envelope["result"]
+        if not isinstance(result, dict):  # pragma: no cover - the core always returns an object
+            raise SamyaError("internal", "the core returned a non-object result")
+        return result
+    raise error_from_payload(envelope.get("error") or {})

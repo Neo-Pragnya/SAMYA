@@ -60,6 +60,27 @@ samya conformance-adapter < vector.json
 samya --version
 ```
 
+<!-- discrete (Stage B) -->
+## Discrete solvers (Stage B)
+
+| Capability | Entry point | Packet |
+|---|---|---|
+| Several fallback routes with shared resources by stable ID, per-route costs and units. Exact integer optimum (most units, then lowest cost, then declared route order) by branch and bound with a node budget (`resource_limited` when it runs out). Binding constraints reported | `samya.allocate_capacity` | SAM-RESOURCE, INT-ROUTES |
+| Many single-route problems in one call, read column-wise; each row sealed on request, byte-identical to the single call | `samya.allocate_capacity_many` | SAM-CAPACITY |
+| On-time delivery on a time-expanded network: integer min-cost max-flow, inclusive deadlines at seconds resolution, shared docks, conservation recorded | `samya.solve_logistics` | SAM-LOGISTICS |
+| Component counts of a distance graph at inclusive or strict thresholds, 0-dimensional persistence, exact decimals | `samya.component_counts` | SAM-GEOMETRY |
+| Paired comparison against a declared baseline: frozen population, temporal-leakage policy, coverage and negative results kept | `samya.evaluate_benchmark` | SAM-BENCH |
+
+```bash
+samya capacity-many --columns cols.json --options opts.json
+samya logistics --model network.json --scenario shipment.json
+samya components --graph graph.json --query thresholds.json
+samya benchmark --manifest manifest.json --observations observations.json
+```
+
+See [docs/reference/discrete.md](docs/reference/discrete.md) and, for measured performance,
+[benchmarks/discrete-results.md](benchmarks/discrete-results.md).
+
 ## Evidence
 
 - Golden vectors: the specification's capacity (C01–C09) and fracture (F01–F06) suites pass through

@@ -1,0 +1,36 @@
+{
+  "adoption_rule": {
+    "min_aggregate_change": "0"
+  },
+  "baseline": {
+    "description": "eligible spare headroom with fixed priority",
+    "id": "eligible-spare-headroom"
+  },
+  "benchmark_id": "recovery-2026q1",
+  "candidate": {
+    "id": "multi-route"
+  },
+  "cutoff": "2026-02-01T00:00:00Z",
+  "decision_unit": "incident",
+  "frozen_at": "2026-01-01T00:00:00Z",
+  "leakage_policy": "exclude",
+  "metric": {
+    "direction": "higher_is_better",
+    "name": "eligible_completions",
+    "unit": "requests"
+  },
+  "missing_data_rule": "abstain",
+  "population": [
+    "i01",
+    "i02",
+    "i03",
+    "i04",
+    "i05",
+    "i06",
+    "i07",
+    "i08",
+    "i09",
+    "i10"
+  ],
+  "schema": "samya.benchmark-manifest/1"
+}

@@ -23,6 +23,12 @@ num-rational = { version = "0.4", default-features = false, features = ["std", "
 num-traits = "0.2"
 num-integer = "0.1"
 proptest = "1"
+# --- discrete (Stage B) ---
+# Data-parallel batch solves (approved for Stage B).
+rayon = "1"
+# sha2 0.11 uses the ARMv8 SHA-2 instructions through runtime detection (0.10 needs a C toolchain for that).
+# Added under a separate key so the Stage A dependency line stays as it is; see the Stage B discrete report.
+sha2-hw = { package = "sha2", version = "0.11" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

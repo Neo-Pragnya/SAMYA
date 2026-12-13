@@ -19,6 +19,9 @@ num-bigint.workspace = true
 num-rational.workspace = true
 num-traits.workspace = true
 num-integer.workspace = true
+# --- discrete (Stage B) ---
+rayon.workspace = true
+sha2-hw.workspace = true
 
 [dev-dependencies]
 proptest.workspace = true

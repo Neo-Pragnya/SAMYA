@@ -9,17 +9,38 @@ holds typed documents, conversion and the CLI.
 from samya._bridge import digest
 from samya._common import Solver, SourceRef
 from samya._native import __version__
+
+# --- discrete (Stage B) ---
+from samya.batch import CapacityBatch, allocate_capacity_many
+from samya.bench import (
+    AdoptionRule,
+    BenchmarkManifest,
+    BenchmarkObservations,
+    BenchmarkReport,
+    Feature,
+    UnitObservation,
+    UnitOutcome,
+    evaluate_benchmark,
+)
 from samya.capacity import (
+    ABSENT,
     Allocation,
     AllocationResult,
     AllocationStatus,
+    Bounds,
     CapacityModel,
+    Constraint,
+    Incidence,
+    LatencyComponent,
     LimitingConstraint,
     Measurement,
     MissingInput,
     OutageScenario,
     Resource,
     Route,
+    RouteReport,
+    SearchStats,
+    Use,
     Window,
     allocate_capacity,
 )
@@ -30,6 +51,28 @@ from samya.errors import (
     UnsupportedFeatureError,
     UnsupportedVersionError,
     ValidationError,
+)
+from samya.geometry import (
+    ComponentResult,
+    DistanceGraph,
+    Edge,
+    PersistencePair,
+    ThresholdCount,
+    ThresholdQuery,
+    component_counts,
+)
+from samya.logistics import (
+    Arc,
+    ArcFlow,
+    Conservation,
+    Delivery,
+    Facility,
+    LogisticsModel,
+    LogisticsResult,
+    ShipmentScenario,
+    Supply,
+    VertexCapacity,
+    solve_logistics,
 )
 from samya.mechanics import (
     BalanceStatus,
@@ -106,4 +149,44 @@ __all__ = [
     "evaluate_members",
     "run_conformance",
     "solve_fracture",
+]
+
+# --- discrete (Stage B) ---
+__all__ += [
+    "ABSENT",
+    "AdoptionRule",
+    "Arc",
+    "ArcFlow",
+    "BenchmarkManifest",
+    "BenchmarkObservations",
+    "BenchmarkReport",
+    "Bounds",
+    "CapacityBatch",
+    "ComponentResult",
+    "Conservation",
+    "Constraint",
+    "Delivery",
+    "DistanceGraph",
+    "Edge",
+    "Facility",
+    "Feature",
+    "Incidence",
+    "LatencyComponent",
+    "LogisticsModel",
+    "LogisticsResult",
+    "PersistencePair",
+    "RouteReport",
+    "SearchStats",
+    "ShipmentScenario",
+    "Supply",
+    "ThresholdCount",
+    "ThresholdQuery",
+    "UnitObservation",
+    "UnitOutcome",
+    "Use",
+    "VertexCapacity",
+    "allocate_capacity_many",
+    "component_counts",
+    "evaluate_benchmark",
+    "solve_logistics",
 ]

@@ -1,0 +1,36 @@
+{
+  "model_id": "guide-routes",
+  "resources": [
+    {
+      "headroom": 6,
+      "id": "index",
+      "unit": "index-calls/min"
+    }
+  ],
+  "routes": [
+    {
+      "capacity": 15,
+      "id": "B",
+      "used": 0,
+      "uses": [
+        {
+          "amount": 1,
+          "resource": "index"
+        }
+      ]
+    },
+    {
+      "capacity": 40,
+      "id": "C",
+      "used": 0,
+      "uses": [
+        {
+          "amount": 1,
+          "resource": "index"
+        }
+      ]
+    }
+  ],
+  "schema": "samya.capacity-model/1",
+  "unit": "reads/min"
+}

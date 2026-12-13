@@ -1,0 +1,39 @@
+{
+  "model_id": "pool",
+  "resources": [
+    {
+      "headroom": 20,
+      "id": "pool",
+      "kind": "concurrency",
+      "unit": "slots"
+    }
+  ],
+  "routes": [
+    {
+      "capacity": 15,
+      "id": "B",
+      "used": 0,
+      "uses": [
+        {
+          "amount": 1,
+          "occupancy_s": null,
+          "resource": "pool"
+        }
+      ]
+    },
+    {
+      "capacity": 15,
+      "id": "C",
+      "used": 0,
+      "uses": [
+        {
+          "amount": 1,
+          "occupancy_s": 6,
+          "resource": "pool"
+        }
+      ]
+    }
+  ],
+  "schema": "samya.capacity-model/1",
+  "unit": "reads/min"
+}

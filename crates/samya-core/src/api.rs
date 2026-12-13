@@ -17,6 +17,11 @@ pub const OPERATIONS: &[&str] = &[
     "compare",
     "conformance",
     "digest",
+    // --- discrete (Stage B) ---
+    "allocate_capacity_many",
+    "solve_logistics",
+    "component_counts",
+    "evaluate_benchmark",
 ];
 
 fn two(request: &Value, a: &str, b: &str) -> Result<(Value, Value)> {
@@ -61,6 +66,20 @@ pub fn run(operation: &str, request: &Value) -> Result<Value> {
                 )),
             }
         }
+        // --- discrete (Stage B) ---
+        "allocate_capacity_many" => crate::batch::allocate_json(request),
+        "solve_logistics" => {
+            let (m, s) = two(request, "model", "scenario")?;
+            crate::logistics::solve_documents(&m, &s)
+        }
+        "component_counts" => {
+            let (g, q) = two(request, "graph", "query")?;
+            crate::geometry::components_documents(&g, &q)
+        }
+        "evaluate_benchmark" => {
+            let (m, o) = two(request, "manifest", "observations")?;
+            crate::bench::evaluate_documents(&m, &o)
+        }
         other => Err(SamyaError::new(
             ErrorCode::UnsupportedOperation,
             "",
@@ -78,6 +97,56 @@ pub fn execute(operation: &str, request_json: &str) -> String {
         Err(e) => json!({"ok": false, "error": e.to_json()}),
     };
     envelope.to_string()
+}
+
+// --- discrete (Stage B) ---
+
+fn two_ref<'a>(request: &'a Value, a: &str, b: &str) -> Result<(&'a Value, &'a Value)> {
+    let o = as_object(request, "")?;
+    check_keys(o, &[a, b], "")?;
+    Ok((required(o, a, "")?, required(o, b, "")?))
+}
+
+/// Run an operation whose sealed result is produced as canonical text in one pass; `None` for the others.
+fn run_text(operation: &str, request: &Value) -> Option<Result<String>> {
+    let out = match operation {
+        "allocate_capacity" => two_ref(request, "model", "scenario")
+            .and_then(|(m, s)| capacity::allocate_documents_text(m, s)),
+        "solve_logistics" => two_ref(request, "model", "scenario")
+            .and_then(|(m, s)| crate::logistics::solve_documents_text(m, s)),
+        "component_counts" => two_ref(request, "graph", "query")
+            .and_then(|(g, q)| crate::geometry::components_documents_text(g, q)),
+        "evaluate_benchmark" => two_ref(request, "manifest", "observations")
+            .and_then(|(m, o)| crate::bench::evaluate_documents_text(m, o)),
+        _ => return None,
+    };
+    Some(out)
+}
+
+/// Like [`execute`], but sealed results are written once as canonical JSON and placed in the envelope as text,
+/// with no second serialization. The envelope's `result` parses to the same value [`execute`] returns.
+pub fn execute_text(operation: &str, request_json: &str) -> String {
+    let request = match parse_strict(request_json) {
+        Ok(r) => r,
+        Err(e) => return json!({"ok": false, "error": e.to_json()}).to_string(),
+    };
+    match run_text(operation, &request) {
+        Some(Ok(text)) => {
+            let mut out = String::with_capacity(text.len() + 22);
+            out.push_str("{\"ok\":true,\"result\":");
+            out.push_str(&text);
+            out.push('}');
+            out
+        }
+        Some(Err(e)) => json!({"ok": false, "error": e.to_json()}).to_string(),
+        None => {
+            let envelope = match run(operation, &request) {
+                Ok(result) => json!({"ok": true, "result": result}),
+                Err(e) => json!({"ok": false, "error": e.to_json()}),
+            };
+            envelope.to_string()
+        }
+    }
 }
 
 #[cfg(test)]
@@ -99,5 +168,20 @@ mod tests {
         assert_eq!(bad["error"]["code"], "unsupported.operation");
         let bad: Value = serde_json::from_str(&execute("compare", "{")).unwrap();
         assert_eq!(bad["error"]["code"], "validation.invalid_json");
+    }
+
+    // --- discrete (Stage B) ---
+    #[test]
+    fn execute_text_matches_execute() {
+        let req = r#"{"model":{"schema":"samya.capacity-model/1","model_id":"g","unit":"reads/min","routes":[{"id":"m","capacity":50,"used":35}]},"scenario":{"schema":"samya.outage-scenario/1","scenario_id":"s","demand":30,"unit":"reads/min","fallback_routes":["m"],"eligibility":{"m":true}}}"#;
+        let a: Value = serde_json::from_str(&execute("allocate_capacity", req)).unwrap();
+        let b: Value = serde_json::from_str(&execute_text("allocate_capacity", req)).unwrap();
+        assert_eq!(a, b);
+        let a: Value = serde_json::from_str(&execute_text("compare", "{")).unwrap();
+        assert_eq!(a["error"]["code"], "validation.invalid_json");
+        let a: Value = serde_json::from_str(&execute_text("digest", r#"{"document":{}}"#)).unwrap();
+        assert_eq!(a["ok"], true);
+        let a: Value = serde_json::from_str(&execute_text("allocate_capacity", "{}")).unwrap();
+        assert_eq!(a["error"]["code"], "validation.field");
     }
 }

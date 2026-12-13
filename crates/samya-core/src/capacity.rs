@@ -9,8 +9,13 @@
 //!
 //! Evaluation order is fixed so that unrelated missing data cannot change a logical consequence:
 //! zero demand → eligibility → missing measurement → capacity and headroom bounds.
+//!
+//! Stage B (SAM-RESOURCE) generalizes the model: several fallback routes, per-route resource-use vectors with
+//! integer amounts, rate and concurrency resources with units, per-route costs and declared latency bounds. A
+//! problem that uses none of these keeps the single-route path above, byte for byte; any other problem goes to
+//! [`crate::resource`].
 
-use crate::canonical::{digest, seal};
+use crate::canon::{digest, seal};
 use crate::error::{ErrorCode, Result, SamyaError};
 use crate::json::{
     as_array, as_object, check_keys, check_sources, child, index, nonneg_int, opt_str, req_str,
@@ -88,6 +93,31 @@ pub struct Route {
     pub used: Measurement,
     /// IDs of shared resources every request on this route also consumes (one unit per unit).
     pub resources: Vec<String>,
+    /// Stage B: resource-use vector with integer amounts (and occupancy for concurrency resources).
+    pub uses: Vec<Use>,
+    /// Stage B: cost per unit of allocated demand, in the model's `cost_unit`.
+    pub cost: Option<u64>,
+    /// Stage B: declared latency components in milliseconds (`None` when not declared).
+    pub latency_ms: Option<Vec<LatencyComponent>>,
+}
+
+/// How a resource's headroom is measured.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ResourceKind {
+    /// A rate over the same period as the model unit (for example index calls per minute).
+    Rate,
+    /// A count of slots held concurrently (for example pool connections).
+    Concurrency,
+}
+
+impl ResourceKind {
+    /// Stable string form.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            ResourceKind::Rate => "rate",
+            ResourceKind::Concurrency => "concurrency",
+        }
+    }
 }
 
 /// A shared resource with residual headroom.
@@ -97,6 +127,50 @@ pub struct Resource {
     pub id: String,
     /// Residual headroom in the model unit.
     pub headroom: Measurement,
+    /// Stage B: the headroom's unit when it differs from the model unit.
+    pub unit: Option<String>,
+    /// Stage B: rate (default) or concurrency.
+    pub kind: ResourceKind,
+}
+
+impl Resource {
+    /// True when the resource is a Stage A resource: a rate in the model unit.
+    pub fn is_plain(&self) -> bool {
+        self.unit.is_none() && self.kind == ResourceKind::Rate
+    }
+}
+
+/// One entry of a route's resource-use vector.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Use {
+    /// Resource ID.
+    pub resource: String,
+    /// Resource units consumed per unit of allocated demand (integer, at least 1).
+    pub amount: u64,
+    /// Seconds one request holds one slot, for concurrency resources (may be unknown).
+    pub occupancy_s: Option<Measurement>,
+}
+
+/// Whether a latency component is a guaranteed upper bound or only a statistic.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LatencyKind {
+    /// A deterministic upper bound: usable for a guaranteed-on-time projection.
+    UpperBound,
+    /// A mean: supports a forecast, not a guarantee.
+    Mean,
+    /// An empirical distribution summary: supports a forecast, not a guarantee.
+    Distribution,
+}
+
+/// One declared latency component of a route.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LatencyComponent {
+    /// Component name (queue, service, network, ...).
+    pub component: String,
+    /// Milliseconds (may be unknown).
+    pub value: Measurement,
+    /// Kind of figure.
+    pub kind: LatencyKind,
 }
 
 /// A validated capacity model (`samya.capacity-model/1`).
@@ -112,6 +186,8 @@ pub struct CapacityModel {
     pub routes: BTreeMap<String, Route>,
     /// Shared resources by ID.
     pub resources: BTreeMap<String, Resource>,
+    /// Stage B: unit of route costs, required when any route declares a cost.
+    pub cost_unit: Option<String>,
     /// SHA-256 of the model document's canonical JSON.
     pub sha256: String,
 }
@@ -127,8 +203,14 @@ pub struct OutageScenario {
     pub demand: u64,
     /// Unit of `demand`; must equal the model unit.
     pub unit: String,
-    /// Approved fallback route (exactly one in this release).
+    /// The first approved fallback route (the only one on the single-route path).
     pub fallback: String,
+    /// Stage B: every approved fallback route, in the declared stable order.
+    pub fallbacks: Vec<String>,
+    /// Stage B: remaining deadline in milliseconds for the guaranteed-on-time projection.
+    pub deadline_ms: Option<u64>,
+    /// Stage B: search budget of the multi-route solver (nodes).
+    pub max_search_nodes: Option<u64>,
     /// Caller-supplied eligibility mask.
     pub eligibility: BTreeMap<String, bool>,
     /// Reference to the decision that established eligibility (e.g. a contract revision), kept verbatim.
@@ -148,6 +230,8 @@ pub enum AllocationStatus {
     Partial,
     /// A required input is unknown; quantities are null and the missing inputs are named.
     Unknown,
+    /// Stage B: the multi-route search budget ran out; the best feasible allocation found is reported.
+    ResourceLimited,
 }
 
 impl AllocationStatus {
@@ -157,6 +241,7 @@ impl AllocationStatus {
             AllocationStatus::Complete => "complete",
             AllocationStatus::Partial => "partial",
             AllocationStatus::Unknown => "unknown",
+            AllocationStatus::ResourceLimited => "resource_limited",
         }
     }
 }
@@ -193,6 +278,7 @@ pub fn parse_model(doc: &Value) -> Result<CapacityModel> {
             "routes",
             "resources",
             "sources",
+            "cost_unit",
         ],
         path,
     )?;
@@ -210,10 +296,11 @@ pub fn parse_model(doc: &Value) -> Result<CapacityModel> {
         for (i, item) in as_array(rv, &rp)?.iter().enumerate() {
             let ip = index(&rp, i);
             let ro = as_object(item, &ip)?;
-            check_keys(ro, &["id", "headroom"], &ip)?;
+            check_keys(ro, &["id", "headroom", "unit", "kind"], &ip)?;
             let id = req_str(ro, "id", &ip)?.to_owned();
             let headroom =
                 Measurement::parse(required(ro, "headroom", &ip)?, &child(&ip, "headroom"))?;
+            let (unit_r, kind) = parse_resource_extension(ro, &ip, &unit)?;
             if resources.contains_key(&id) {
                 return Err(SamyaError::new(
                     ErrorCode::DuplicateId,
@@ -221,7 +308,15 @@ pub fn parse_model(doc: &Value) -> Result<CapacityModel> {
                     format!("resource `{id}` is listed twice"),
                 ));
             }
-            resources.insert(id.clone(), Resource { id, headroom });
+            resources.insert(
+                id.clone(),
+                Resource {
+                    id,
+                    headroom,
+                    unit: unit_r,
+                    kind,
+                },
+            );
         }
     }
 
@@ -233,7 +328,19 @@ pub fn parse_model(doc: &Value) -> Result<CapacityModel> {
     {
         let ip = index(&rp, i);
         let ro = as_object(item, &ip)?;
-        check_keys(ro, &["id", "capacity", "used", "resources"], &ip)?;
+        check_keys(
+            ro,
+            &[
+                "id",
+                "capacity",
+                "used",
+                "resources",
+                "uses",
+                "cost",
+                "latency_ms",
+            ],
+            &ip,
+        )?;
         let id = req_str(ro, "id", &ip)?.to_owned();
         let capacity = Measurement::parse(required(ro, "capacity", &ip)?, &child(&ip, "capacity"))?;
         let used = Measurement::parse(required(ro, "used", &ip)?, &child(&ip, "used"))?;
@@ -243,12 +350,15 @@ pub fn parse_model(doc: &Value) -> Result<CapacityModel> {
                 let up = child(&ip, "resources");
                 let list = string_list(v, &up)?;
                 for (j, r) in list.iter().enumerate() {
-                    if !resources.contains_key(r) {
-                        return Err(SamyaError::new(
-                            ErrorCode::UnknownReference,
-                            index(&up, j),
-                            format!("route `{id}` uses unknown resource `{r}`"),
-                        ));
+                    match resources.get(r) {
+                        None => {
+                            return Err(SamyaError::new(
+                                ErrorCode::UnknownReference,
+                                index(&up, j),
+                                format!("route `{id}` uses unknown resource `{r}`"),
+                            ))
+                        }
+                        Some(res) => check_plain_use(res, &index(&up, j), &unit)?,
                     }
                 }
                 list
@@ -261,6 +371,7 @@ pub fn parse_model(doc: &Value) -> Result<CapacityModel> {
                 format!("route `{id}` is listed twice"),
             ));
         }
+        let ext = parse_route_extension(ro, &ip, &id, &uses, &resources, &unit)?;
         routes.insert(
             id.clone(),
             Route {
@@ -268,6 +379,9 @@ pub fn parse_model(doc: &Value) -> Result<CapacityModel> {
                 capacity,
                 used,
                 resources: uses,
+                uses: ext.0,
+                cost: ext.1,
+                latency_ms: ext.2,
             },
         );
     }
@@ -278,12 +392,26 @@ pub fn parse_model(doc: &Value) -> Result<CapacityModel> {
             "a capacity model needs at least one route",
         ));
     }
+    let cost_unit = opt_str(o, "cost_unit", path)?.map(str::to_owned);
+    if cost_unit.is_none() {
+        if let Some(r) = routes.values().find(|r| r.cost.is_some()) {
+            return Err(SamyaError::new(
+                ErrorCode::Units,
+                child(path, "cost_unit"),
+                format!(
+                    "route `{}` declares a cost but the model declares no cost_unit",
+                    r.id
+                ),
+            ));
+        }
+    }
     Ok(CapacityModel {
         model_id,
         unit,
         window,
         routes,
         resources,
+        cost_unit,
         sha256: digest(doc),
     })
 }
@@ -306,6 +434,8 @@ pub fn parse_scenario(doc: &Value, model: &CapacityModel) -> Result<OutageScenar
             "eligibility",
             "eligibility_ref",
             "as_of",
+            "deadline_ms",
+            "max_search_nodes",
         ],
         path,
     )?;
@@ -343,25 +473,21 @@ pub fn parse_scenario(doc: &Value, model: &CapacityModel) -> Result<OutageScenar
             ));
         }
     }
-    let fallback = match fallbacks.as_slice() {
-        [] => {
+    let fallback = match fallbacks.first() {
+        None => {
             return Err(SamyaError::new(
                 ErrorCode::Domain,
                 fp,
                 "name the approved fallback route",
             ))
         }
-        [one] => one.clone(),
-        _ => {
-            return Err(SamyaError::new(
-                ErrorCode::UnsupportedFeature,
-                fp,
-                "allocation across several fallback routes is planned for 0.2; this release allocates to one",
-            ))
-        }
+        Some(first) => first.clone(),
     };
     let lost_route = opt_str(o, "lost_route", path)?.map(str::to_owned);
-    if lost_route.as_deref() == Some(fallback.as_str()) {
+    if lost_route
+        .as_deref()
+        .is_some_and(|l| fallbacks.iter().any(|f| f == l))
+    {
         return Err(SamyaError::new(
             ErrorCode::Domain,
             child(path, "lost_route"),
@@ -384,13 +510,32 @@ pub fn parse_scenario(doc: &Value, model: &CapacityModel) -> Result<OutageScenar
         })?;
         eligibility.insert(route.clone(), b);
     }
-    if !eligibility.contains_key(&fallback) {
+    if let Some(f) = fallbacks.iter().find(|f| !eligibility.contains_key(*f)) {
         return Err(SamyaError::new(
             ErrorCode::Field,
             ep,
-            format!("eligibility of fallback route `{fallback}` must be stated explicitly"),
+            format!("eligibility of fallback route `{f}` must be stated explicitly"),
         ));
     }
+    let deadline_ms = match o.get("deadline_ms") {
+        None | Some(Value::Null) => None,
+        Some(v) => Some(nonneg_int(v, &child(path, "deadline_ms"))?),
+    };
+    let max_search_nodes = match o.get("max_search_nodes") {
+        None | Some(Value::Null) => None,
+        Some(v) => {
+            let p = child(path, "max_search_nodes");
+            let n = nonneg_int(v, &p)?;
+            if n == 0 {
+                return Err(SamyaError::new(
+                    ErrorCode::Domain,
+                    p,
+                    "the search budget must be at least 1 node",
+                ));
+            }
+            Some(n)
+        }
+    };
     let as_of = opt_str(o, "as_of", path)?.map(str::to_owned);
     if let Some(t) = &as_of {
         parse_utc(t, &child(path, "as_of"))?;
@@ -401,6 +546,9 @@ pub fn parse_scenario(doc: &Value, model: &CapacityModel) -> Result<OutageScenar
         demand,
         unit,
         fallback,
+        fallbacks,
+        deadline_ms,
+        max_search_nodes,
         eligibility,
         eligibility_ref: opt_str(o, "eligibility_ref", path)?.map(str::to_owned),
         as_of,
@@ -408,7 +556,7 @@ pub fn parse_scenario(doc: &Value, model: &CapacityModel) -> Result<OutageScenar
     })
 }
 
-fn missing_entry(input: String, m: &Measurement, as_of: Option<&str>) -> Value {
+pub(crate) fn missing_entry(input: String, m: &Measurement, as_of: Option<&str>) -> Value {
     let age = match (m.observed_at.as_deref(), as_of) {
         (Some(obs), Some(now)) => {
             // Both were validated during parsing.
@@ -427,6 +575,42 @@ fn missing_entry(input: String, m: &Measurement, as_of: Option<&str>) -> Value {
 
 /// Allocate displaced demand to the approved fallback. Returns the sealed `samya.allocation-result/1` JSON.
 pub fn allocate(model: &CapacityModel, scenario: &OutageScenario) -> Value {
+    seal(allocate_body(model, scenario))
+}
+
+/// Allocate and return the sealed result as canonical JSON text, written and hashed once.
+pub fn allocate_text(model: &CapacityModel, scenario: &OutageScenario) -> String {
+    crate::canon::seal_text(allocate_body(model, scenario)).0
+}
+
+/// True when the problem uses only Stage A features, so the single-route path answers it.
+pub fn is_single_route(model: &CapacityModel, scenario: &OutageScenario) -> bool {
+    if scenario.fallbacks.len() != 1
+        || scenario.deadline_ms.is_some()
+        || scenario.max_search_nodes.is_some()
+    {
+        return false;
+    }
+    let route = &model.routes[&scenario.fallback];
+    route.uses.is_empty()
+        && route.cost.is_none()
+        && route.latency_ms.is_none()
+        && route
+            .resources
+            .iter()
+            .all(|r| model.resources[r].is_plain())
+}
+
+/// The unsealed result object: the single-route path for Stage A problems, the multi-route solver otherwise.
+pub fn allocate_body(model: &CapacityModel, scenario: &OutageScenario) -> Map<String, Value> {
+    if is_single_route(model, scenario) {
+        single_route_body(model, scenario)
+    } else {
+        crate::resource::solve_body(model, scenario)
+    }
+}
+
+fn single_route_body(model: &CapacityModel, scenario: &OutageScenario) -> Map<String, Value> {
     let route = &model.routes[&scenario.fallback];
     let demand = scenario.demand;
     let eligible = scenario.eligibility[&scenario.fallback];
@@ -554,7 +738,7 @@ pub fn allocate(model: &CapacityModel, scenario: &OutageScenario) -> Value {
     result.insert("model_sha256".into(), json!(model.sha256));
     result.insert("scenario_sha256".into(), json!(scenario.sha256));
     result.insert("input_sha256".into(), json!(input_sha256));
-    seal(Value::Object(result))
+    result
 }
 
 /// Validate both documents and allocate.
@@ -562,6 +746,215 @@ pub fn allocate_documents(model: &Value, scenario: &Value) -> Result<Value> {
     let m = parse_model(model)?;
     let s = parse_scenario(scenario, &m)?;
     Ok(allocate(&m, &s))
+}
+
+/// Validate both documents and allocate; the sealed result as canonical JSON text.
+pub fn allocate_documents_text(model: &Value, scenario: &Value) -> Result<String> {
+    let m = parse_model(model)?;
+    let s = parse_scenario(scenario, &m)?;
+    Ok(allocate_text(&m, &s))
+}
+
+/// The time base, in seconds, of a rate unit `<thing>/<period>` (`min`, `s`, `h`, ...).
+pub fn period_seconds(unit: &str) -> Option<u64> {
+    let (_, period) = unit.rsplit_once('/')?;
+    match period.trim() {
+        "s" | "sec" | "second" => Some(1),
+        "min" | "minute" => Some(60),
+        "h" | "hr" | "hour" => Some(3_600),
+        "d" | "day" => Some(86_400),
+        _ => None,
+    }
+}
+
+fn period_of(unit: &str) -> Option<&str> {
+    unit.rsplit_once('/').map(|(_, p)| p.trim())
+}
+
+fn parse_resource_extension(
+    ro: &Map<String, Value>,
+    ip: &str,
+    model_unit: &str,
+) -> Result<(Option<String>, ResourceKind)> {
+    let unit = opt_str(ro, "unit", ip)?.map(str::to_owned);
+    let kind = match opt_str(ro, "kind", ip)? {
+        None | Some("rate") => ResourceKind::Rate,
+        Some("concurrency") => ResourceKind::Concurrency,
+        Some(other) => {
+            return Err(SamyaError::new(
+                ErrorCode::Field,
+                child(ip, "kind"),
+                format!("resource kind must be \"rate\" or \"concurrency\", found `{other}`"),
+            ))
+        }
+    };
+    match (kind, &unit) {
+        (ResourceKind::Concurrency, None) => Err(SamyaError::new(
+            ErrorCode::Units,
+            child(ip, "unit"),
+            "a concurrency resource must declare its unit (for example \"slots\")",
+        )),
+        (ResourceKind::Rate, Some(u)) if u != model_unit && period_of(u) != period_of(model_unit) => {
+            Err(SamyaError::new(
+                ErrorCode::Units,
+                child(ip, "unit"),
+                format!(
+                    "rate resource unit `{u}` is over a different period from the model unit `{model_unit}`; convert first"
+                ),
+            ))
+        }
+        _ => Ok((unit, kind)),
+    }
+}
+
+/// A Stage A `resources` entry consumes one resource unit per unit of demand: only a rate resource can say so.
+fn check_plain_use(res: &Resource, path: &str, model_unit: &str) -> Result<()> {
+    if res.kind == ResourceKind::Concurrency {
+        return Err(SamyaError::new(
+            ErrorCode::Units,
+            path,
+            format!(
+                "resource `{}` is measured in `{}` (concurrency) but the model allocates `{model_unit}`; \
+                 list it under `uses` with an `occupancy_s` to convert",
+                res.id,
+                res.unit.as_deref().unwrap_or("slots")
+            ),
+        ));
+    }
+    Ok(())
+}
+
+type RouteExtension = (Vec<Use>, Option<u64>, Option<Vec<LatencyComponent>>);
+
+fn parse_route_extension(
+    ro: &Map<String, Value>,
+    ip: &str,
+    id: &str,
+    plain: &[String],
+    resources: &BTreeMap<String, Resource>,
+    model_unit: &str,
+) -> Result<RouteExtension> {
+    let mut uses = Vec::new();
+    if let Some(v) = ro.get("uses") {
+        let up = child(ip, "uses");
+        let mut seen: BTreeSet<String> = plain.iter().cloned().collect();
+        for (j, item) in as_array(v, &up)?.iter().enumerate() {
+            let jp = index(&up, j);
+            let uo = as_object(item, &jp)?;
+            check_keys(uo, &["resource", "amount", "occupancy_s"], &jp)?;
+            let rid = req_str(uo, "resource", &jp)?.to_owned();
+            let Some(res) = resources.get(&rid) else {
+                return Err(SamyaError::new(
+                    ErrorCode::UnknownReference,
+                    child(&jp, "resource"),
+                    format!("route `{id}` uses unknown resource `{rid}`"),
+                ));
+            };
+            if !seen.insert(rid.clone()) {
+                return Err(SamyaError::new(
+                    ErrorCode::DuplicateId,
+                    child(&jp, "resource"),
+                    format!("route `{id}` lists resource `{rid}` twice"),
+                ));
+            }
+            let amount = match uo.get("amount") {
+                None => 1,
+                Some(a) => {
+                    let ap = child(&jp, "amount");
+                    let n = nonneg_int(a, &ap)?;
+                    if n == 0 {
+                        return Err(SamyaError::new(
+                            ErrorCode::Domain,
+                            ap,
+                            "a listed use must consume at least 1 unit; remove the entry instead",
+                        ));
+                    }
+                    n
+                }
+            };
+            let occupancy_s = match (res.kind, uo.get("occupancy_s")) {
+                (ResourceKind::Rate, None) => None,
+                (ResourceKind::Rate, Some(_)) => {
+                    return Err(SamyaError::new(
+                        ErrorCode::Units,
+                        child(&jp, "occupancy_s"),
+                        format!("`{rid}` is a rate resource; occupancy applies to concurrency resources only"),
+                    ))
+                }
+                (ResourceKind::Concurrency, None) => {
+                    return Err(SamyaError::new(
+                        ErrorCode::Units,
+                        child(&jp, "occupancy_s"),
+                        format!(
+                            "resource `{rid}` is measured in `{}` but the model allocates `{model_unit}`: \
+                             give occupancy_s (null if unknown) to convert slots into a rate",
+                            res.unit.as_deref().unwrap_or("slots")
+                        ),
+                    ))
+                }
+                (ResourceKind::Concurrency, Some(m)) => {
+                    if period_seconds(model_unit).is_none() {
+                        return Err(SamyaError::new(
+                            ErrorCode::Units,
+                            child(&jp, "occupancy_s"),
+                            format!("the model unit `{model_unit}` has no known period (/s, /min, /h, /d) to convert slots"),
+                        ));
+                    }
+                    Some(Measurement::parse(m, &child(&jp, "occupancy_s"))?)
+                }
+            };
+            uses.push(Use {
+                resource: rid,
+                amount,
+                occupancy_s,
+            });
+        }
+    }
+    let cost = match ro.get("cost") {
+        None | Some(Value::Null) => None,
+        Some(v) => Some(nonneg_int(v, &child(ip, "cost"))?),
+    };
+    let latency_ms = match ro.get("latency_ms") {
+        None => None,
+        Some(v) => {
+            let lp = child(ip, "latency_ms");
+            let mut out = Vec::new();
+            let mut names = BTreeSet::new();
+            for (j, item) in as_array(v, &lp)?.iter().enumerate() {
+                let jp = index(&lp, j);
+                let lo = as_object(item, &jp)?;
+                check_keys(lo, &["component", "value", "kind"], &jp)?;
+                let component = req_str(lo, "component", &jp)?.to_owned();
+                if !names.insert(component.clone()) {
+                    return Err(SamyaError::new(
+                        ErrorCode::DuplicateId,
+                        child(&jp, "component"),
+                        format!("latency component `{component}` is listed twice"),
+                    ));
+                }
+                let value = Measurement::parse(required(lo, "value", &jp)?, &child(&jp, "value"))?;
+                let kind = match req_str(lo, "kind", &jp)? {
+                    "upper_bound" => LatencyKind::UpperBound,
+                    "mean" => LatencyKind::Mean,
+                    "distribution" => LatencyKind::Distribution,
+                    other => {
+                        return Err(SamyaError::new(
+                            ErrorCode::Field,
+                            child(&jp, "kind"),
+                            format!("latency kind must be upper_bound, mean or distribution, found `{other}`"),
+                        ))
+                    }
+                };
+                out.push(LatencyComponent {
+                    component,
+                    value,
+                    kind,
+                });
+            }
+            Some(out)
+        }
+    };
+    Ok((uses, cost, latency_ms))
 }
 
 #[cfg(test)]
