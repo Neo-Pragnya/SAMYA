@@ -1,4 +1,4 @@
-//! JSON-text operations added by the mechanics work package, and the split-result entry point.
+//! JSON-text mechanics operations, and the split-result entry point.
 //!
 //! [`execute_parts`] behaves like [`crate::api::execute`] but, for results that carry a large record, returns
 //! that record separately as one canonical JSON text per element: the envelope's `result` then lacks that one
@@ -157,7 +157,7 @@ pub fn execute_parts(operation: &str, request_json: &str) -> (String, Option<Vec
             let out = if declared_topology(&m) == Some(Topology::Parallel) {
                 fracture::solve_documents_rendered(&m, &s).map(Ok)
             } else {
-                // Not a parallel model either: the Stage A reader reports the exact error.
+                // Not a parallel model either: the reference reader reports the exact error.
                 fracture::solve_documents(&m, &s).map(Err)
             };
             drop_later(m);

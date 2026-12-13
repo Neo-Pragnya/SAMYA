@@ -10,7 +10,7 @@ from samya._bridge import digest
 from samya._common import Solver, SourceRef
 from samya._native import __version__
 
-# --- discrete (Stage B) ---
+# --- discrete ---
 from samya.batch import CapacityBatch, allocate_capacity_many
 from samya.bench import (
     AdoptionRule,
@@ -174,7 +174,7 @@ __all__ = [
     "solve_fracture",
 ]
 
-# --- discrete (Stage B) ---
+# --- discrete ---
 __all__ += [
     "ABSENT",
     "AdoptionRule",
@@ -215,7 +215,7 @@ __all__ += [
     "solve_logistics",
 ]
 
-# --- mechanics (Stage B) ---
+# --- mechanics ---
 __all__ += [
     "ElasticDisplay",
     "ElasticExperiment",

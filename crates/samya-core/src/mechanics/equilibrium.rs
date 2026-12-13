@@ -6,7 +6,7 @@
 //!
 //! Free node positions `x` minimize `Π(x) = Σ_m U_m(d_m(x)) − Σ_free f·x`, where `U_m` is the member law's energy
 //! (cable `½k·max(0,e)²`, strut `½k·min(0,e)²`, spring `½k·e²`, `e = d − L`). The gradient is `−r` with
-//! `r = g + f` the Stage A residual (internal plus applied force), so a minimizer is an equilibrium. Constrained
+//! `r = g + f` the member-level residual (internal plus applied force), so a minimizer is an equilibrium. Constrained
 //! nodes (supports and prescribed displacements) are held at their target positions; their residual is
 //! returned as the support reaction `R = −r`.
 //!

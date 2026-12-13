@@ -8,7 +8,7 @@ def execute(operation: str, request_json: str) -> str:
 def core_version() -> str:
     """Version of the Rust core."""
 
-# --- discrete (Stage B) ---
+# --- discrete ---
 from typing import Any  # noqa: E402
 
 def capacity_batch(
@@ -22,7 +22,7 @@ def capacity_batch(
 ) -> tuple[str, bytes | None, bytes | None, bytes | None, bytes | None, bytes | None]:
     """Batch capacity allocation: ``(envelope_json, status, recovered, unmet, sealed, offsets)``."""
 
-# --- mechanics (Stage B) ---
+# --- mechanics ---
 def execute_parts(operation: str, request_json: str) -> tuple[str, list[str] | None]:
     """Like ``execute``; sealed results are written once, and a large result record (a fracture result's ``rounds``) comes back separately, one
     canonical JSON text per element, and is absent from the envelope's result."""

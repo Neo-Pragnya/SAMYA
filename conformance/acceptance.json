@@ -1,6 +1,6 @@
 {
   "source": "Specs/traceability.json of the SAMYA/Dhrithi specification",
-  "stage": "0.1.0 (Stage A)",
+  "stage": "0.1.0",
   "note": "Acceptance IDs this release owns. INT-RELEASE-AC01 is a release-owner criterion whose SAMYA side is the clean-wheel acceptance gate.",
   "criteria": [
     {

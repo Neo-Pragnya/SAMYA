@@ -1,6 +1,6 @@
-"""The default exact fracture engine (Stage B performance work) against independent pure-Python references.
+"""The default exact fracture engine against independent pure-Python references.
 
-The Rust tests compare the engine byte for byte with the Stage A engine; these tests check the public API
+The Rust tests compare the engine byte for byte with the reference engine; these tests check the public API
 against `fractions.Fraction` references written here, on inputs large enough to need many rounds, both
 protocols, both control modes, both overload rules and machine-integer overflow.
 """

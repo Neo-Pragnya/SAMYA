@@ -69,7 +69,7 @@ def test_capacity_validation(
 
 
 def test_several_fallbacks_take_the_multi_route_solver() -> None:
-    # Stage A refused several fallbacks (unsupported.feature); Stage B (SAM-RESOURCE) allocates across them.
+    # Several fallbacks were once refused (unsupported.feature); the multi-route solver (SAM-RESOURCE) allocates across them.
     model = dataclasses.replace(
         guide_model(), routes=(samya.Route("mirror", 50, 35), samya.Route("b", 5, 0))
     )

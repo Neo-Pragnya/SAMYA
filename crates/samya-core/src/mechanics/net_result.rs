@@ -3,7 +3,7 @@
 //! Large per-node and per-member data are written column by column (one array per quantity, in sorted ID
 //! order), straight into canonical JSON, and sealed once.
 //!
-//! The network fracture cascade follows the Stage A protocol on the iterative solver: freeze the present
+//! The network fracture cascade follows the exact engine's protocol on the iterative solver: freeze the present
 //! members, solve equilibrium (warm-started from the previous round), and only when equilibrium was
 //! established (`converged` or `underdetermined`), measure every member against that one state, persist the
 //! round, then remove members by the protocol. A solve that stops on its budget or stalls ends the run as

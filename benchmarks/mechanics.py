@@ -1,4 +1,4 @@
-"""Mechanics benchmarks: exact parallel fracture before and after Stage B, network equilibrium and cascade.
+"""Mechanics benchmarks: exact parallel fracture against an earlier build, network equilibrium and cascade.
 
     python benchmarks/mechanics.py --out benchmarks/mechanics-results.md [--before /path/to/old/python]
 
@@ -7,7 +7,7 @@ Sections:
 1. Exact parallel fracture through the Python API (``samya.solve_fracture``) at 10^3-10^5 members in summary,
    full and events record modes, against the specification's pure-Python oracle (``conformance/reference.py``,
    batch protocol) and a pure-Python sequential reference written here. ``--before`` names a Python
-   interpreter with an older samya installed (for example the Stage A wheel); the same cases run there in a
+   interpreter with an older samya installed (for example an earlier 0.1 development wheel); the same cases run there in a
    subprocess so before and after are measured on the same inputs and machine.
 2. Network equilibrium and cascade on generated triangulated lattices at 10^3, 10^4, 10^5 and 10^6 members:
    the Python API, the Rust core alone (``examples/network_profile``) and a pure-Python implementation of the

@@ -16,7 +16,8 @@ from samya import Control, FractureState, Protocol
 def test_cascade_ac01_batch_removes_simultaneous_overloads_together() -> None:
     """SAM-CASCADE-AC01: batch protocol at 9.6 N with limits 3,3,8 fails {A,B} then {C}.
 
-    Not proven: protocols for networks where load paths are not parallel (0.2).
+    Not proven: protocols for networks where load paths are not parallel (covered by the network cascade tests
+    in tests/test_equilibrium.py).
     """
     r = samya.solve_fracture(three_cables((3, 3, 8)), load(Control.force("9.6")))
     assert r.removed_batches == (("A", "B"), ("C",))
@@ -68,8 +69,8 @@ def test_cascade_ac04_budget_exhausted_is_resource_limited_without_new_fracture(
     """SAM-CASCADE-AC04: when the equilibrium budget runs out, the result is resource_limited, keeps the rounds
     already established, names the pending set, and asserts no fracture for the unsolved state.
 
-    Not proven: an iterative backend's own iteration limit through the public API (exercised in the Rust unit
-    test iterative_backend_exhaustion_asserts_no_fracture; the network solver arrives in 0.2).
+    The iterative network backend's own iteration limit is tested separately
+    (test_cascade_ac04_network_iteration_limit_is_resource_limited_without_new_fracture).
     """
     r = samya.solve_fracture(three_cables(), load(Control.force("10.5"), budget=2))
     assert r.state is FractureState.RESOURCE_LIMITED

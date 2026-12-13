@@ -13,7 +13,7 @@
 //! - [`profile`]: the small conformance projections used by the specification's golden vectors.
 //! - [`api`]: one JSON-text entry point for every host.
 //!
-//! Stage B, discrete package:
+//! Discrete solvers:
 //!
 //! - [`resource`]: multi-route allocation with shared resources, costs and latency bounds (SAM-RESOURCE,
 //!   INT-ROUTES numeric projection), reached through [`capacity`].
@@ -40,7 +40,7 @@ pub mod profile;
 pub mod schema;
 pub mod threads;
 pub mod time;
-// --- discrete (Stage B) ---
+// --- discrete ---
 pub mod batch;
 pub mod bench;
 pub mod canon;

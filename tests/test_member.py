@@ -39,7 +39,8 @@ def scenario(force: float | None = None) -> samya.LoadScenario:
 def test_member_ac01_cable_tension_and_energy() -> None:
     """SAM-MEMBER-AC01: a cable at 2.1 m with L=2 m, k=100 N/m carries T=10 N and stores 0.5 J.
 
-    Not proven: dynamic settling or convergence across time steps (no iterative solver in 0.1).
+    Not proven: dynamic settling or convergence across time steps (this evaluates a given configuration;
+    solve_equilibrium is tested in tests/test_equilibrium.py).
     """
     r = samya.evaluate_members(one_member(MemberLaw.CABLE, 2.1), scenario())
     m = r.member("m")
@@ -80,7 +81,7 @@ def test_member_ac03_coincident_nodes_rejected_before_any_solve() -> None:
 def test_member_ac04_free_residual_zero_support_reaction_minus_ten() -> None:
     """SAM-MEMBER-AC04: +10 N at the free end balances the cable; the support keeps a -10 N reaction.
 
-    Not proven: reactions for partially constrained supports (supports fix every axis in 0.1).
+    Not proven: reactions for partially constrained supports (supports fix every axis).
     """
     r = samya.evaluate_members(one_member(MemberLaw.CABLE, 2.1), scenario(10.0))
     assert r.status is BalanceStatus.BALANCED

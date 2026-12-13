@@ -1,7 +1,7 @@
-"""Discrete Stage B benchmarks: the capacity path before and after, and the new solvers against pure Python.
+"""Discrete solver benchmarks: the capacity path before and after, and the new solvers against pure Python.
 
     python benchmarks/discrete_bench.py --out benchmarks/discrete-results.md \
-        [--before-python <interpreter with the Stage A wheel installed>]
+        [--before-python <interpreter with an earlier samya wheel installed>]
 
 Run it with an interpreter that has a **release** build of this tree installed (``maturin build --release``
 and install the wheel); a debug build from ``uv sync`` understates the core.
@@ -11,7 +11,7 @@ Cases:
 1. Capacity, single-route problems at 10^4, 10^5 and 10^6, generated exactly as ``benchmarks/bench.py`` does:
    - the pure-Python reference loop (``conformance/reference.py``), one dict per problem;
    - the single call per problem, ``samya.run_conformance("capacity", ...)`` and the typed
-     ``samya.allocate_capacity(model, scenario)``; "before" is the same loop in ``--before-python`` (the Stage A
+     ``samya.allocate_capacity(model, scenario)``; "before" is the same loop in ``--before-python`` (an earlier
      wheel), "after" is this tree;
    - ``samya.allocate_capacity_many`` from Python lists and from packed ``array('q')`` columns, unsealed
      (status, recovered and unmet columns only) and sealed (every row's canonical sealed result as well).
@@ -46,10 +46,10 @@ REPO = HERE.parent
 WORK = HERE / ".inputs"  # git-ignored
 sys.path.insert(0, str(HERE))
 
-import bench as stage_a_bench  # noqa: E402
+import bench as base_bench  # noqa: E402
 import discrete_reference as pyref  # noqa: E402
 
-REF = stage_a_bench.REF
+REF = base_bench.REF
 EPOCH = datetime(2026, 3, 2, tzinfo=UTC)
 
 
@@ -137,10 +137,10 @@ def batch_rows(b: samya.CapacityBatch) -> list[dict[str, Any]]:
 
 def capacity_rows(opts: argparse.Namespace) -> tuple[list[list[str]], dict[str, float]]:
     out: list[list[str]] = []
-    mandate: dict[str, float] = {}
+    targets: dict[str, float] = {}
     WORK.mkdir(parents=True, exist_ok=True)
     for n in opts.problems:
-        cases = stage_a_bench.capacity_cases(n, seed=n)
+        cases = base_bench.capacity_cases(n, seed=n)
         loop_repeat = 1 if n >= 1_000_000 else opts.repeat
         t_ref, ref = timed(lambda cs=cases: [REF.capacity(c) for c in cs], loop_repeat)
         ref_digest = digest(ref)
@@ -197,12 +197,14 @@ def capacity_rows(opts: argparse.Namespace) -> tuple[list[list[str]], dict[str, 
                 cwd=WORK,
             )
             before = json.loads(proc.stdout)
-            check(before["digest"] == ref_digest, f"Stage A run_conformance disagrees at n={n}")
+            check(
+                before["digest"] == ref_digest, f"earlier build: run_conformance disagrees at n={n}"
+            )
             conf_before = before["conformance_s"]
             if "typed_s" in before:
                 check(
                     before["typed_digest"] == ref_digest,
-                    f"Stage A allocate_capacity disagrees at n={n}",
+                    f"earlier build: allocate_capacity disagrees at n={n}",
                 )
                 typed_before = before["typed_s"]
 
@@ -215,7 +217,13 @@ def capacity_rows(opts: argparse.Namespace) -> tuple[list[list[str]], dict[str, 
         size = f"{n:,}"
         out += [
             [size, "python reference loop", us(t_ref), "1.00x", "—"],
-            [size, "run_conformance loop: before (Stage A)", us(conf_before), x(conf_before), "—"],
+            [
+                size,
+                "run_conformance loop: before (earlier build)",
+                us(conf_before),
+                x(conf_before),
+                "—",
+            ],
             [
                 size,
                 "run_conformance loop: after",
@@ -225,7 +233,7 @@ def capacity_rows(opts: argparse.Namespace) -> tuple[list[list[str]], dict[str, 
             ],
             [
                 size,
-                "allocate_capacity loop: before (Stage A)",
+                "allocate_capacity loop: before (earlier build)",
                 us(typed_before),
                 x(typed_before),
                 "—",
@@ -255,14 +263,14 @@ def capacity_rows(opts: argparse.Namespace) -> tuple[list[list[str]], dict[str, 
             ],
         ]
         if n == 100_000:
-            mandate = {
+            targets = {
                 "lists_unsealed": t_ref / t_lists,
                 "packed_unsealed": t_ref / t_packed,
                 "lists_sealed": t_ref / t_sealed_lists,
                 "packed_sealed": t_ref / t_sealed_packed,
             }
         print(f"capacity n={n} done", file=sys.stderr)
-    return out, mandate
+    return out, targets
 
 
 def _gain(before: float | None, after: float | None) -> str:
@@ -502,7 +510,7 @@ def geometry_rows(opts: argparse.Namespace) -> list[list[str]]:
 
 
 def machine(before_python: str | None) -> dict[str, str]:
-    info = stage_a_bench.machine()
+    info = base_bench.machine()
     commit = subprocess.run(
         ["git", "rev-parse", "--short", "HEAD"],
         cwd=REPO,
@@ -510,11 +518,9 @@ def machine(before_python: str | None) -> dict[str, str]:
         text=True,
         check=False,
     ).stdout.strip()
-    info["after"] = (
-        f"this tree at {commit or 'unknown'} (installed samya: {Path(samya.__file__).parent})"
-    )
+    info["after"] = f"this tree at {commit or 'unknown'} (installed samya {samya.__version__})"
     if before_python:
-        info["before"] = f"Stage A wheel in {before_python}"
+        info["before"] = "an earlier samya 0.1 development wheel, run in a separate interpreter"
     return info
 
 
@@ -533,7 +539,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     p.add_argument("--out", type=Path)
     p.add_argument("--repeat", type=int, default=3)
-    p.add_argument("--before-python", help="interpreter with the Stage A wheel installed")
+    p.add_argument("--before-python", help="interpreter with an earlier samya wheel installed")
     p.add_argument("--problems", type=int, nargs="+", default=[10_000, 100_000, 1_000_000])
     p.add_argument("--routes", type=int, nargs="+", default=[4, 6, 8, 10])
     p.add_argument("--budget-routes", type=int, nargs="+", default=[16, 32, 64])
@@ -542,7 +548,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--vertices", type=int, nargs="+", default=[1_000, 10_000, 100_000, 1_000_000])
     opts = p.parse_args(argv)
 
-    cap, mandate = capacity_rows(opts)
+    cap, targets = capacity_rows(opts)
     multi = multi_route_rows(opts)
     flow = flow_rows(opts)
     geo = geometry_rows(opts)
@@ -551,7 +557,7 @@ def main(argv: list[str] | None = None) -> int:
     verdict = []
     for key, label in (
         ()
-        if not mandate
+        if not targets
         else (
             ("lists_unsealed", "from Python lists, unsealed"),
             ("packed_unsealed", "from packed arrays, unsealed"),
@@ -559,14 +565,14 @@ def main(argv: list[str] | None = None) -> int:
             ("packed_sealed", "from packed arrays, sealed"),
         )
     ):
-        got = mandate[key]
+        got = targets[key]
         state = "met" if got >= target else "**MISSED**"
         verdict.append(
             f"- Batch {label}: {got:.2f}x the Python loop per problem at 10^5. Target {target:.0f}x: {state}."
         )
 
     lines = [
-        "# Discrete Stage B benchmark results",
+        "# Discrete solver benchmark results",
         "",
         f"Measured by `benchmarks/discrete_bench.py` (best of {opts.repeat} runs; one run for the per-problem "
         "loops at 10^6). Outputs were checked equal to the pure-Python implementation before each time was "
@@ -576,7 +582,7 @@ def main(argv: list[str] | None = None) -> int:
         "",
         *(f"- {k}: {v}" for k, v in machine(opts.before_python).items()),
         "",
-        "## Mandate target",
+        "## Targets",
         "",
         *verdict,
         "",

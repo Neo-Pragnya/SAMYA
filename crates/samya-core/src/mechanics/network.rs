@@ -1,9 +1,9 @@
 //! General pin-jointed networks in compact (index) form, and the scenarios that load them.
 //!
-//! The document is the Stage A `samya.elastic-model/1` network topology: nodes with 1-3 coordinates, fully
+//! The document is the `samya.elastic-model/1` network topology: nodes with 1-3 coordinates, fully
 //! fixed supports, and two-node members with a law, rest length, stiffness and an optional strength. This
 //! reader keeps everything in flat arrays indexed by sorted node and member order, so a large model is read
-//! once and solved without string lookups. Validation follows the Stage A reader: SI units only, unique IDs,
+//! once and solved without string lookups. Validation follows the model reader: SI units only, unique IDs,
 //! known references, positive rest length and stiffness, and members whose endpoints coincide are rejected
 //! before any force is computed.
 //!

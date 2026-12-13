@@ -5,7 +5,7 @@ All computation happens in the Rust core. This module only converts between froz
 Tri-state inputs: a resource that is not listed in ``CapacityModel.resources`` is not modeled (no constraint);
 a listed resource whose headroom is ``None`` is unknown; ``0`` is a measured binding limit.
 
-Stage B (SAM-RESOURCE): several fallback routes, per-route resource-use vectors (:class:`Use`), rate and
+Multi-route allocation (SAM-RESOURCE): several fallback routes, per-route resource-use vectors (:class:`Use`), rate and
 concurrency resources with units, per-route costs and declared latency bounds (:class:`LatencyComponent`). A
 problem that uses none of these is answered by the single-route path, exactly as before.
 """
@@ -549,7 +549,7 @@ class AllocationResult:
 def allocate_capacity(model: CapacityModel, scenario: OutageScenario) -> AllocationResult:
     """Allocate displaced demand to the approved fallback routes.
 
-    One fallback route with only Stage A features takes the single-route path. Several routes, resource-use
+    One fallback route with only single-route features takes the single-route path. Several routes, resource-use
     vectors, costs or a deadline take the multi-route solver: maximize completed units, then minimize cost, then
     fill routes in the declared ``fallback_routes`` order.
 

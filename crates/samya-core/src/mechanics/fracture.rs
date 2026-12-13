@@ -339,7 +339,7 @@ fn quick_member(item: &Value) -> Option<ParallelMember> {
     })
 }
 
-/// Full validation of one member, with exact error paths (the Stage A reading).
+/// Full validation of one member, with exact error paths (the reference reading).
 fn member_checked(item: &Value, mp: &str, i: usize) -> Result<ParallelMember> {
     let ip = index(mp, i);
     let mo = as_object(item, &ip)?;

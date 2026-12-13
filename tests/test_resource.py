@@ -202,8 +202,8 @@ def test_search_budget_gives_resource_limited() -> None:
     assert r.bounds is not None and r.bounds.recovered_at_most >= r.bounds.recovered_at_least
 
 
-def test_single_route_documents_keep_the_stage_a_path() -> None:
-    """A one-route problem with Stage A fields only is answered by the single-route solver."""
+def test_single_route_documents_keep_the_single_route_path() -> None:
+    """A one-route problem with single-route fields only is answered by the single-route solver."""
     model = samya.CapacityModel("m", "reads/min", (Route("B", 50, 35),))
     scenario = samya.OutageScenario("s", 30, "reads/min", ("B",), {"B": True})
     r = samya.allocate_capacity(model, scenario)

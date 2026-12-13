@@ -17,7 +17,7 @@ pub const OPERATIONS: &[&str] = &[
     "compare",
     "conformance",
     "digest",
-    // --- discrete (Stage B) ---
+    // --- discrete ---
     "allocate_capacity_many",
     "solve_logistics",
     "component_counts",
@@ -66,7 +66,7 @@ pub fn run(operation: &str, request: &Value) -> Result<Value> {
                 )),
             }
         }
-        // --- discrete (Stage B) ---
+        // --- discrete ---
         "allocate_capacity_many" => crate::batch::allocate_json(request),
         "solve_logistics" => {
             let (m, s) = two(request, "model", "scenario")?;
@@ -80,7 +80,7 @@ pub fn run(operation: &str, request: &Value) -> Result<Value> {
             let (m, o) = two(request, "manifest", "observations")?;
             crate::bench::evaluate_documents(&m, &o)
         }
-        // --- mechanics (Stage B) ---
+        // --- mechanics ---
         op if mechanics::ops::OPERATIONS.contains(&op) => mechanics::ops::run(op, request),
         other => Err(SamyaError::new(
             ErrorCode::UnsupportedOperation,
@@ -105,7 +105,7 @@ fn execute_in_pool(operation: &str, request_json: &str) -> String {
     envelope.to_string()
 }
 
-// --- discrete (Stage B) ---
+// --- discrete ---
 
 fn two_ref<'a>(request: &'a Value, a: &str, b: &str) -> Result<(&'a Value, &'a Value)> {
     let o = as_object(request, "")?;
@@ -160,7 +160,7 @@ fn execute_text_in_pool(operation: &str, request_json: &str) -> String {
     }
 }
 
-// --- mechanics (Stage B) ---
+// --- mechanics ---
 /// The fast entry point used by the Python package: the same envelope as [`execute`] (its `result` parses to the
 /// same value), with two savings. Sealed results are written once as canonical text ([`execute_text`]), and a
 /// large record (a fracture result's `rounds`) comes back separately as one canonical JSON text per element,
@@ -191,7 +191,7 @@ mod tests {
         assert_eq!(bad["error"]["code"], "validation.invalid_json");
     }
 
-    // --- discrete (Stage B) ---
+    // --- discrete ---
     #[test]
     fn execute_text_matches_execute() {
         let req = r#"{"model":{"schema":"samya.capacity-model/1","model_id":"g","unit":"reads/min","routes":[{"id":"m","capacity":50,"used":35}]},"scenario":{"schema":"samya.outage-scenario/1","scenario_id":"s","demand":30,"unit":"reads/min","fallback_routes":["m"],"eligibility":{"m":true}}}"#;

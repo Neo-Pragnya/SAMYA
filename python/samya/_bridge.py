@@ -28,7 +28,7 @@ def digest(document: JSONDict) -> str:
     return str(call("digest", {"document": document})["sha256"])
 
 
-# --- discrete (Stage B) ---
+# --- discrete ---
 
 
 def call_text(operation: str, request: JSONDict) -> JSONDict:

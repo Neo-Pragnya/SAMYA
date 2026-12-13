@@ -17,7 +17,7 @@ fn core_version() -> &'static str {
     samya_core::VERSION
 }
 
-// --- discrete (Stage B) ---
+// --- discrete ---
 
 use pyo3::types::{PyBool, PyBytes, PyList};
 use samya_core::{batch, ErrorCode, SamyaError};
@@ -194,7 +194,7 @@ fn capacity_batch<'py>(
     ))
 }
 
-// --- mechanics (Stage B) ---
+// --- mechanics ---
 /// Like `execute`, but sealed results are written once as canonical text, and a large result record (a fracture
 /// result's `rounds`) comes back separately as a list of canonical JSON texts, one per element, so Python parses
 /// only what it reads. The GIL is released while solving.
@@ -367,10 +367,10 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(execute, m)?)?;
     m.add_function(wrap_pyfunction!(core_version, m)?)?;
     m.add("__version__", samya_core::VERSION)?;
-    // --- discrete (Stage B) ---
+    // --- discrete ---
     m.add_function(wrap_pyfunction!(capacity_batch, m)?)?;
     m.add_function(wrap_pyfunction!(component_counts_columns, m)?)?;
-    // --- mechanics (Stage B) ---
+    // --- mechanics ---
     m.add_function(wrap_pyfunction!(execute_parts, m)?)?;
     Ok(())
 }

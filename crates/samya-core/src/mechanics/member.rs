@@ -7,8 +7,8 @@
 //! `‖r_free‖∞ ≤ a + r_rel · F_ref`, with `a` (N), `r_rel` (dimensionless) and `F_ref > 0` (N) declared in the
 //! scenario.
 //!
-//! This release evaluates a given configuration; it does not move nodes. An iterative equilibrium solve on
-//! networks arrives in 0.2 and reuses this assembly.
+//! This module evaluates a given configuration; it does not move nodes. The iterative equilibrium solve on
+//! networks (`mechanics::equilibrium`) reuses this assembly.
 
 use super::{check_quantity_unit, check_units, topology, MemberLaw, Topology, FORCE_UNIT};
 use crate::canonical::{digest, seal};

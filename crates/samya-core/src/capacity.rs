@@ -10,7 +10,7 @@
 //! Evaluation order is fixed so that unrelated missing data cannot change a logical consequence:
 //! zero demand → eligibility → missing measurement → capacity and headroom bounds.
 //!
-//! Stage B (SAM-RESOURCE) generalizes the model: several fallback routes, per-route resource-use vectors with
+//! The multi-route solver (SAM-RESOURCE) generalizes the model: several fallback routes, per-route resource-use vectors with
 //! integer amounts, rate and concurrency resources with units, per-route costs and declared latency bounds. A
 //! problem that uses none of these keeps the single-route path above, byte for byte; any other problem goes to
 //! [`crate::resource`].
@@ -93,11 +93,11 @@ pub struct Route {
     pub used: Measurement,
     /// IDs of shared resources every request on this route also consumes (one unit per unit).
     pub resources: Vec<String>,
-    /// Stage B: resource-use vector with integer amounts (and occupancy for concurrency resources).
+    /// Resource-use vector with integer amounts (and occupancy for concurrency resources).
     pub uses: Vec<Use>,
-    /// Stage B: cost per unit of allocated demand, in the model's `cost_unit`.
+    /// Cost per unit of allocated demand, in the model's `cost_unit`.
     pub cost: Option<u64>,
-    /// Stage B: declared latency components in milliseconds (`None` when not declared).
+    /// Declared latency components in milliseconds (`None` when not declared).
     pub latency_ms: Option<Vec<LatencyComponent>>,
 }
 
@@ -127,14 +127,14 @@ pub struct Resource {
     pub id: String,
     /// Residual headroom in the model unit.
     pub headroom: Measurement,
-    /// Stage B: the headroom's unit when it differs from the model unit.
+    /// The headroom's unit when it differs from the model unit.
     pub unit: Option<String>,
-    /// Stage B: rate (default) or concurrency.
+    /// Rate (default) or concurrency.
     pub kind: ResourceKind,
 }
 
 impl Resource {
-    /// True when the resource is a Stage A resource: a rate in the model unit.
+    /// True when the resource is a plain resource: a rate in the model unit.
     pub fn is_plain(&self) -> bool {
         self.unit.is_none() && self.kind == ResourceKind::Rate
     }
@@ -186,7 +186,7 @@ pub struct CapacityModel {
     pub routes: BTreeMap<String, Route>,
     /// Shared resources by ID.
     pub resources: BTreeMap<String, Resource>,
-    /// Stage B: unit of route costs, required when any route declares a cost.
+    /// Unit of route costs, required when any route declares a cost.
     pub cost_unit: Option<String>,
     /// SHA-256 of the model document's canonical JSON.
     pub sha256: String,
@@ -205,11 +205,11 @@ pub struct OutageScenario {
     pub unit: String,
     /// The first approved fallback route (the only one on the single-route path).
     pub fallback: String,
-    /// Stage B: every approved fallback route, in the declared stable order.
+    /// Every approved fallback route, in the declared stable order.
     pub fallbacks: Vec<String>,
-    /// Stage B: remaining deadline in milliseconds for the guaranteed-on-time projection.
+    /// Remaining deadline in milliseconds for the guaranteed-on-time projection.
     pub deadline_ms: Option<u64>,
-    /// Stage B: search budget of the multi-route solver (nodes).
+    /// Search budget of the multi-route solver (nodes).
     pub max_search_nodes: Option<u64>,
     /// Caller-supplied eligibility mask.
     pub eligibility: BTreeMap<String, bool>,
@@ -230,7 +230,7 @@ pub enum AllocationStatus {
     Partial,
     /// A required input is unknown; quantities are null and the missing inputs are named.
     Unknown,
-    /// Stage B: the multi-route search budget ran out; the best feasible allocation found is reported.
+    /// The multi-route search budget ran out; the best feasible allocation found is reported.
     ResourceLimited,
 }
 
@@ -583,7 +583,7 @@ pub fn allocate_text(model: &CapacityModel, scenario: &OutageScenario) -> String
     crate::canon::seal_text(allocate_body(model, scenario)).0
 }
 
-/// True when the problem uses only Stage A features, so the single-route path answers it.
+/// True when the problem uses only single-route features, so the single-route path answers it.
 pub fn is_single_route(model: &CapacityModel, scenario: &OutageScenario) -> bool {
     if scenario.fallbacks.len() != 1
         || scenario.deadline_ms.is_some()
@@ -601,7 +601,7 @@ pub fn is_single_route(model: &CapacityModel, scenario: &OutageScenario) -> bool
             .all(|r| model.resources[r].is_plain())
 }
 
-/// The unsealed result object: the single-route path for Stage A problems, the multi-route solver otherwise.
+/// The unsealed result object: the single-route path for single-route problems, the multi-route solver otherwise.
 pub fn allocate_body(model: &CapacityModel, scenario: &OutageScenario) -> Map<String, Value> {
     if is_single_route(model, scenario) {
         single_route_body(model, scenario)
@@ -807,7 +807,7 @@ fn parse_resource_extension(
     }
 }
 
-/// A Stage A `resources` entry consumes one resource unit per unit of demand: only a rate resource can say so.
+/// A plain `resources` entry consumes one resource unit per unit of demand: only a rate resource can say so.
 fn check_plain_use(res: &Resource, path: &str, model_unit: &str) -> Result<()> {
     if res.kind == ResourceKind::Concurrency {
         return Err(SamyaError::new(

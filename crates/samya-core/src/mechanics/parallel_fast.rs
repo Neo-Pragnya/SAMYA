@@ -1056,7 +1056,7 @@ mod tests {
 
     proptest! {
         #![proptest_config(ProptestConfig::with_cases(400))]
-        /// The default engine writes exactly the bytes of the Stage A reference engine (and the machine-integer
+        /// The default engine writes exactly the bytes of the reference engine (and the machine-integer
         /// path agrees with the big-integer path).
         #[test]
         fn same_bytes_as_reference_engine(

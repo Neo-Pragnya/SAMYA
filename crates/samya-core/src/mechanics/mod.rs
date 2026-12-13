@@ -10,7 +10,7 @@
 pub mod fracture;
 pub mod member;
 
-// --- mechanics (Stage B) ---
+// --- mechanics ---
 pub mod elastic;
 pub mod equilibrium;
 pub mod lattice;

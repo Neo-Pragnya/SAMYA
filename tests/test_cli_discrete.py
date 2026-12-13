@@ -1,4 +1,4 @@
-"""The discrete Stage B subcommands, run on the acceptance fixtures."""
+"""The discrete subcommands, run on the acceptance fixtures."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Pure-Python implementations of the same algorithms the discrete Stage B core uses, for benchmarking.
+"""Pure-Python implementations of the same algorithms the discrete solvers in the core use, for benchmarking.
 
 Each function follows the Rust algorithm step for step (same branching order, same bounds, same tie rules), so
 the outputs can be checked equal before anything is timed. None of this is used by the package.

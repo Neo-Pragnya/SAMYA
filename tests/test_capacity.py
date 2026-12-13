@@ -19,7 +19,7 @@ REPO = Path(__file__).resolve().parents[1]
 def test_capacity_ac01_partial_fifteen_of_thirty() -> None:
     """SAM-CAPACITY-AC01: one eligible route, demand 30, capacity 50, load 35 gives partial 15/15.
 
-    Not proven: allocation across several routes (one approved fallback only in 0.1).
+    Not proven: allocation across several routes (covered by the SAM-RESOURCE tests).
     """
     r = samya.allocate_capacity(guide_model(), outage())
     assert r.status is AllocationStatus.PARTIAL
@@ -46,7 +46,7 @@ def test_capacity_ac01_boundaries_full_overfull_and_complete() -> None:
 def test_capacity_ac02_shared_headroom_six() -> None:
     """SAM-CAPACITY-AC02: a shared index with 6 spare limits recovery to 6, leaving 24 unmet.
 
-    Not proven: several shared resources with per-route costs (SAM-RESOURCE, 0.2).
+    Not proven: several shared resources with per-route costs (covered by the SAM-RESOURCE tests).
     """
     r = samya.allocate_capacity(guide_model(headroom=6), outage())
     assert (r.status, r.recovered, r.unmet) == (AllocationStatus.PARTIAL, 6, 24)

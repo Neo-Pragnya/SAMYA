@@ -47,7 +47,7 @@ _COMMANDS = {
     "fracture": ("solve_fracture", "model", "scenario", "Exact parallel-member fracture cascade."),
     "members": ("evaluate_members", "model", "scenario", "Member forces, residual and reactions."),
     "compare": ("compare", "baseline", "candidate", "Compare two results of the same kind."),
-    # --- discrete (Stage B) ---
+    # --- discrete ---
     "capacity-many": (
         "allocate_capacity_many",
         "columns",
@@ -115,7 +115,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     return 0
 
 
-# --- mechanics (Stage B) ---
+# --- mechanics ---
 _COMMANDS.update(
     {
         "equilibrium": (

@@ -13,13 +13,13 @@ capabilities:
   - { id: SAM-MEMBER, title: "Member laws: signed force, energy, residual, reactions; coincident nodes rejected", dimension: core, blocker: true }
   - { id: SAM-CASCADE, title: "Rupture protocols: batch vs sequential, stable order, resource-limited without new fracture", dimension: core, blocker: true }
   - { id: SAM-FRACTURE, title: "Exact parallel fracture under force and extension control, strict threshold", dimension: core, blocker: true }
-  # --- discrete (Stage B) ---
+  # --- discrete ---
   - { id: SAM-RESOURCE, title: "Several fallback routes with shared resources: exact integer optimum, one constraint per pool, units checked", dimension: core, blocker: true }
   - { id: INT-ROUTES, title: "Eligibility before ranking, shared readers and the guaranteed-on-time latency filter (SAMYA side)", dimension: integration, blocker: false }
   - { id: SAM-LOGISTICS, title: "Time-expanded min-cost max-flow: inclusive deadlines, shared dock, conservation recorded", dimension: core, blocker: true }
   - { id: SAM-GEOMETRY, title: "Distance-graph component counts, inclusive threshold, 0-dimensional persistence, relabeling invariance", dimension: core, blocker: true }
   - { id: SAM-BENCH, title: "Benchmark manifest, temporal leakage policy and paired report that keeps negative results", dimension: core, blocker: true }
-  # --- mechanics (Stage B) ---
+  # --- mechanics ---
   - { id: SAM-ELASTIC, title: "Elastic experiment: zero-crowding control, display sensitivity under one run ID", dimension: research, blocker: false }
 
 surface:   # every user-facing command, for CLI coverage reporting
@@ -29,12 +29,12 @@ surface:   # every user-facing command, for CLI coverage reporting
   - samya members
   - samya compare
   - samya conformance-adapter
-  # --- discrete (Stage B) ---
+  # --- discrete ---
   - samya capacity-many
   - samya logistics
   - samya components
   - samya benchmark
-  # --- mechanics (Stage B) ---
+  # --- mechanics ---
   - samya equilibrium
   - samya lattice
   - samya elastic
