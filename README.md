@@ -109,5 +109,7 @@ slower than a pure-Python implementation of the same algorithm, and why. The num
 - Every acceptance ID maps to a named test: see [docs/traceability.md](docs/traceability.md), which also
   says what each test does not prove.
 
+The documentation site is at <https://neo-pragnya.github.io/SAMYA/>; it renders the same files as `docs/`.
+
 Documentation: [docs/](docs/index.md). Changes: [CHANGELOG.md](CHANGELOG.md). Plans:
 [ROADMAP.md](ROADMAP.md). Licence: MIT.

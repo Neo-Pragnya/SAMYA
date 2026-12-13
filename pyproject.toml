@@ -52,6 +52,7 @@ samya = "samya.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/Neo-Pragnya/SAMYA"
+Documentation = "https://neo-pragnya.github.io/SAMYA/"
 Repository = "https://github.com/Neo-Pragnya/SAMYA"
 Issues = "https://github.com/Neo-Pragnya/SAMYA/issues"
 Changelog = "https://github.com/Neo-Pragnya/SAMYA/blob/main/CHANGELOG.md"
