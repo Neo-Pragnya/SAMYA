@@ -67,3 +67,25 @@ produced it.
 (`Use`, `LatencyComponent`, route costs, resource kinds) and result fields (`Constraint`, `Incidence`,
 `RouteReport`, `Bounds`, `SearchStats`) are documented in the [discrete solvers reference](discrete.md).
 `AllocationStatus` gains `RESOURCE_LIMITED`.
+
+<!-- --- mechanics (Stage B) --- -->
+## Mechanics (Stage B)
+
+- `solve_equilibrium(model, scenario) -> EquilibriumResult`: `model` is an `ElasticModel` with
+  `topology=NETWORK` or a `Lattice`; `scenario` a `NetworkScenario(scenario_id, tolerance, loads=(NetworkLoad,
+  ...), prescribed=(Prescribed, ...), solver=SolverSettings(...))`. `EquilibriumResult.status` is an
+  `EquilibriumStatus` (`converged`, `underdetermined`, `no_load_path`, `resource_limited`); node and member data
+  are parallel tuples (`node_ids`, `reactions_N`, `member_ids`, `forces_N`, `energies_J`, `states`, ...), with
+  `force(id)`, `reaction(id)` and `position(id)` lookups, plus `active_set`, energies and `diagnostics`.
+- `solve_fracture(model, NetworkScenario)` (or `solve_network_fracture`) returns a `NetworkFractureResult`:
+  `state`, `removed_batches`, `surviving`, `rounds` (`NetworkRound`), `ledger`, `diagnostics`. The scenario's
+  `protocol`, `overload_rule`, `record`, `max_equilibrium_solves` and `threshold_band_N` set the cascade. A
+  `LoadScenario` on a network model raises `ValidationError`.
+- `Lattice(model_id, kind, nx, ny, spacing_m=1.0, law="spring", stiffness=1000.0, strength=None | N | (min, max,
+  seed), diagonals=None, prestrain=0.0, supports="bottom")`; `Lattice.node(row, col)` gives node IDs;
+  `build_lattice(lattice) -> ElasticModel` expands it.
+- `run_elastic_experiment(ElasticExperiment | dict) -> ElasticRun` and
+  `display_elastic_run(run, bandwidths_m, grid=64, space="transformed") -> ElasticDisplay`
+  (see `docs/guides/elastic-experiment.md`).
+- `Record.EVENTS` (exact engine and network cascade): rounds list only the members removed, plus
+  `overloaded_count`. `FractureResult.rounds` decodes rounds lazily on access.

@@ -201,6 +201,20 @@ fn capacity_batch<'py>(
     ))
 }
 
+// --- mechanics (Stage B) ---
+/// Like `execute`, but a large result record (a fracture result's `rounds`) comes back separately as a list of
+/// canonical JSON texts, one per element, so Python parses only what it reads. The GIL is released while solving.
+#[pyfunction]
+fn execute_parts(
+    py: Python<'_>,
+    operation: &str,
+    request_json: &str,
+) -> (String, Option<Vec<String>>) {
+    let operation = operation.to_owned();
+    let request = request_json.to_owned();
+    py.detach(move || samya_core::api::execute_parts(&operation, &request))
+}
+
 #[pymodule]
 fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(execute, m)?)?;
@@ -209,5 +223,7 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     // --- discrete (Stage B) ---
     m.add_function(wrap_pyfunction!(execute_text, m)?)?;
     m.add_function(wrap_pyfunction!(capacity_batch, m)?)?;
+    // --- mechanics (Stage B) ---
+    m.add_function(wrap_pyfunction!(execute_parts, m)?)?;
     Ok(())
 }

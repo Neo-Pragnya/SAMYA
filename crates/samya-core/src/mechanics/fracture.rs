@@ -105,6 +105,9 @@ pub enum Record {
     Full,
     /// Only the overloaded members of each round (the rest of the round record is kept).
     Summary,
+    /// Only the removed members of each round, with the count of overloaded members and no active list: the
+    /// record grows with the number of removals instead of members times rounds.
+    Events,
 }
 
 impl Record {
@@ -113,6 +116,7 @@ impl Record {
         match self {
             Record::Full => "full",
             Record::Summary => "summary",
+            Record::Events => "events",
         }
     }
 }
@@ -251,42 +255,43 @@ pub fn parse_parallel(doc: &Value) -> Result<ParallelModel> {
         return Err(SamyaError::new(
             ErrorCode::UnsupportedFeature,
             child(path, "topology"),
-            "fracture on general networks is planned for 0.2; this release solves parallel members",
+            "the exact engine solves parallel members; network models use the network cascade",
         ));
     }
     check_sources(o, path)?;
     let mp = child(path, "members");
-    let mut members: Vec<ParallelMember> = Vec::new();
-    let mut seen = std::collections::BTreeSet::new();
-    for (i, item) in as_array(required(o, "members", path)?, &mp)?
-        .iter()
-        .enumerate()
-    {
-        let ip = index(&mp, i);
-        let mo = as_object(item, &ip)?;
-        check_keys(mo, &["id", "law", "stiffness", "strength"], &ip)?;
-        let id = req_str(mo, "id", &ip)?.to_owned();
-        if MemberLaw::parse(mo, &ip)? != MemberLaw::Cable {
-            return Err(SamyaError::new(
-                ErrorCode::UnsupportedFeature,
-                child(&ip, "law"),
-                "parallel members under tensile load are cables in this release",
-            ));
-        }
-        let stiffness = exact_positive(required(mo, "stiffness", &ip)?, &child(&ip, "stiffness"))?;
-        let strength = exact_positive(required(mo, "strength", &ip)?, &child(&ip, "strength"))?;
-        if !seen.insert(id.clone()) {
+    let items = as_array(required(o, "members", path)?, &mp)?;
+    // Members are read in parallel, then checked in input order so the first error reported is the one the
+    // sequential reading would report. The model digest is computed at the same time.
+    let (parsed, sha256): (Vec<Result<ParallelMember>>, String) = rayon::join(
+        || {
+            use rayon::prelude::*;
+            items
+                .par_iter()
+                .enumerate()
+                .map(|(i, item)| {
+                    quick_member(item).map_or_else(|| member_checked(item, &mp, i), Ok)
+                })
+                .collect()
+        },
+        || super::canon::digest(doc),
+    );
+    let mut members: Vec<ParallelMember> = Vec::with_capacity(items.len());
+    let mut first_index: std::collections::HashMap<&str, usize> =
+        std::collections::HashMap::with_capacity(items.len());
+    for (i, member) in parsed.into_iter().enumerate() {
+        let member = member?;
+        let id_ref = items[i]["id"].as_str().unwrap_or_default();
+        // Lookup only (never iterated), so a HashMap does not affect output order.
+        if first_index.insert(id_ref, i).is_some() {
+            let ip = index(&mp, i);
             return Err(SamyaError::new(
                 ErrorCode::DuplicateId,
                 child(&ip, "id"),
-                format!("member `{id}` is listed twice"),
+                format!("member `{}` is listed twice", member.id),
             ));
         }
-        members.push(ParallelMember {
-            id,
-            stiffness,
-            strength,
-        });
+        members.push(member);
     }
     if members.is_empty() {
         return Err(SamyaError::new(
@@ -295,11 +300,64 @@ pub fn parse_parallel(doc: &Value) -> Result<ParallelModel> {
             "a parallel model needs at least one member",
         ));
     }
-    members.sort_by(|a, b| a.id.cmp(&b.id));
+    members.sort_unstable_by(|a, b| a.id.cmp(&b.id));
     Ok(ParallelModel {
         model_id,
         members,
-        sha256: digest(doc),
+        sha256,
+    })
+}
+
+/// A well-formed member read without building any error path; `None` sends it to [`member_checked`].
+fn quick_member(item: &Value) -> Option<ParallelMember> {
+    let positive = |v: &Value| -> Option<Exact> {
+        let x = match v {
+            Value::Number(n) => Exact::from_integer(num_bigint::BigInt::from(n.as_u64()?)),
+            Value::String(s) => exact::parse_text(s, "").ok()?,
+            _ => return None,
+        };
+        (x.is_positive()).then_some(x)
+    };
+    let (mut id, mut stiffness, mut strength) = (None, None, None);
+    for (key, v) in item.as_object()? {
+        match key.as_str() {
+            "id" => id = Some(v.as_str().filter(|s| !s.is_empty())?),
+            "law" => {
+                if v.as_str()? != "cable" {
+                    return None;
+                }
+            }
+            "stiffness" => stiffness = Some(positive(v)?),
+            "strength" => strength = Some(positive(v)?),
+            _ => return None,
+        }
+    }
+    Some(ParallelMember {
+        id: id?.to_owned(),
+        stiffness: stiffness?,
+        strength: strength?,
+    })
+}
+
+/// Full validation of one member, with exact error paths (the Stage A reading).
+fn member_checked(item: &Value, mp: &str, i: usize) -> Result<ParallelMember> {
+    let ip = index(mp, i);
+    let mo = as_object(item, &ip)?;
+    check_keys(mo, &["id", "law", "stiffness", "strength"], &ip)?;
+    let id = req_str(mo, "id", &ip)?.to_owned();
+    if MemberLaw::parse(mo, &ip)? != MemberLaw::Cable {
+        return Err(SamyaError::new(
+            ErrorCode::UnsupportedFeature,
+            child(&ip, "law"),
+            "parallel members under tensile load are cables in this release",
+        ));
+    }
+    let stiffness = exact_positive(required(mo, "stiffness", &ip)?, &child(&ip, "stiffness"))?;
+    let strength = exact_positive(required(mo, "strength", &ip)?, &child(&ip, "strength"))?;
+    Ok(ParallelMember {
+        id,
+        stiffness,
+        strength,
     })
 }
 
@@ -399,11 +457,12 @@ pub fn parse_scenario(doc: &Value, model: &ParallelModel) -> Result<FractureScen
         None if o.get("record").is_none() => Record::Full,
         Some("full") => Record::Full,
         Some("summary") => Record::Summary,
+        Some("events") => Record::Events,
         _ => {
             return Err(SamyaError::new(
                 ErrorCode::Field,
                 child(path, "record"),
-                "record must be \"full\" or \"summary\"",
+                "record must be \"full\", \"summary\" or \"events\"",
             ))
         }
     };
@@ -532,16 +591,22 @@ pub fn solve_with(
         let member_rows: Vec<Value> = match scenario.record {
             Record::Full => (0..active.len()).map(row).collect(),
             Record::Summary => overloaded.iter().map(|&i| row(i)).collect(),
+            Record::Events => removed.iter().map(|&i| row(i)).collect(),
         };
         let removed_ids: Vec<String> = removed.iter().map(|&i| active[i].id.clone()).collect();
-        rounds.push(json!({
+        let mut round = json!({
             "round": rounds.len() + 1,
-            "active": ids(&active),
             "extension_m": exact::format(&e),
             "reaction_N": exact::format(&total),
             "members": member_rows,
             "removed": removed_ids,
-        }));
+        });
+        if scenario.record == Record::Events {
+            round["overloaded_count"] = json!(overloaded.len());
+        } else {
+            round["active"] = json!(ids(&active));
+        }
+        rounds.push(round);
         if removed.is_empty() {
             break (FractureState::Equilibrium, Some(total), Some(e));
         }
@@ -646,16 +711,34 @@ pub fn solve_with(
     seal(Value::Object(out))
 }
 
-/// Run the cascade with the exact parallel backend.
+/// Run the cascade with the exact parallel backend: the default engine in [`super::parallel_fast`] (same
+/// history and the same bytes as `solve_with(model, scenario, &mut ExactParallel)`, tested byte for byte).
 pub fn solve(model: &ParallelModel, scenario: &FractureScenario) -> Value {
-    solve_with(model, scenario, &mut ExactParallel)
+    let (rendered, _) = super::parallel_fast::solve_rendered(model, scenario);
+    // The rendered text is canonical JSON written by this crate; parsing it cannot fail.
+    serde_json::from_slice(&rendered.document()).unwrap_or(Value::Null)
 }
 
-/// Validate both documents and solve.
+/// Validate both documents and solve. A network model (or a lattice specification) runs the network cascade on
+/// the iterative solver ([`super::net_result::fracture_documents`]).
 pub fn solve_documents(model: &Value, scenario: &Value) -> Result<Value> {
+    if super::ops::is_network(model) {
+        let bytes = super::net_result::fracture_documents(model, scenario)?;
+        return Ok(serde_json::from_slice(&bytes).unwrap_or(Value::Null));
+    }
     let m = parse_parallel(model)?;
     let s = parse_scenario(scenario, &m)?;
     Ok(solve(&m, &s))
+}
+
+/// Validate both documents and solve, returning the sealed result as canonical JSON pieces (no `Value` tree).
+pub fn solve_documents_rendered(
+    model: &Value,
+    scenario: &Value,
+) -> Result<super::parallel_fast::Rendered> {
+    let m = parse_parallel(model)?;
+    let s = parse_scenario(scenario, &m)?;
+    Ok(super::parallel_fast::solve_rendered(&m, &s).0)
 }
 
 #[cfg(test)]

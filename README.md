@@ -91,3 +91,22 @@ See [docs/reference/discrete.md](docs/reference/discrete.md) and, for measured p
   slower than the pure-Python reference.
 
 Documentation: [docs/](docs/index.md). Changes: [CHANGELOG.md](CHANGELOG.md). Licence: MIT.
+
+<!-- --- mechanics (Stage B) --- -->
+## Mechanics additions (Stage B)
+
+| Capability | Entry point | Packet |
+|---|---|---|
+| Static equilibrium of 1D/2D/3D networks with supports, prescribed displacements and nodal loads; cable, strut and spring active sets; statuses `converged`, `underdetermined`, `no_load_path`, `resource_limited` | `samya.solve_equilibrium` | SAM-MEMBER |
+| Fracture cascade on networks with the same rupture protocols and event record | `samya.solve_fracture(model, NetworkScenario(...))` | SAM-CASCADE |
+| Lattices generated in the core (grid or triangulated, seeded strengths) | `samya.Lattice`, `samya.build_lattice` | — |
+| Elastic data-space experiment: seeded tracers, crack vertex duplication, run IDs, display sensitivity, inverted-triangle rules | `samya.run_elastic_experiment`, `samya.display_elastic_run` | SAM-ELASTIC |
+
+```bash
+samya equilibrium --model lattice.json --scenario loads.json
+samya lattice --model lattice.json
+samya elastic --manifest manifest.json > run.json
+samya elastic-display --run run.json --display bandwidths.json
+```
+
+Timings: [benchmarks/mechanics-results.md](benchmarks/mechanics-results.md).

@@ -46,6 +46,13 @@ from samya.capacity import (
 )
 from samya.compare import Comparison, compare
 from samya.conformance import run_conformance
+from samya.elastic import (
+    ElasticDisplay,
+    ElasticExperiment,
+    ElasticRun,
+    display_elastic_run,
+    run_elastic_experiment,
+)
 from samya.errors import (
     SamyaError,
     UnsupportedFeatureError,
@@ -99,6 +106,21 @@ from samya.mechanics import (
     Units,
     evaluate_members,
     solve_fracture,
+)
+from samya.network import (
+    EquilibriumResult,
+    EquilibriumStatus,
+    Lattice,
+    LatticeKind,
+    NetworkFractureResult,
+    NetworkLoad,
+    NetworkRound,
+    NetworkScenario,
+    Prescribed,
+    SolverSettings,
+    build_lattice,
+    solve_equilibrium,
+    solve_network_fracture,
 )
 
 __all__ = [
@@ -189,4 +211,26 @@ __all__ += [
     "component_counts",
     "evaluate_benchmark",
     "solve_logistics",
+]
+
+# --- mechanics (Stage B) ---
+__all__ += [
+    "ElasticDisplay",
+    "ElasticExperiment",
+    "ElasticRun",
+    "EquilibriumResult",
+    "EquilibriumStatus",
+    "Lattice",
+    "LatticeKind",
+    "NetworkFractureResult",
+    "NetworkLoad",
+    "NetworkRound",
+    "NetworkScenario",
+    "Prescribed",
+    "SolverSettings",
+    "build_lattice",
+    "display_elastic_run",
+    "run_elastic_experiment",
+    "solve_equilibrium",
+    "solve_network_fracture",
 ]

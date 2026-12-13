@@ -39,3 +39,16 @@ with `unsupported.schema_version` before any other field is read. Unknown fields
 ```
 
 More examples are in `acceptance/fixtures/projects/models/` and `conformance/vectors.json`.
+
+<!-- --- mechanics (Stage B) --- -->
+## Mechanics schemas (Stage B)
+
+| Schema | Role |
+|---|---|
+| `samya.lattice/1` | generated 2D lattice: `kind` (`grid` or `triangulated`), `nx`, `ny`, `spacing_m`, `diagonals` (grid: 0–2, default 2), `law`, `stiffness` (N/m for a bond one spacing long), `strength` (N, `{min, max, seed}` or omitted), `prestrain` in [-0.5, 0.5), `supports` (`none`, `bottom`, `left`, `perimeter`, `bottom_corners`) |
+| `samya.load-scenario/1` (network form) | `loads` `[{node, force, unit: "N"}]`, `prescribed` `[{node, displacement, unit: "m"}]`, `tolerance` `{absolute_N, relative, reference_force_N}`, `solver` `{method: "newton_cg", max_iterations, max_linear_iterations}`; for fracture also `protocol`, `overload_rule`, `record`, `budget` `{max_equilibrium_solves}`, `threshold_band_N` |
+| `samya.equilibrium-result/1` | `status`, columnar `nodes` and `members`, `active_set`, energies, `free_residual_inf_N`, `reaction_sum_N`, `external_sum_N`, `tolerance`, `diagnostics`, digests |
+| `samya.network-fracture-result/1` | `state`, `removed_batches`, `surviving`, `rounds`, `reactions_N`, `ledger`, `diagnostics`, digests |
+| `samya.elastic-experiment/1` | `experiment_id`, `lattice`, `samples` `{count, seed, mean_m, std_m}`, `crowding` `{pressure_N}`, `fracture` `{enabled, protocol?, overload_rule?, max_equilibrium_solves?}`, `prescribed?`, `tolerance`, `solver?`, `geometry_tolerance_m`, `inverted_triangle_rule` |
+| `samya.elastic-run/1` | `run_id`, `status`, `controls`, `equilibrium`, `broken_bonds`, `connected_components`, `geometry`, `duplicated_vertices`, `inverted_triangles`, `recovery`, `mass`, columnar `tracers` |
+| `samya.elastic-display/1` | `run_id` (the run's), `result_kind: "display_sensitivity"`, `display_sha256`, `estimates` `[{bandwidth_m, modes, peak_density, density?}]`, `mode_count_varies` |

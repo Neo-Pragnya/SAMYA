@@ -1,0 +1,63 @@
+{
+  "schema": "samya.load-scenario/1",
+  "scenario_id": "pull-top-one-iteration",
+  "loads": [
+    {
+      "node": "n00005_00000",
+      "force": [
+        0.5,
+        2.0
+      ],
+      "unit": "N"
+    },
+    {
+      "node": "n00005_00001",
+      "force": [
+        0.5,
+        2.0
+      ],
+      "unit": "N"
+    },
+    {
+      "node": "n00005_00002",
+      "force": [
+        0.5,
+        2.0
+      ],
+      "unit": "N"
+    },
+    {
+      "node": "n00005_00003",
+      "force": [
+        0.5,
+        2.0
+      ],
+      "unit": "N"
+    },
+    {
+      "node": "n00005_00004",
+      "force": [
+        0.5,
+        2.0
+      ],
+      "unit": "N"
+    },
+    {
+      "node": "n00005_00005",
+      "force": [
+        0.5,
+        2.0
+      ],
+      "unit": "N"
+    }
+  ],
+  "tolerance": {
+    "absolute_N": 1e-12,
+    "relative": 0.0,
+    "reference_force_N": 1.0
+  },
+  "solver": {
+    "method": "newton_cg",
+    "max_iterations": 1
+  }
+}

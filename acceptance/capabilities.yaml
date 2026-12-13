@@ -19,6 +19,8 @@ capabilities:
   - { id: SAM-LOGISTICS, title: "Time-expanded min-cost max-flow: inclusive deadlines, shared dock, conservation recorded", dimension: core, blocker: true }
   - { id: SAM-GEOMETRY, title: "Distance-graph component counts, inclusive threshold, 0-dimensional persistence, relabeling invariance", dimension: core, blocker: true }
   - { id: SAM-BENCH, title: "Benchmark manifest, temporal leakage policy and paired report that keeps negative results", dimension: core, blocker: true }
+  # --- mechanics (Stage B) ---
+  - { id: SAM-ELASTIC, title: "Elastic experiment: zero-crowding control, display sensitivity under one run ID", dimension: research, blocker: false }
 
 surface:   # every user-facing command, for CLI coverage reporting
   - samya            # bare command: --version and --help (options are not counted by the harness)
@@ -32,3 +34,8 @@ surface:   # every user-facing command, for CLI coverage reporting
   - samya logistics
   - samya components
   - samya benchmark
+  # --- mechanics (Stage B) ---
+  - samya equilibrium
+  - samya lattice
+  - samya elastic
+  - samya elastic-display

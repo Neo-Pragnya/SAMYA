@@ -48,3 +48,11 @@ and can be compared with another result of the same kind (`compare`).
 - Performance
   - `benchmarks/discrete-results.md`: the capacity path before and after, and each solver against a
     pure-Python implementation of the same algorithm.
+
+<!-- --- mechanics (Stage B) --- -->
+- Mechanics (Stage B)
+  - [Network equilibrium and the network cascade](concepts/network-equilibrium.md)
+  - [The elastic data-space experiment](guides/elastic-experiment.md)
+  - [Exact fracture performance](concepts/exact-fracture-performance.md)
+  - [ADR 0002: Newton with incomplete-Cholesky CG for networks](adr/0002-network-solver.md)
+  - Benchmarks: [benchmarks/mechanics-results.md](../benchmarks/mechanics-results.md)

@@ -8,6 +8,35 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) — [SemVer](ht
 
 ## [Unreleased]
 
+<!-- --- mechanics (Stage B) --- -->
+### Added
+
+- **Network equilibrium.** `samya.solve_equilibrium` (CLI `samya equilibrium`) for 1D/2D/3D pin-jointed networks
+  with supports, prescribed displacements and nodal loads; cable, strut and spring active sets; statuses
+  `converged`, `underdetermined`, `no_load_path` and `resource_limited` (partial state and residuals, never a
+  new fracture). Newton on the potential energy with incomplete-Cholesky preconditioned CG
+  (`docs/adr/0002-network-solver.md`). Result schema `samya.equilibrium-result/1`.
+- **Network fracture cascade.** `samya.solve_fracture(model, NetworkScenario(...))` runs batch or sequential
+  protocols on networks and lattices (`samya.network-fracture-result/1`); it reproduces the exact engine on
+  F01–F06 written as networks. SAM-CASCADE-AC04 is now also exercised through the public API with the network
+  solver's own iteration limit.
+- **Generated lattices.** `samya.lattice/1` (grid or triangulated, seeded strengths), accepted wherever a network
+  model is; `samya.build_lattice` / `samya lattice` export the explicit model.
+- **Elastic data-space experiment (SAM-ELASTIC AC01–AC04).** `samya.run_elastic_experiment` /
+  `samya elastic` and `samya.display_elastic_run` / `samya elastic-display`: seeded tracers with conserved
+  weights across duplicated crack vertices, manifest run IDs, a zero-crowding control, display-sensitivity
+  results under the same run ID, and an inverted-triangle rule (`invalidate` or recorded `exclude_tracers`).
+- **`record: "events"`** for fracture results: only removed members per round.
+- `benchmarks/mechanics.py` and `benchmarks/mechanics-results.md`.
+
+### Changed
+
+- **Exact parallel fracture is faster** with byte-identical results: scaled machine integers with a big-integer
+  fallback, a sorted threshold order (pointer for batch, tournament tree for sequential), records rendered once
+  in parallel, hardware SHA-256 on arm64, and lazily decoded rounds in Python
+  (`docs/concepts/exact-fracture-performance.md`).
+- JSON floats are parsed with correct rounding, so a float result read back verifies against its seal.
+
 ---
 
 ## [0.1.0] — unreleased

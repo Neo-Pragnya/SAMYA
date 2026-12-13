@@ -80,6 +80,8 @@ pub fn run(operation: &str, request: &Value) -> Result<Value> {
             let (m, o) = two(request, "manifest", "observations")?;
             crate::bench::evaluate_documents(&m, &o)
         }
+        // --- mechanics (Stage B) ---
+        op if mechanics::ops::OPERATIONS.contains(&op) => mechanics::ops::run(op, request),
         other => Err(SamyaError::new(
             ErrorCode::UnsupportedOperation,
             "",
@@ -147,6 +149,13 @@ pub fn execute_text(operation: &str, request_json: &str) -> String {
             envelope.to_string()
         }
     }
+}
+
+// --- mechanics (Stage B) ---
+/// [`execute`], with a large result record (a fracture result's `rounds`) returned separately as one canonical
+/// JSON text per element instead of inside the envelope. See [`mechanics::ops::execute_parts`].
+pub fn execute_parts(operation: &str, request_json: &str) -> (String, Option<Vec<String>>) {
+    mechanics::ops::execute_parts(operation, request_json)
 }
 
 #[cfg(test)]

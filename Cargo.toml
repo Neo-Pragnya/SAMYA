@@ -29,6 +29,8 @@ rayon = "1"
 # sha2 0.11 uses the ARMv8 SHA-2 instructions through runtime detection (0.10 needs a C toolchain for that).
 # Added under a separate key so the Stage A dependency line stays as it is; see the Stage B discrete report.
 sha2-hw = { package = "sha2", version = "0.11" }
+# --- mechanics (Stage B) ---
+ryu = "1"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

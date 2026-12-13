@@ -1,0 +1,52 @@
+{
+  "schema": "samya.elastic-experiment/1",
+  "experiment_id": "zero-crowding",
+  "lattice": {
+    "schema": "samya.lattice/1",
+    "model_id": "L",
+    "units": {
+      "force": "N",
+      "length": "m",
+      "stiffness": "N/m"
+    },
+    "kind": "triangulated",
+    "nx": 9,
+    "ny": 9,
+    "spacing_m": 1.0,
+    "law": "spring",
+    "stiffness": 100.0,
+    "strength": {
+      "min": 2.0,
+      "max": 4.0,
+      "seed": 3
+    },
+    "supports": "perimeter"
+  },
+  "samples": {
+    "count": 400,
+    "seed": 5,
+    "mean_m": [
+      4.0,
+      3.5
+    ],
+    "std_m": [
+      1.2,
+      1.0
+    ]
+  },
+  "crowding": {
+    "pressure_N": 0.0
+  },
+  "fracture": {
+    "enabled": true,
+    "protocol": "batch",
+    "overload_rule": "strict"
+  },
+  "tolerance": {
+    "absolute_N": 1e-09,
+    "relative": 1e-09,
+    "reference_force_N": 1.0
+  },
+  "geometry_tolerance_m": 1e-09,
+  "inverted_triangle_rule": "invalidate"
+}

@@ -24,3 +24,8 @@ def capacity_batch(
     options_json: str,
 ) -> tuple[str, bytes | None, bytes | None, bytes | None, bytes | None, bytes | None]:
     """Batch capacity allocation: ``(envelope_json, status, recovered, unmet, sealed, offsets)``."""
+
+# --- mechanics (Stage B) ---
+def execute_parts(operation: str, request_json: str) -> tuple[str, list[str] | None]:
+    """Like ``execute``; a large result record (a fracture result's ``rounds``) comes back separately, one
+    canonical JSON text per element, and is absent from the envelope's result."""

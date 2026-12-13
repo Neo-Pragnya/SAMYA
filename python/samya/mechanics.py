@@ -8,11 +8,12 @@ integers, decimal strings or :class:`fractions.Fraction`; results come back as `
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
 from fractions import Fraction
-from typing import Any
+from functools import cached_property
+from typing import TYPE_CHECKING, Any, overload
 
 from samya._bridge import call
 from samya._common import (
@@ -23,6 +24,10 @@ from samya._common import (
     fraction_or_none,
     sources_from,
 )
+from samya._parts import LazyList, call_parts, request_text
+
+if TYPE_CHECKING:
+    from samya.network import Lattice, NetworkFractureResult, NetworkScenario
 
 __all__ = [
     "BalanceStatus",
@@ -92,10 +97,13 @@ class OverloadRule(StrEnum):
 
 
 class Record(StrEnum):
-    """Round detail in a fracture result: every member (``FULL``) or only the overloaded ones (``SUMMARY``)."""
+    """Round detail in a fracture result: every member (``FULL``), only the overloaded ones (``SUMMARY``), or
+    only the removed ones with a count of the overloaded and no active list (``EVENTS``, which grows with the
+    number of removals rather than members times rounds)."""
 
     FULL = "full"
     SUMMARY = "summary"
+    EVENTS = "events"
 
 
 class FractureState(StrEnum):
@@ -211,6 +219,11 @@ class ElasticModel:
 
     def to_json(self) -> str:
         return json.dumps(self.to_dict(), sort_keys=True)
+
+    @cached_property
+    def wire_json(self) -> str:
+        """Compact JSON sent to the core, built once per (immutable) model and reused by later solves."""
+        return json.dumps(self.to_dict(), ensure_ascii=True, allow_nan=False, separators=(",", ":"))
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> ElasticModel:
@@ -349,14 +362,38 @@ class MemberForce:
 
 @dataclass(frozen=True)
 class FractureRound:
-    """A round as persisted before any member was removed."""
+    """A round as persisted before any member was removed. ``active`` is ``None`` and ``overloaded_count`` is
+    set in the ``events`` record mode."""
 
     round: int
-    active: tuple[str, ...]
+    active: tuple[str, ...] | None
     extension_m: Fraction
     reaction_n: Fraction
     members: tuple[MemberForce, ...]
     removed: tuple[str, ...]
+    overloaded_count: int | None = None
+
+    @classmethod
+    def from_dict(cls, r: Mapping[str, Any]) -> FractureRound:
+        active = r.get("active")
+        count = r.get("overloaded_count")
+        return cls(
+            round=int(r["round"]),
+            active=None if active is None else tuple(active),
+            extension_m=Fraction(r["extension_m"]),
+            reaction_n=Fraction(r["reaction_N"]),
+            members=tuple(
+                MemberForce(
+                    m["id"],
+                    Fraction(m["force_N"]),
+                    Fraction(m["strength_N"]),
+                    m["overloaded"],
+                )
+                for m in r["members"]
+            ),
+            removed=tuple(r["removed"]),
+            overloaded_count=None if count is None else int(count),
+        )
 
 
 def _raw_copy(data: Mapping[str, Any]) -> dict[str, Any]:
@@ -365,7 +402,10 @@ def _raw_copy(data: Mapping[str, Any]) -> dict[str, Any]:
 
 @dataclass(frozen=True)
 class FractureResult:
-    """Result of :func:`solve_fracture`. ``reaction_n`` is ``None`` when equilibrium was not established."""
+    """Result of :func:`solve_fracture`. ``reaction_n`` is ``None`` when equilibrium was not established.
+
+    ``rounds`` is a lazy sequence: each round is decoded the first time it is read (``rounds.raw(i)`` gives the
+    JSON object, ``rounds.text(i)`` its canonical text), so a large round record costs nothing until used."""
 
     state: FractureState
     removed_batches: tuple[tuple[str, ...], ...]
@@ -376,7 +416,7 @@ class FractureResult:
     overload_rule: OverloadRule
     record: Record
     control: Control
-    rounds: tuple[FractureRound, ...]
+    rounds: Sequence[FractureRound]
     ledger: Mapping[str, Any]
     diagnostics: Mapping[str, Any]
     assumptions: tuple[str, ...]
@@ -391,13 +431,27 @@ class FractureResult:
     _raw: Mapping[str, Any] = field(repr=False, compare=False)
 
     def to_dict(self) -> dict[str, Any]:
-        return _raw_copy(self._raw)
+        out = _raw_copy(self._raw)
+        rounds = self.rounds
+        if not isinstance(
+            rounds, LazyList
+        ):  # pragma: no cover - results are built by from_dict / solve
+            raise TypeError("a FractureResult built by hand has no round documents to export")
+        out["rounds"] = rounds.decoded()
+        return out
 
     def to_json(self) -> str:
-        return json.dumps(self._raw, sort_keys=True)
+        return json.dumps(self.to_dict(), sort_keys=True)
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> FractureResult:
+        head = {k: v for k, v in data.items() if k != "rounds"}
+        return cls._build(_raw_copy(head), list(data["rounds"]))
+
+    @classmethod
+    def _build(
+        cls, data: Mapping[str, Any], rounds: Sequence[str | dict[str, Any]]
+    ) -> FractureResult:
         c = data["control"]
         surviving = data.get("surviving")
         return cls(
@@ -410,25 +464,7 @@ class FractureResult:
             overload_rule=OverloadRule(data["overload_rule"]),
             record=Record(data["record"]),
             control=Control(ControlMode(c["mode"]), Fraction(c["value"])),
-            rounds=tuple(
-                FractureRound(
-                    round=int(r["round"]),
-                    active=tuple(r["active"]),
-                    extension_m=Fraction(r["extension_m"]),
-                    reaction_n=Fraction(r["reaction_N"]),
-                    members=tuple(
-                        MemberForce(
-                            m["id"],
-                            Fraction(m["force_N"]),
-                            Fraction(m["strength_N"]),
-                            m["overloaded"],
-                        )
-                        for m in r["members"]
-                    ),
-                    removed=tuple(r["removed"]),
-                )
-                for r in data["rounds"]
-            ),
+            rounds=LazyList(rounds, FractureRound.from_dict),
             ledger=dict(data["ledger"]),
             diagnostics=dict(data["diagnostics"]),
             assumptions=tuple(data["assumptions"]),
@@ -440,7 +476,7 @@ class FractureResult:
             input_sha256=str(data["input_sha256"]),
             result_sha256=str(data["result_sha256"]),
             schema=str(data["schema"]),
-            _raw=_raw_copy(data),
+            _raw=data,
         )
 
 
@@ -556,10 +592,39 @@ class MemberReport:
         )
 
 
-def solve_fracture(model: ElasticModel, scenario: LoadScenario) -> FractureResult:
-    """Quasi-static brittle fracture of a parallel-member model in exact arithmetic."""
-    raw = call("solve_fracture", {"model": model.to_dict(), "scenario": scenario.to_dict()})
-    return FractureResult.from_dict(raw)
+@overload
+def solve_fracture(model: ElasticModel, scenario: LoadScenario) -> FractureResult: ...
+
+
+@overload
+def solve_fracture(
+    model: ElasticModel | Lattice, scenario: NetworkScenario
+) -> NetworkFractureResult: ...
+
+
+def solve_fracture(
+    model: ElasticModel | Lattice, scenario: LoadScenario | NetworkScenario
+) -> FractureResult | NetworkFractureResult:
+    """Quasi-static brittle fracture. A :class:`LoadScenario` on a parallel-member model runs the exact rational
+    engine and returns a :class:`FractureResult`; a :class:`~samya.network.NetworkScenario` on a network model
+    or lattice runs the network cascade on the floating-point equilibrium solver and returns a
+    :class:`~samya.network.NetworkFractureResult`."""
+    from samya.errors import ValidationError
+    from samya.network import NetworkScenario, solve_network_fracture
+
+    if isinstance(scenario, NetworkScenario):
+        return solve_network_fracture(model, scenario)
+    if not isinstance(model, ElasticModel) or model.topology is Topology.NETWORK:
+        raise ValidationError(
+            "validation.field",
+            "a LoadScenario drives the exact parallel-member engine; give a network model a NetworkScenario",
+            "/scenario",
+        )
+    text = request_text(model=model.wire_json, scenario=json.dumps(scenario.to_dict()))
+    head, rounds = call_parts("solve_fracture", text)
+    if rounds is None:
+        return FractureResult.from_dict(head)
+    return FractureResult._build(head, rounds)
 
 
 def evaluate_members(model: ElasticModel, scenario: LoadScenario) -> MemberReport:
