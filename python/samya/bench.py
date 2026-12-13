@@ -198,7 +198,11 @@ class BenchmarkReport:
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> BenchmarkReport:
-        data = json.loads(json.dumps(data))
+        return cls._from_owned(json.loads(json.dumps(data)))
+
+    @classmethod
+    def _from_owned(cls, data: dict[str, Any]) -> BenchmarkReport:
+        """Build from a document nobody else holds (freshly decoded from the core): no defensive copy."""
         c = data["counts"]
 
         def rows(items: Any) -> tuple[UnitOutcome, ...]:
@@ -247,4 +251,4 @@ def evaluate_benchmark(
         "evaluate_benchmark",
         {"manifest": manifest.to_dict(), "observations": observations.to_dict()},
     )
-    return BenchmarkReport.from_dict(raw)
+    return BenchmarkReport._from_owned(raw)

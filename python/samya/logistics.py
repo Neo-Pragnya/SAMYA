@@ -228,7 +228,11 @@ class LogisticsResult:
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> LogisticsResult:
-        data = json.loads(json.dumps(data))
+        return cls._from_owned(json.loads(json.dumps(data)))
+
+    @classmethod
+    def _from_owned(cls, data: dict[str, Any]) -> LogisticsResult:
+        """Build from a document nobody else holds (freshly decoded from the core): no defensive copy."""
         c = data["conservation"]
         return cls(
             status=str(data["status"]),
@@ -260,4 +264,4 @@ class LogisticsResult:
 def solve_logistics(model: LogisticsModel, scenario: ShipmentScenario) -> LogisticsResult:
     """Maximize on-time units, then minimize cost, then follow the tie order (exact integer flow)."""
     raw = call_text("solve_logistics", {"model": model.to_dict(), "scenario": scenario.to_dict()})
-    return LogisticsResult.from_dict(raw)
+    return LogisticsResult._from_owned(raw)

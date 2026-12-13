@@ -40,6 +40,22 @@ the same partitions, renamed.
 The edges are sorted by distance once. Union-find (union by size, path halving) then sweeps the levels and the
 requested thresholds. The cost is O(E log E) for the sort plus near-linear unions.
 
+## Large graphs: the columnar entry point
+
+`samya.component_counts_columns(a, b, distance, vertices, query)` takes the edges as columns: `a[i]` and
+`b[i]` are vertex indices, `distance[i]` is an integer meaning `d · 10^-distance_scale` (or a list of decimal
+strings), and `vertices` is the vertex count or the list of names. Integer columns can be `array.array("q")`,
+NumPy `int64`/`int32` arrays, packed little-endian int64 `bytes`, or lists. The columns cross into the core once
+and the GIL is released while it works.
+
+The call stands for the `samya.distance-graph/1` document with the vertex names in index order (`"0"`, `"1"`, …
+when only a count is given) and one edge per row; its sealed result is byte-identical to `component_counts` on
+that document, digests included (tested on random graphs). Passing only thresholds sets `partitions=False`.
+
+Edges are validated in parallel and the first problem in row order is reported, under `/columns/<column>/<row>`.
+Measured speeds, including the sizes where the call is still slower than a bare Python union-find, are in
+`benchmarks/boundary-results.md`.
+
 ## Example
 
 Two triangles with unit edges are joined by one bridge of length 4. Under the inclusive comparison the counts

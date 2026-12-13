@@ -209,6 +209,159 @@ fn execute_parts(
     py.detach(move || samya_core::api::execute_parts(&operation, &request))
 }
 
+/// An integer column from packed little-endian int64 `bytes`, any buffer of 64- or 32-bit integers (an
+/// `array.array`, a NumPy array, a memoryview), or a `list` of `int`.
+fn index_column(
+    py: Python<'_>,
+    name: &str,
+    obj: &Bound<'_, PyAny>,
+) -> Result<Vec<i64>, SamyaError> {
+    use pyo3::buffer::PyBuffer;
+    if let Ok(b) = obj.cast::<PyBytes>() {
+        let raw = b.as_bytes();
+        if raw.len() % 8 != 0 {
+            return Err(column_error(
+                name,
+                "packed column length is not a multiple of 8 bytes",
+            ));
+        }
+        return Ok(raw
+            .chunks_exact(8)
+            .map(|c| i64::from_le_bytes([c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7]]))
+            .collect());
+    }
+    if let Ok(list) = obj.cast::<PyList>() {
+        return list
+            .iter()
+            .enumerate()
+            .map(|(i, item)| {
+                if item.is_instance_of::<PyBool>() {
+                    return Err(column_error(
+                        name,
+                        &format!("row {i}: expected an integer, found a bool"),
+                    ));
+                }
+                item.extract::<i64>().map_err(|_| {
+                    column_error(
+                        name,
+                        &format!("row {i}: expected an integer that fits in 64 bits"),
+                    )
+                })
+            })
+            .collect();
+    }
+    let bad = || {
+        column_error(
+            name,
+            "expected a list of int, packed int64 bytes or a buffer of integers",
+        )
+    };
+    if let Ok(buf) = PyBuffer::<i64>::get(obj) {
+        return buf.to_vec(py).map_err(|_| bad());
+    }
+    if let Ok(buf) = PyBuffer::<i32>::get(obj) {
+        return Ok(buf
+            .to_vec(py)
+            .map_err(|_| bad())?
+            .into_iter()
+            .map(i64::from)
+            .collect());
+    }
+    if let Ok(buf) = PyBuffer::<u32>::get(obj) {
+        return Ok(buf
+            .to_vec(py)
+            .map_err(|_| bad())?
+            .into_iter()
+            .map(i64::from)
+            .collect());
+    }
+    Err(bad())
+}
+
+/// Component counts of a graph given as columns (`samya.geometry.components_columns_text`). `vertices` is a
+/// vertex count or a list of names; `distance` is an integer column (scaled by `distance_scale` in the options)
+/// or a list of decimal strings. Returns the same envelope as `execute("component_counts", ...)` on the
+/// equivalent document. The columns are copied once; the GIL is released while solving.
+#[pyfunction]
+fn component_counts_columns(
+    py: Python<'_>,
+    a: &Bound<'_, PyAny>,
+    b: &Bound<'_, PyAny>,
+    distance: &Bound<'_, PyAny>,
+    vertices: &Bound<'_, PyAny>,
+    options_json: &str,
+) -> String {
+    use samya_core::geometry::{components_columns_text, DistanceColumn, GraphColumns};
+    let fail = |e: SamyaError| format!(r#"{{"ok":false,"error":{}}}"#, e.to_json());
+    let parsed = (|| -> Result<_, SamyaError> {
+        let opts = samya_core::json::parse_strict(options_json)?;
+        let text = |key: &str, default: &str| -> String {
+            opts.get(key)
+                .and_then(|v| v.as_str())
+                .unwrap_or(default)
+                .to_owned()
+        };
+        let scale = match opts.get("distance_scale") {
+            None => 0,
+            Some(v) => v
+                .as_u64()
+                .and_then(|s| u32::try_from(s).ok())
+                .ok_or_else(|| column_error("distance_scale", "expected a nonnegative integer"))?,
+        };
+        let query = opts
+            .get("query")
+            .cloned()
+            .ok_or_else(|| column_error("query", "missing"))?;
+        let (names, count) = if let Ok(n) = vertices.extract::<usize>() {
+            (None, n)
+        } else {
+            let names: Vec<String> = vertices.extract().map_err(|_| {
+                column_error("vertices", "expected a vertex count or a list of str")
+            })?;
+            let n = names.len();
+            (Some(names), n)
+        };
+        let distance = match distance.cast::<PyList>() {
+            Ok(list)
+                if list.len() > 0
+                    && list
+                        .get_item(0)
+                        .is_ok_and(|x| x.is_instance_of::<pyo3::types::PyString>()) =>
+            {
+                DistanceColumn::Text(list.extract().map_err(|_| {
+                    column_error("distance", "a list of decimal strings must hold only str")
+                })?)
+            }
+            _ => DistanceColumn::Scaled {
+                values: index_column(py, "distance", distance)?,
+                scale,
+            },
+        };
+        Ok((
+            GraphColumns {
+                graph_id: text("graph_id", "graph"),
+                distance_unit: text("distance_unit", "dimensionless"),
+                names,
+                vertex_count: count,
+                a: index_column(py, "a", a)?,
+                b: index_column(py, "b", b)?,
+                distance,
+            },
+            query,
+        ))
+    })();
+    let (cols, query) = match parsed {
+        Ok(x) => x,
+        Err(e) => return fail(e),
+    };
+    py.detach(move || {
+        match samya_core::threads::install(|| components_columns_text(&cols, &query)) {
+            Ok(text) => format!(r#"{{"ok":true,"result":{text}}}"#),
+            Err(e) => fail(e),
+        }
+    })
+}
+
 #[pymodule]
 fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(execute, m)?)?;
@@ -216,6 +369,7 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("__version__", samya_core::VERSION)?;
     // --- discrete (Stage B) ---
     m.add_function(wrap_pyfunction!(capacity_batch, m)?)?;
+    m.add_function(wrap_pyfunction!(component_counts_columns, m)?)?;
     // --- mechanics (Stage B) ---
     m.add_function(wrap_pyfunction!(execute_parts, m)?)?;
     Ok(())

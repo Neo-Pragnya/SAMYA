@@ -9,13 +9,15 @@ computation happens in the Rust core.
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
 
+from samya import _native
 from samya._bridge import call_text
 from samya._common import Solver
+from samya.errors import error_from_payload
 
 __all__ = [
     "ComponentResult",
@@ -25,6 +27,7 @@ __all__ = [
     "ThresholdCount",
     "ThresholdQuery",
     "component_counts",
+    "component_counts_columns",
 ]
 
 DISTANCE_GRAPH_SCHEMA = "samya.distance-graph/1"
@@ -50,11 +53,18 @@ class Edge:
     strength: ExactDecimal | None = None
 
     def to_dict(self) -> dict[str, Any]:
-        out: dict[str, Any] = {"a": self.a, "b": self.b, "distance": _dec(self.distance)}
-        for key in ("id", "stiffness", "strength"):
-            value = getattr(self, key)
-            if value is not None:
-                out[key] = _dec(value)
+        d = self.distance
+        out: dict[str, Any] = {
+            "a": self.a,
+            "b": self.b,
+            "distance": str(d) if type(d) is Decimal else d,
+        }
+        if self.id is not None:
+            out["id"] = self.id
+        if self.stiffness is not None:
+            out["stiffness"] = _dec(self.stiffness)
+        if self.strength is not None:
+            out["strength"] = _dec(self.strength)
         return out
 
 
@@ -150,7 +160,11 @@ class ComponentResult:
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> ComponentResult:
-        data = json.loads(json.dumps(data))
+        return cls._from_owned(json.loads(json.dumps(data)))
+
+    @classmethod
+    def _from_owned(cls, data: dict[str, Any]) -> ComponentResult:
+        """Build from a document nobody else holds (freshly decoded from the core): no defensive copy."""
         return cls(
             status=str(data["status"]),
             comparison=str(data["comparison"]),
@@ -180,4 +194,55 @@ class ComponentResult:
 def component_counts(graph: DistanceGraph, query: ThresholdQuery) -> ComponentResult:
     """Count connected components at each threshold, with the 0-dimensional persistence summary."""
     raw = call_text("component_counts", {"graph": graph.to_dict(), "query": query.to_dict()})
-    return ComponentResult.from_dict(raw)
+    return ComponentResult._from_owned(raw)
+
+
+#: An integer column: a ``list`` of ``int``, packed little-endian int64 ``bytes``, or any buffer of 64- or
+#: 32-bit integers (``array.array("q")``, a NumPy ``int64``/``int32`` array, a ``memoryview``).
+IntColumn = Any
+
+
+def component_counts_columns(
+    a: IntColumn,
+    b: IntColumn,
+    distance: IntColumn | Sequence[str],
+    vertices: int | Sequence[str],
+    query: ThresholdQuery | Sequence[ExactDecimal],
+    *,
+    distance_scale: int = 0,
+    graph_id: str = "graph",
+    distance_unit: str = "dimensionless",
+) -> ComponentResult:
+    """Component counts of a graph given as columns, crossing into the core once.
+
+    ``a[i]`` and ``b[i]`` are the vertex indices of edge ``i``; ``vertices`` is the vertex count (vertex ``k`` is
+    then named ``str(k)``) or the list of names. ``distance`` is an integer column, each value meaning
+    ``d * 10**-distance_scale``, or a list of decimal strings. ``query`` is a :class:`ThresholdQuery` or just the
+    thresholds (then with ``partitions=False``).
+
+    The result is byte-identical to :func:`component_counts` on the equivalent :class:`DistanceGraph`: the same
+    ``graph_id`` and ``distance_unit``, the vertex names in index order, and one :class:`Edge` per row in row
+    order whose distance is the integer itself when ``distance_scale`` is 0, the normalized decimal text
+    otherwise, or the given string.
+    """
+    if not isinstance(query, ThresholdQuery):
+        query = ThresholdQuery(tuple(query), partitions=False)
+    if not isinstance(vertices, int):
+        vertices = list(vertices)
+    if isinstance(distance, (list, tuple)) and distance and isinstance(distance[0], (str, Decimal)):
+        distance = [str(d) for d in distance]
+    elif isinstance(distance, tuple):
+        distance = list(distance)
+    a = list(a) if isinstance(a, tuple) else a
+    b = list(b) if isinstance(b, tuple) else b
+    options = {
+        "graph_id": graph_id,
+        "distance_unit": distance_unit,
+        "distance_scale": distance_scale,
+        "query": query.to_dict(),
+    }
+    text = _native.component_counts_columns(a, b, distance, vertices, json.dumps(options))
+    envelope = json.loads(text)
+    if envelope.get("ok") is True:
+        return ComponentResult._from_owned(envelope["result"])
+    raise error_from_payload(envelope.get("error") or {})

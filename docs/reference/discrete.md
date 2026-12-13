@@ -14,6 +14,8 @@ samya.allocate_capacity_many(
 ) -> CapacityBatch
 samya.solve_logistics(model: LogisticsModel, scenario: ShipmentScenario) -> LogisticsResult
 samya.component_counts(graph: DistanceGraph, query: ThresholdQuery) -> ComponentResult
+samya.component_counts_columns(a, b, distance, vertices, query, *, distance_scale=0, graph_id="graph",
+    distance_unit="dimensionless") -> ComponentResult
 samya.evaluate_benchmark(manifest: BenchmarkManifest, observations: BenchmarkObservations) -> BenchmarkReport
 ```
 

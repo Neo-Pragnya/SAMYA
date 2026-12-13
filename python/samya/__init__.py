@@ -67,6 +67,7 @@ from samya.geometry import (
     ThresholdCount,
     ThresholdQuery,
     component_counts,
+    component_counts_columns,
 )
 from samya.logistics import (
     Arc,
@@ -209,6 +210,7 @@ __all__ += [
     "VertexCapacity",
     "allocate_capacity_many",
     "component_counts",
+    "component_counts_columns",
     "evaluate_benchmark",
     "solve_logistics",
 ]

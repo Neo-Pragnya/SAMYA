@@ -51,6 +51,12 @@ impl Decimal {
         }
     }
 
+    /// `mantissa · 10^-scale`, normalized. The caller keeps `scale` at most [`MAX_SCALE`] and the mantissa below
+    /// `10^20` in magnitude (an `i64` always is).
+    pub fn from_scaled(mantissa: i128, scale: u32) -> Decimal {
+        Decimal::normalized(mantissa, scale)
+    }
+
     /// Fractional digits after normalization.
     pub fn scale(self) -> u32 {
         self.scale
@@ -183,6 +189,38 @@ impl Decimal {
         })
     }
 
+    /// Append the normalized decimal text (the same characters as `to_string()`) without allocating.
+    pub fn write_text(self, out: &mut Vec<u8>) {
+        let mut digits = [0u8; 40];
+        let mut i = digits.len();
+        let mut m = self.mantissa.unsigned_abs();
+        loop {
+            i -= 1;
+            digits[i] = b'0' + (m % 10) as u8;
+            m /= 10;
+            if m == 0 {
+                break;
+            }
+        }
+        let digits = &digits[i..];
+        if self.mantissa < 0 {
+            out.push(b'-');
+        }
+        let s = self.scale as usize;
+        if s == 0 {
+            out.extend_from_slice(digits);
+        } else if digits.len() <= s {
+            out.extend_from_slice(b"0.");
+            out.extend(std::iter::repeat_n(b'0', s - digits.len()));
+            out.extend_from_slice(digits);
+        } else {
+            let (int, frac) = digits.split_at(digits.len() - s);
+            out.extend_from_slice(int);
+            out.push(b'.');
+            out.extend_from_slice(frac);
+        }
+    }
+
     /// JSON form: the normalized decimal text.
     pub fn to_json(self) -> Value {
         Value::String(self.to_string())
@@ -225,6 +263,26 @@ impl fmt::Display for Decimal {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn write_text_matches_display() {
+        for (m, s) in [
+            (0i128, 0u32),
+            (5, 0),
+            (-5, 0),
+            (15, 1),
+            (-15, 1),
+            (5, 3),
+            (-5, 3),
+            (123456, 2),
+            (1, 18),
+        ] {
+            let d = Decimal::from_scaled(m, s);
+            let mut out = Vec::new();
+            d.write_text(&mut out);
+            assert_eq!(String::from_utf8(out).unwrap(), d.to_string());
+        }
+    }
 
     #[test]
     fn parse_compare_print() {
