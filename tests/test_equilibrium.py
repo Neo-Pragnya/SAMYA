@@ -351,3 +351,107 @@ def test_non_finite_numbers_are_never_reported_as_converged(stiffness: float, di
     r = samya.solve_equilibrium(model, scenario)
     assert r.status == samya.EquilibriumStatus.RESOURCE_LIMITED
     assert r.diagnostics["stop_reason"] == "non_finite_values"
+
+
+@pytest.mark.parametrize(
+    ("stiffnesses", "load"), [((2.0,), 25.0), ((2.0, 5.0, 4.0, 1.0, 3.0), 11.0), ((15.0,), 11.0)]
+)
+@pytest.mark.parametrize("law", [MemberLaw.CABLE, MemberLaw.SPRING])
+def test_parallel_springs_converge_near_the_floating_point_floor(
+    stiffnesses: tuple[float, ...], load: float, law: MemberLaw
+) -> None:
+    """A tolerance close to the rounding floor of the energy must not stall the line search: these trivial
+    bundles used to end `resource_limited` after 200 Newton iterations."""
+    model = samya.ElasticModel(
+        model_id="b",
+        topology=samya.Topology.NETWORK,
+        dimension=1,
+        nodes=(Node("S", (0.0,)), Node("P", (1.0,))),
+        supports=("S",),
+        members=tuple(
+            Member(id=f"m{i}", law=law, from_node="S", to_node="P", rest_length=1.0, stiffness=k)
+            for i, k in enumerate(stiffnesses)
+        ),
+    )
+    r = samya.solve_equilibrium(
+        model, NetworkScenario("s", Tolerance(1e-9, 1e-12, 1.0), (NetworkLoad("P", (load,)),))
+    )
+    assert r.status == samya.EquilibriumStatus.CONVERGED
+    position = r.position("P")
+    assert position is not None
+    assert position[0] == pytest.approx(1.0 + load / sum(stiffnesses), rel=1e-12)
+
+
+def _exact_bundle_cascade(
+    ks: list[int], ss: list[int], load: int, protocol: str, inclusive: bool
+) -> tuple[str, list[list[int]]]:
+    from fractions import Fraction
+
+    active = dict(enumerate(zip(ks, ss, strict=True)))
+    batches: list[list[int]] = []
+    while active:
+        e = Fraction(load, sum(k for k, _ in active.values()))
+        over = {
+            i: k * e - s for i, (k, s) in active.items() if (k * e >= s if inclusive else k * e > s)
+        }
+        if not over:
+            return "equilibrium", batches
+        if protocol == "batch":
+            broken = sorted(over)
+        else:
+            top = max(over.values())
+            broken = [min(i for i in over if over[i] == top)]
+        batches.append(broken)
+        for i in broken:
+            del active[i]
+    return "no_load_path", batches
+
+
+def test_bundles_as_networks_agree_with_the_exact_cascade_on_400_cases() -> None:
+    """Parallel cable bundles written as 1D networks reach the same terminal state and batches as the exact
+    rational cascade (both protocols, both rules, ties, shuffled member order). Before the line-search fix 27
+    of these 400 ended `resource_limited`."""
+    rng = random.Random(0)
+    disagreements = []
+    for _ in range(400):
+        m = rng.randint(1, 6)
+        ks = [rng.randint(1, 5) for _ in range(m)]
+        ss = [rng.randint(1, 12) for _ in range(m)]
+        load = rng.randint(0, 40)
+        protocol = rng.choice(["batch", "sequential_largest_overload"])
+        rule = rng.choice(["strict", "inclusive"])
+        names = [f"m{i}" for i in range(m)]
+        order = list(range(m))
+        rng.shuffle(order)
+        model = samya.ElasticModel(
+            model_id="b",
+            topology=samya.Topology.NETWORK,
+            dimension=1,
+            nodes=(Node("S", (0.0,)), Node("P", (1.0,))),
+            supports=("S",),
+            members=tuple(
+                Member(
+                    id=names[i],
+                    law=MemberLaw.CABLE,
+                    from_node="S",
+                    to_node="P",
+                    rest_length=1.0,
+                    stiffness=float(ks[i]),
+                    strength=float(ss[i]),
+                )
+                for i in order
+            ),
+        )
+        scenario = NetworkScenario(
+            "s",
+            Tolerance(1e-9, 1e-12, 1.0),
+            (NetworkLoad("P", (float(load),)),),
+            protocol=samya.Protocol(protocol),
+            overload_rule=samya.OverloadRule(rule),
+        )
+        r = samya.solve_fracture(model, scenario)
+        state, batches = _exact_bundle_cascade(ks, ss, load, protocol, rule == "inclusive")
+        expected = [[names[i] for i in b] for b in batches]
+        if (str(r.state), [list(b) for b in r.removed_batches]) != (state, expected):
+            disagreements.append((ks, ss, load, protocol, rule, str(r.state)))
+    assert disagreements == []

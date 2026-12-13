@@ -29,7 +29,10 @@ over free nodes), `D` the mean diagonal and `μ = 1e-10`. The linear solve is co
 by a zero-fill incomplete Cholesky factor of `K + μD`, stopped by an inexact-Newton forcing term or on negative
 curvature. If a pivot is not positive the factor is retried with a raised diagonal, and block Jacobi is the last
 fallback. A backtracking search on `Π` accepts the step; if none lowers the energy enough, the step with the
-smallest residual is kept when it improves on the current one.
+smallest residual is kept when it improves on the current one. Once the decrease the Armijo test asks for is
+below the rounding error of `Π` (64 machine epsilons of its terms' magnitudes), comparing energies is decided by
+rounding, so the step is judged by the free residual instead: the largest trial step that lowers it is taken.
+Without this, a tolerance near the floating-point floor stalled trivial solves just above it.
 
 Why this solver (see `docs/adr/0002-network-solver.md`): Newton converges in a handful of iterations whatever
 the lattice size, the energy gives the line search a merit function that cannot be fooled by slack cables, and

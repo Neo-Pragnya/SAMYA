@@ -803,7 +803,9 @@ struct Work<'a> {
 }
 
 impl Work<'_> {
-    fn energy_and_residual(&self, x: &[f64]) -> (f64, Vec<MemberEval>, Vec<f64>, f64) {
+    /// Energy, member evaluations, residual, free residual's max norm, and the energy's magnitude scale (the
+    /// sum of the magnitudes of its two terms, which bounds its rounding error).
+    fn energy_and_residual(&self, x: &[f64]) -> (f64, Vec<MemberEval>, Vec<f64>, f64, f64) {
         let net = self.p.net;
         let dim = net.dim;
         let evals = eval_all(net, self.p.present, x);
@@ -818,7 +820,7 @@ impl Work<'_> {
         });
         let r = residual_with(net, &self.inc, self.p.loads, &evals);
         let rinf = self.free_inf(&r);
-        (elastic - work, evals, r, rinf)
+        (elastic - work, evals, r, rinf, elastic.abs() + work.abs())
     }
 
     fn free_inf(&self, r: &[f64]) -> f64 {
@@ -874,7 +876,7 @@ pub fn components(net: &Net, present: &[bool]) -> Vec<Vec<u32>> {
 }
 
 /// A line-search trial: positions, energy, member evaluations, residual and its max norm.
-type Trial = (Vec<f64>, f64, Vec<MemberEval>, Vec<f64>, f64);
+type Trial = (Vec<f64>, f64, Vec<MemberEval>, Vec<f64>, f64, f64);
 
 /// Solve for equilibrium starting from `x_start` (constrained nodes are moved to `targets` first).
 pub fn solve(p: &Problem<'_>, x_start: &[f64], targets: &[f64]) -> Outcome {
@@ -927,7 +929,7 @@ pub fn solve(p: &Problem<'_>, x_start: &[f64], targets: &[f64]) -> Outcome {
         row_of,
         free,
     };
-    let (mut energy, mut evals, mut r, mut rinf) = w.energy_and_residual(&x);
+    let (mut energy, mut evals, mut r, mut rinf, mut energy_scale) = w.energy_and_residual(&x);
     let mut out = Outcome {
         status: Status::ResourceLimited,
         x: Vec::new(),
@@ -990,13 +992,25 @@ pub fn solve(p: &Problem<'_>, x_start: &[f64], targets: &[f64]) -> Outcome {
                     xt[i * dim + a] += alpha * step[row * dim + a];
                 }
             }
-            let (et, evt, rt, rinft) = w.energy_and_residual(&xt);
-            if et.is_finite() && et <= energy - 1e-4 * alpha * slope {
-                accepted = Some((xt, et, evt, rt, rinft));
+            let (et, evt, rt, rinft, scalet) = w.energy_and_residual(&xt);
+            // The Armijo test compares energies, which carry a rounding error of order eps * scale. Once the
+            // decrease it asks for is below that, the comparison is decided by rounding: a step of any size can
+            // pass or fail by chance, and accepting a tiny one stalls Newton just above the tolerance. There the
+            // step is judged by the free residual instead, which Newton drives to zero: the largest step (first
+            // alpha tried) that lowers it is taken.
+            let resolution = 64.0 * f64::EPSILON * energy_scale.max(scalet);
+            let armijo_decides = 1e-4 * alpha * slope > resolution;
+            let accept = if armijo_decides {
+                et.is_finite() && et <= energy - 1e-4 * alpha * slope
+            } else {
+                rinft.is_finite() && rinft < rinf
+            };
+            if accept {
+                accepted = Some((xt, et, evt, rt, rinft, scalet));
                 break;
             }
             if rinft.is_finite() && best.as_ref().is_none_or(|bst| rinft < bst.0) {
-                best = Some((rinft, (xt, et, evt, rt, rinft)));
+                best = Some((rinft, (xt, et, evt, rt, rinft, scalet)));
             }
             alpha *= 0.5;
             out.backtracks += 1;
@@ -1005,7 +1019,7 @@ pub fn solve(p: &Problem<'_>, x_start: &[f64], targets: &[f64]) -> Outcome {
             Some(a) => Some(a),
             None => best.filter(|bst| bst.0 < rinf).map(|(_, trial)| trial),
         };
-        let Some((xn, en, evn, rn, rinfn)) = next else {
+        let Some((xn, en, evn, rn, rinfn, scalen)) = next else {
             out.status = Status::ResourceLimited;
             out.stop_reason = "line_search_stalled";
             break;
@@ -1015,6 +1029,7 @@ pub fn solve(p: &Problem<'_>, x_start: &[f64], targets: &[f64]) -> Outcome {
         evals = evn;
         r = rn;
         rinf = rinfn;
+        energy_scale = scalen;
         // Divergence: the load drives some node beyond any bounded configuration.
         let far: Vec<u32> = w
             .free

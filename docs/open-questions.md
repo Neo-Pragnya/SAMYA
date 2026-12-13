@@ -83,13 +83,6 @@ Open:
 - **Duplicated vertices** separate only in reconstruction; the network solve keeps one position per node. A
   solve on the split mesh would let the two sides of a tear move apart physically.
 - **`compare` for member reports** is not implemented.
-- **Line search near the floating-point floor.** The Armijo test on the total energy cannot see decreases below
-  the energy's rounding, so a tolerance close to that floor (about 5e-11 of the load) can end a trivial solve
-  `resource_limited`. The status is honest; parallel bundles written as networks then disagree with the exact
-  engine on those cases.
-- **Floating-point overflow in equilibrium.** Displacements above about 1e154, or stiffnesses near 1e308, make
-  member forces non-finite; the result says `converged` with those values `null`, and
-  `evaluate_members` then fails to build its typed report.
 - **Exact fracture with long denominators** has no size budget: the common denominators grow with the number of
   members times the digits per member (50 members with 4000-digit stiffnesses take about two minutes).
 
