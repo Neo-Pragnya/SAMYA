@@ -1,0 +1,5 @@
+# Every accepted finding below is an exception: it has an owner, a reason and a date by which someone must look at it
+# again. scripts/scan_dist.py blocks a release when a review date has passed, and lists any due within 30 days.
+[review]
+owner = "Neo-Pragnya maintainers"
+review_by = "2027-03-31"

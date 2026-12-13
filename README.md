@@ -1,0 +1,72 @@
+# SAMYA
+
+[![PyPI](https://img.shields.io/pypi/v/samya)](https://pypi.org/project/samya/)
+[![Python](https://img.shields.io/pypi/pyversions/samya)](https://pypi.org/project/samya/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+**Simulation and Analysis of Mesh Yield and Adaptation.** A modeling kernel for equilibrium, fracture and load
+redistribution in connected systems. It answers one question: *what can the remaining structure carry, and which
+constraints determine the answer?*
+
+SAMYA validates a versioned model, runs a solver on a frozen scenario, and returns a portable result with its
+assumptions, event history and SHA-256 digests. The numerical core is Rust; the Python package is a thin typed
+layer with no runtime dependencies. It never touches a live system, holds no credentials and runs offline.
+
+```bash
+pip install samya
+```
+
+```python
+import samya
+
+model = samya.CapacityModel(
+    model_id="guide-mirror",
+    unit="reads/min",
+    routes=(samya.Route(id="mirror", capacity=50, used=35, resources=("index",)),),
+    resources=(samya.Resource(id="index", headroom=6),),
+)
+outage = samya.OutageScenario(
+    scenario_id="primary-lost", demand=30, unit="reads/min",
+    fallback_routes=("mirror",), eligibility={"mirror": True},
+)
+result = samya.allocate_capacity(model, outage)
+print(result.status, result.recovered, result.unmet)   # partial 6 24
+print(result.limiting[0])                              # the shared index is the binding constraint
+```
+
+## What 0.1 does
+
+| Capability | Entry point | Packet |
+|---|---|---|
+| Capacity allocation for one approved fallback, with optional shared headroom. Inputs are tri-state: not modeled, unknown (`None`) or measured (`0` is a binding limit). Conserves `recovered + unmet == demand` | `samya.allocate_capacity` | SAM-CAPACITY |
+| Member laws (cable, strut, spring), signed axial force (tension positive), energy, free residual and support reactions; coincident nodes rejected | `samya.evaluate_members` | SAM-MEMBER |
+| Rupture protocols: `batch` and `sequential_largest_overload` with stable ID tie-break; rounds recorded before removal; solve budget gives `resource_limited` | `samya.solve_fracture` | SAM-CASCADE |
+| Quasi-static fracture of parallel members under force or extension control, exact rational arithmetic (`"48/5"`), strict overload | `samya.solve_fracture` | SAM-FRACTURE |
+| Paired comparison of two results (digests verified first) | `samya.compare` | — |
+
+Every result carries a `status`, the assumptions it made, `input_sha256` and `result_sha256`. Invalid input
+(negative quantities, mixed or undeclared units, duplicate IDs, coincident nodes, an unsupported schema major)
+raises `samya.ValidationError` or `samya.UnsupportedVersionError` with a stable `code`. A valid problem with a bad
+outcome (unknown capacity, no load path, an exhausted budget) is a status, never an exception.
+
+## Command line
+
+```bash
+samya capacity --model model.json --scenario outage.json
+samya fracture --request request.json --indent 2
+samya members --model network.json --scenario loads.json
+samya compare --baseline before.json --candidate after.json
+samya conformance-adapter < vector.json
+samya --version
+```
+
+## Evidence
+
+- Golden vectors: the specification's capacity (C01–C09) and fracture (F01–F06) suites pass through
+  `conformance/adapter.py`, from the development environment and from a fresh venv holding only the built wheel.
+- Every Stage A acceptance ID maps to a named test: see [docs/traceability.md](docs/traceability.md), which also
+  says what each test does not prove.
+- Speed: [benchmarks/results.md](benchmarks/results.md) holds measured numbers, including the cases where SAMYA is
+  slower than the pure-Python reference.
+
+Documentation: [docs/](docs/index.md). Changes: [CHANGELOG.md](CHANGELOG.md). Licence: MIT.
