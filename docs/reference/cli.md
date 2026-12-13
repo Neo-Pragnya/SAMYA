@@ -17,8 +17,7 @@ samya [--version] {capacity,fracture,members,compare,conformance-adapter} ...
 Exit codes: 0 on success; 2 on a SAMYA error (validation, unsupported version or feature, invalid JSON), with
 `{"code", "message", "path", "details"}` printed on stderr. `python -m samya` is the same program.
 
-<!-- discrete (Stage B) -->
-## Discrete solvers (Stage B)
+## Discrete solvers
 
 | Command | Inputs | Output |
 |---|---|---|
@@ -29,8 +28,7 @@ Exit codes: 0 on success; 2 on a SAMYA error (validation, unsupported version or
 
 Details: [discrete solvers reference](discrete.md).
 
-<!-- --- mechanics (Stage B) --- -->
-## Mechanics commands (Stage B)
+## Mechanics commands
 
 | Command | Inputs | Output |
 |---|---|---|

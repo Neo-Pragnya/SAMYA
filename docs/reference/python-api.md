@@ -60,16 +60,15 @@ produced it.
 `UnsupportedVersionError` (`unsupported.schema_version`) and `UnsupportedFeatureError`
 (`unsupported.feature`, `unsupported.operation`).
 
-<!-- discrete (Stage B) -->
-## Discrete solvers (Stage B)
+## Discrete solvers
 
-`allocate_capacity_many`, `solve_logistics`, `component_counts`, `evaluate_benchmark`, the new capacity inputs
+`allocate_capacity_many`, `solve_logistics`, `component_counts`, `component_counts_columns`,
+`evaluate_benchmark`, the multi-route capacity inputs
 (`Use`, `LatencyComponent`, route costs, resource kinds) and result fields (`Constraint`, `Incidence`,
 `RouteReport`, `Bounds`, `SearchStats`) are documented in the [discrete solvers reference](discrete.md).
-`AllocationStatus` gains `RESOURCE_LIMITED`.
+`AllocationStatus` includes `RESOURCE_LIMITED` for an exhausted multi-route search.
 
-<!-- --- mechanics (Stage B) --- -->
-## Mechanics (Stage B)
+## Mechanics
 
 - `solve_equilibrium(model, scenario) -> EquilibriumResult`: `model` is an `ElasticModel` with
   `topology=NETWORK` or a `Lattice`; `scenario` a `NetworkScenario(scenario_id, tolerance, loads=(NetworkLoad,
@@ -78,7 +77,8 @@ produced it.
   are parallel tuples (`node_ids`, `reactions_N`, `member_ids`, `forces_N`, `energies_J`, `states`, ...), with
   `force(id)`, `reaction(id)` and `position(id)` lookups, plus `active_set`, energies and `diagnostics`.
 - `solve_fracture(model, NetworkScenario)` (or `solve_network_fracture`) returns a `NetworkFractureResult`:
-  `state`, `removed_batches`, `surviving`, `rounds` (`NetworkRound`), `ledger`, `diagnostics`. The scenario's
+  `state`, `removed_batches`, `surviving`, `rounds` (`NetworkRound`, whose `pruned` lists members taken out
+  because they can carry no force, each with a `reason`), `ledger`, `diagnostics`. The scenario's
   `protocol`, `overload_rule`, `record`, `max_equilibrium_solves` and `threshold_band_N` set the cascade. A
   `LoadScenario` on a network model raises `ValidationError`.
 - `Lattice(model_id, kind, nx, ny, spacing_m=1.0, law="spring", stiffness=1000.0, strength=None | N | (min, max,

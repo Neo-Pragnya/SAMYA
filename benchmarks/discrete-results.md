@@ -1,4 +1,4 @@
-# Discrete Stage B benchmark results
+# Discrete solver benchmark results
 
 Measured by `benchmarks/discrete_bench.py` (best of 3 runs; one run for the per-problem loops at 10^6). Outputs were checked equal to the pure-Python implementation before each time was reported; for the capacity rows the check covers every row's status, recovered and unmet, and a sample of 1,000 sealed rows is checked byte-identical to the single call. Evidence label: executed benchmark on the machine below. Times are wall-clock and vary by a few percent between runs.
 
@@ -6,10 +6,10 @@ Measured by `benchmarks/discrete_bench.py` (best of 3 runs; one run for the per-
 - python: 3.12.11
 - rustc: rustc 1.100.0 (0ef1bc386 2026-11-09)
 - samya: 0.1.0
-- after: this tree at 342f5e8 plus the distance-graph parsing change committed in 481dfb7 (release wheel; installed samya: /Users/abhikanap/Documents/Repositories/SAMYA-Dhrithi-workbench/scratch/samya-discrete/after-venv/lib/python3.12/site-packages/samya)
-- before: Stage A wheel in /Users/abhikanap/Documents/Repositories/SAMYA-Dhrithi-workbench/scratch/samya-discrete/stage-a-venv/bin/python
+- after: this tree at 342f5e8 plus the distance-graph parsing change committed in 481dfb7 (release wheel)
+- before: an earlier samya 0.1 development wheel, run in a separate interpreter
 
-## Mandate target
+## Targets
 
 - Batch from Python lists, unsealed: 4.25x the Python loop per problem at 10^5. Target 10x: **MISSED**.
 - Batch from packed arrays, unsealed: 10.67x the Python loop per problem at 10^5. Target 10x: met.
@@ -23,27 +23,27 @@ Microseconds per problem. Speed-up is the reference loop's time divided by the r
 | Problems | Implementation | µs / problem | vs Python loop | gain |
 |---|---|---:|---:|---:|
 | 10,000 | python reference loop | 0.310 | 1.00x | — |
-| 10,000 | run_conformance loop: before (Stage A) | 22.407 | 0.01x | — |
+| 10,000 | run_conformance loop: before (earlier build) | 22.407 | 0.01x | — |
 | 10,000 | run_conformance loop: after | 16.113 | 0.02x | 1.39x |
-| 10,000 | allocate_capacity loop: before (Stage A) | 68.638 | 0.00x | — |
+| 10,000 | allocate_capacity loop: before (earlier build) | 68.638 | 0.00x | — |
 | 10,000 | allocate_capacity loop: after | 33.633 | 0.01x | 2.04x |
 | 10,000 | allocate_capacity_many, lists, unsealed | 0.140 | 2.21x | new |
 | 10,000 | allocate_capacity_many, packed, unsealed | 0.045 | 6.83x | new |
 | 10,000 | allocate_capacity_many, lists, sealed | 1.985 | 0.16x | new |
 | 10,000 | allocate_capacity_many, packed, sealed | 3.196 | 0.10x | new |
 | 100,000 | python reference loop | 0.417 | 1.00x | — |
-| 100,000 | run_conformance loop: before (Stage A) | 22.826 | 0.02x | — |
+| 100,000 | run_conformance loop: before (earlier build) | 22.826 | 0.02x | — |
 | 100,000 | run_conformance loop: after | 18.374 | 0.02x | 1.24x |
-| 100,000 | allocate_capacity loop: before (Stage A) | 72.620 | 0.01x | — |
+| 100,000 | allocate_capacity loop: before (earlier build) | 72.620 | 0.01x | — |
 | 100,000 | allocate_capacity loop: after | 37.940 | 0.01x | 1.91x |
 | 100,000 | allocate_capacity_many, lists, unsealed | 0.098 | 4.25x | new |
 | 100,000 | allocate_capacity_many, packed, unsealed | 0.039 | 10.67x | new |
 | 100,000 | allocate_capacity_many, lists, sealed | 1.642 | 0.25x | new |
 | 100,000 | allocate_capacity_many, packed, sealed | 1.677 | 0.25x | new |
 | 1,000,000 | python reference loop | 0.314 | 1.00x | — |
-| 1,000,000 | run_conformance loop: before (Stage A) | 44.962 | 0.01x | — |
+| 1,000,000 | run_conformance loop: before (earlier build) | 44.962 | 0.01x | — |
 | 1,000,000 | run_conformance loop: after | 17.476 | 0.02x | 2.57x |
-| 1,000,000 | allocate_capacity loop: before (Stage A) | — | — | — |
+| 1,000,000 | allocate_capacity loop: before (earlier build) | — | — | — |
 | 1,000,000 | allocate_capacity loop: after | — | — | — |
 | 1,000,000 | allocate_capacity_many, lists, unsealed | 0.078 | 4.04x | new |
 | 1,000,000 | allocate_capacity_many, packed, unsealed | 0.006 | 56.26x | new |
@@ -77,6 +77,8 @@ Same algorithm in both: successive shortest paths with Dijkstra and potentials o
 
 ## Component counts (union-find)
 
+Superseded: these rows predate the faster graph parser and the column entry point. See `boundary-results.md` for current numbers.
+
 Same algorithm in both: sort edges by distance, sweep thresholds with union by size and path halving, record merge distances for 0-dimensional persistence. Counts and the persistence multiset were checked equal. The SAMYA side uses exact decimals and also computes the topology digest; partitions are off.
 
 | Instance | pure Python (s) | samya (s) | speed-up |
@@ -99,9 +101,9 @@ Misses:
 - **Sealed batch: 0.25x at 10^5, slower than the Python loop. Target missed.** A sealed row is the full
   `samya.allocation-result/1` document (about 1.1 KB of canonical JSON, two SHA-256 digests), not three
   numbers. That costs about 1.2–1.7 µs per row, even in parallel. Against the single call it does what the
-  mandate asks: the same sealed bytes at 1.6 µs per row instead of 18 µs (run_conformance) or 38 µs
+  target asks: the same sealed bytes at 1.6 µs per row instead of 18 µs (run_conformance) or 38 µs
   (allocate_capacity).
-- **Single call: 18.4 µs per problem at 10^5, 1.24x faster than Stage A** (22.8 µs). The core part fell from
+- **Single call: 18.4 µs per problem at 10^5, 1.24x faster than the earlier build** (22.8 µs). The core part fell from
   about 18.8 µs to 8.4 µs per call (`cargo run --release --example profile_capacity`). The rest is Python:
   JSON encoding of the request, decoding the result, and building dataclasses. It is still about 40x slower per
   problem than the pure-Python reference loop, which returns three fields. The typed `allocate_capacity` call

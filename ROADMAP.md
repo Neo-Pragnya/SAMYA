@@ -1,19 +1,51 @@
 # Roadmap
 
-Nothing here is promised until it is released.
+Work planned after 0.1.0. Nothing here is promised for a particular release; items move into the changelog when
+they ship with tests and, where speed is involved, committed measurements.
 
-## Now — 0.1 reference kernel
+## Integrations with other tools
 
-Single-fallback capacity allocation, member laws with residuals and reactions, batch and sequential rupture
-protocols, and exact parallel-member fracture under force and extension control. See [CHANGELOG.md](CHANGELOG.md).
+- Read and write models in formats other tools already produce: graph exchange formats (GraphML, edge-list
+  CSV), NumPy and Arrow columns for every column-shaped input, and finite-element style node and element
+  tables for networks.
+- Adapters that turn a monitoring or inventory export into a `samya.capacity-model/1` document offline, so a
+  model can be rebuilt from data the user already holds. SAMYA itself stays offline and holds no credentials.
+- A result viewer that renders sealed results (event history, binding constraints, per-round forces) without
+  re-running the solver, and verifies each seal before it draws anything.
 
-## Next — 0.2 generalized models
+## Dynamic fracture
 
-| Area | What |
-|---|---|
-| Elastic networks | Pin-jointed networks in 1–3 dimensions with an iterative equilibrium solver that honours tension-only and compression-only members, residual and reaction reports, and the same rupture protocols on networks. Must reproduce the exact parallel-member results within tolerance. |
-| Shared resources | Several routes and shared resources with integer costs: maximize completed units, then minimize cost, then a declared stable route order; an explicit work budget. |
-| Time-expanded flow | Facility-time networks, integer min-cost max-flow, inclusive deadlines at seconds resolution. |
-| Graph geometry | Distance graphs, connected components across thresholds, relabeling invariance. |
-| Baselines | Benchmark manifests with a declared baseline, temporal cut-off and paired reports that keep negative results. |
-| Lattice experiments | A reproducible lattice protocol with conserved tracer weights and inverted-triangle detection. |
+- The cascade is quasi-static: each round is a new equilibrium. A dynamic variant would integrate motion in
+  time after a member breaks (explicit or implicit time stepping with damping), so load can overshoot and
+  break members a static cascade keeps.
+- Open points: the time-step rule, how to record a run so it reproduces bit for bit, and which statuses apply
+  when an integration does not settle.
+
+## Alternate strength laws
+
+- Today a member breaks when its working force passes one strength value. Planned: strain-based limits,
+  strength that depends on load duration or cycle count (fatigue), and seeded statistical strengths beyond the
+  uniform range lattices use now (for example Weibull).
+- Each law needs a stated threshold rule, the same exact-or-banded comparison the current rule has, and golden
+  vectors before it is offered.
+
+## An npm / WebAssembly build
+
+- `samya-core` has no I/O and no unsafe code, so it can compile to WebAssembly. A package for Node and browsers
+  would expose the same JSON-text entry point and return byte-identical sealed results.
+- Open points: thread-pool behaviour without shared memory (a single-threaded fallback gives the same bytes),
+  and binary size.
+
+## crates.io publication of samya-core
+
+- Publish `samya-core` so Rust programs can call the solvers directly. Before that: a reviewed public Rust API
+  (the crate's public surface was shaped for the Python binding), semver rules for the crate separate from the Python
+  package, and documentation examples that compile.
+
+## Known limits carried forward
+
+- Network cascades on large lattices that tear apart often end `resource_limited`: pruning removes members
+  that can carry no force, but collective mechanisms remain (`docs/open-questions.md`).
+- The multi-route search proves optimality up to about 16–20 routes within the default node budget
+  (`benchmarks/search-results.md`).
+- Further open questions are listed in `docs/open-questions.md`.

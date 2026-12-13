@@ -1,6 +1,6 @@
 # Exact fracture performance
 
-The exact parallel-member engine returns the same bytes and digests as in Stage A; only the way it gets there
+The exact parallel-member engine returns the same bytes and digests as the reference engine; only the way it gets there
 changed. Measurements are in `benchmarks/mechanics-results.md`.
 
 ## Where the time went
@@ -28,8 +28,8 @@ member per round.
 
 ## What did not change
 
-Result documents, digests, golden vectors F01–F06, error codes and the Stage A tests are unchanged. A
-property test compares the fast engine with the Stage A engine byte for byte on random models across both
+Result documents, digests, golden vectors F01–F06, error codes and the reference tests are unchanged. A
+property test compares the fast engine with the reference engine byte for byte on random models across both
 protocols, both control modes, both overload rules and all record modes.
 
 ## Known limits

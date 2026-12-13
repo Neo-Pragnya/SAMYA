@@ -6,7 +6,7 @@ with `unsupported.schema_version` before any other field is read. Unknown fields
 | Schema | Role |
 |---|---|
 | `samya.capacity-model/1` | routes (`id`, `capacity`, `used`, optional `resources`), shared `resources` (`id`, `headroom`), `unit` |
-| `samya.outage-scenario/1` | `lost_route`, `demand`, `unit`, `fallback_routes` (exactly one in 0.1), `eligibility`, optional `as_of`, `eligibility_ref`, `window`, `model_sha256` |
+| `samya.outage-scenario/1` | `lost_route`, `demand`, `unit`, `fallback_routes` (one or more), `eligibility`, optional `as_of`, `eligibility_ref`, `window`, `model_sha256` |
 | `samya.allocation-result/1` | output of `allocate_capacity` |
 | `samya.elastic-model/1` | `units` (`force: N`, `length: m`), `topology` (`parallel` or `network`), `members`; for networks also `dimension`, `nodes`, `supports` |
 | `samya.load-scenario/1` | `control` (`mode`, `value`, `unit`) for fracture; `loads` and `tolerance` for a member check; optional `protocol`, `overload_rule`, `record`, `budget` |
@@ -40,8 +40,7 @@ with `unsupported.schema_version` before any other field is read. Unknown fields
 
 More examples are in `acceptance/fixtures/projects/models/` and `conformance/vectors.json`.
 
-<!-- --- mechanics (Stage B) --- -->
-## Mechanics schemas (Stage B)
+## Mechanics schemas
 
 | Schema | Role |
 |---|---|

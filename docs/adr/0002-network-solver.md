@@ -1,6 +1,6 @@
 # ADR 0002: Newton with incomplete-Cholesky conjugate gradients for network equilibrium
 
-Status: accepted (0.1.0, Stage B)
+Status: accepted (0.1.0)
 
 ## Context
 

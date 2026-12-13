@@ -3,7 +3,7 @@
 Measured by `benchmarks/boundary_bench.py` (best of 3). Evidence label: executed benchmark on the machine below. Every SAMYA answer was checked equal to the pure-Python reference before its time was reported. Times are seconds; the figure in brackets is the reference time divided by the row's time (below 1.00x means slower than pure Python). The pure-Python reference returns only counts and merge distances; SAMYA returns a sealed result with input, topology and result digests and the full filtration (one level per distinct distance).
 
 - Machine: macOS-27.2.1-arm64-arm-64bit, arm64; Python 3.12.11; samya 0.1.0
-- Before: the release wheel of commit 92b0895 (the merged tree before this change), same machine and script
+- Before: the release wheel of commit 92b0895 (the tree before the column entry point and parser changes), same machine and script
 
 ## Component counts (10 thresholds, partitions off)
 

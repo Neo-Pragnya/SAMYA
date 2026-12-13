@@ -9,10 +9,10 @@ Measured by `benchmarks/bench.py` (best of 3 runs, seconds). Outputs of every im
 
 | Case | Size | python-reference (s) | samya Python API (s) | samya-core Rust only (s) | speed-up (API / Rust) |
 |---|---|---:|---:|---:|---:|
-| fracture, parallel members (batch) | 1,000 members, 5 rounds, equilibrium | 0.0032 | 0.0029 | 0.0030 | 1.12x / 1.09x |
-| fracture, parallel members (batch) | 10,000 members, 9 rounds, equilibrium | 0.0582 | 0.0351 | 0.0334 | 1.66x / 1.74x |
-| fracture, parallel members (batch) | 50,000 members, 8 rounds, equilibrium | 0.2627 | 0.1888 | 0.1756 | 1.39x / 1.50x |
-| fracture, full round record | 10,000 members, 9 rounds | 0.0580 | 0.5717 | 0.1858 | 0.10x / 0.31x |
-| fracture, full round record | 50,000 members, 8 rounds | 0.2644 | 2.9518 | 0.8561 | 0.09x / 0.31x |
-| capacity, single-route allocations | 10,000 independent problems | 0.0029 | 0.2145 | 0.1723 | 0.01x / 0.02x |
-| capacity, single-route allocations | 100,000 independent problems | 0.0307 | 2.1257 | 1.7456 | 0.01x / 0.02x |
+| fracture, parallel members (batch) | 1,000 members, 5 rounds, equilibrium | 0.0033 | 0.0016 | 0.0038 | 1.98x / 0.87x |
+| fracture, parallel members (batch) | 10,000 members, 9 rounds, equilibrium | 0.0563 | 0.0164 | 0.0171 | 3.43x / 3.30x |
+| fracture, parallel members (batch) | 50,000 members, 8 rounds, equilibrium | 0.2539 | 0.0861 | 0.0771 | 2.95x / 3.29x |
+| fracture, full round record | 10,000 members, 9 rounds | 0.0552 | 0.0088 | 0.0328 | 6.27x / 1.68x |
+| fracture, full round record | 50,000 members, 8 rounds | 0.2526 | 0.0424 | 0.1445 | 5.95x / 1.75x |
+| capacity, single-route allocations | 10,000 independent problems | 0.0031 | 0.2482 | 0.1009 | 0.01x / 0.03x |
+| capacity, single-route allocations | 100,000 independent problems | 0.0301 | 3.0630 | 1.0247 | 0.01x / 0.03x |

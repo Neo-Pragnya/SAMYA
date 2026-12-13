@@ -1,9 +1,8 @@
 # Several fallback routes and shared resources
 
 `allocate_capacity` takes the multi-route path when a scenario names more than one fallback route, or when the
-model uses any Stage B feature (`uses`, `cost`, `latency_ms`, a concurrency resource). With one fallback and
-none of these features it keeps the single-route path from 0.1 Stage A, and its results are byte-identical to
-the 0.1 Stage A results.
+model uses any multi-route feature (`uses`, `cost`, `latency_ms`, a concurrency resource). With one fallback and
+none of these features it keeps the single-route path, and its results are byte-identical to that path's results.
 
 ## The model
 
@@ -27,7 +26,7 @@ the 0.1 Stage A results.
   missing input is named, for example `routes/B/uses/pool/occupancy_s`.
 - `occupancy_s` on a rate resource, a rate unit over a different period from the model unit, and a `cost`
   without a model `cost_unit` are `validation.units`.
-- A Stage A `resources: [...]` list that names a concurrency resource is `validation.units`.
+- A plain `resources: [...]` list that names a concurrency resource is `validation.units`.
 
 ## Eligibility and deadlines remove variables
 

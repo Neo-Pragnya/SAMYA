@@ -1,6 +1,6 @@
 # Discrete solvers: reference
 
-The functions, types, statuses, schemas and commands added in 0.1 Stage B. Every result is sealed: it carries
+The functions, types, statuses, schemas and commands of the discrete solvers. Every result is sealed: it carries
 `input_sha256` and its own `result_sha256` over canonical JSON (sorted keys, compact separators, ASCII
 escapes). All numbers are exact: integers, or decimal strings where noted.
 
@@ -26,7 +26,7 @@ are written once as canonical text (and a fracture result's `rounds` come back d
 
 ## Capacity: new inputs
 
-| Type | Fields added in Stage B |
+| Type | Fields added for multi-route allocation |
 |---|---|
 | `Route` | `uses: tuple[Use, ...] = ()`, `cost: int \| None`, `latency_ms: tuple[LatencyComponent, ...] \| None` |
 | `Use` | `resource: str`, `amount: int = 1`, `occupancy_s: int \| None \| ABSENT = ABSENT` (`None` = unknown) |

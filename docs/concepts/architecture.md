@@ -52,7 +52,7 @@ reductions, rendering exact fracture rounds) run in one dedicated worker pool, n
 The variable is read once, when the pool is first used (the first solve in a process). Results never depend on
 the pool size: every parallel reduction is ordered. The cap of 8 is measured: see `benchmarks/README.md`.
 
-## Where Stage B fits
+## Adding a solver
 
 New solvers are new modules under `samya-core` plus a new arm in `api.rs`; the envelope, digests, schemas and
 error codes are shared. An iterative equilibrium backend implements `EquilibriumBackend` in `mechanics/`.

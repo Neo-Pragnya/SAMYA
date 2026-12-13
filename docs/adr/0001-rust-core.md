@@ -6,8 +6,8 @@ Status: accepted (0.1.0)
 
 SAMYA's solvers must give the same answer on every platform and every run, because results are sealed with a
 SHA-256 digest and compared later. Fracture cascades compare forces with strengths at the exact boundary
-(`T = T_max`), so floating-point rounding can change which members fail. A later stage adds an iterative
-equilibrium backend and larger networks, where speed matters.
+(`T = T_max`), so floating-point rounding can change which members fail. An iterative equilibrium backend
+for larger networks was planned from the start (ADR 0002), and there speed matters.
 
 ## Decision
 

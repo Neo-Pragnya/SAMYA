@@ -34,12 +34,12 @@ Machine: {'machine': 'Darwin 27.2.0 arm64, Apple M3 Ultra, 32 logical CPUs', 'py
 | 996,480 | equilibrium | 9 / 2446 | did not run | 44.028 | 36.876 | 1.19 |
 | ~1,000,000 | cascade | not run (above --cascade-limit) | | | | |
 
-## Against the mandate
+## Against the targets
 
 - Exact parallel fracture, 5·10^4 members, summary mode: **10.9x** the pure-Python reference (target ≥10x): met,
   narrowly; in events mode 11.3x. At 10^4 members it is 7.6x and at 10^3 only 1.5x: at small sizes the fixed cost
   of the JSON boundary dominates. The first (cold) call at 5·10^4 is 4.4x.
-- Full-record mode, 5·10^4 members: 7.1x faster than the reference (target: no slower): met. Against Stage A the
+- Full-record mode, 5·10^4 members: 7.1x faster than the reference (target: no slower): met. Against the earlier build the
   full record is 58.6x faster.
 - Network equilibrium of 10^5 members: **3.4 s** through the Python API (target: seconds): met. Separate runs on
   the same machine measured 1.6–3.6 s, depending mostly on how many cores rayon used and how loaded they were.
@@ -50,8 +50,8 @@ Machine: {'machine': 'Darwin 27.2.0 arm64, Apple M3 Ultra, 32 logical CPUs', 'py
   `docs/open-questions.md`).
 - The pure-Python network reference (same algorithm) ran only up to 10^4 members; there it is about 50x slower
   than SAMYA, and its forces agree with the core within 1e-3 N.
-- No "before" row exists for the sequential protocol: Stage A has no events record, and its summary record is
-  O(N·rounds) by format (8.6 s at 10^4 members in Stage A).
+- No "before" row exists for the sequential protocol: the earlier build has no events record, and its summary record is
+  O(N·rounds) by format (8.6 s at 10^4 members there).
 
 
 ## Cascade pruning between rounds
