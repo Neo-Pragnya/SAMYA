@@ -58,6 +58,7 @@ export const DOC_NAV: { section: string; items: string[]; shapes: string; tint: 
       "concepts/benchmark-protocol",
       "concepts/network-equilibrium",
       "concepts/exact-fracture-performance",
+      "concepts/resource-use",
     ],
     shapes: "hex>triangle",
     tint: "indigo",
@@ -88,6 +89,7 @@ export const DOC_TITLES: Record<string, string> = {
   "concepts/logistics": "Time-expanded logistics",
   "concepts/multi-route-allocation": "Several routes, shared resources",
   "concepts/network-equilibrium": "Network equilibrium and cascade",
+  "concepts/resource-use": "Resource use",
   "concepts/results-and-statuses": "Results and statuses",
   "guides/elastic-experiment": "Elastic data-space experiment",
   "guides/getting-started": "Getting started",
@@ -212,8 +214,8 @@ export const NOT_DONE: { title: string; text: string }[] = [
  *   `samya.<kind>/1` names appear in docs/.
  * - CLI commands: subcommands registered in python/samya/cli.py (_COMMANDS, its update, _SINGLE and
  *   conformance-adapter) = 13, the same 13 listed in the README.
- * - Rust and Python tests: `#[test]` functions in crates/ (114, proptest blocks included) plus `def test_`
- *   functions in tests/ (143) = 257. Parametrized cases and the 41 Gherkin scenarios in acceptance/ are not counted.
+ * - Rust and Python tests: `#[test]` functions in crates/ (115, proptest blocks included) plus `def test_`
+ *   functions in tests/ (169) = 284. Parametrized cases and the 41 Gherkin scenarios in acceptance/ are not counted.
  */
 export const STATS: { label: string; value: string; tint: string }[] = [
   { label: "Acceptance criteria, each with passing named tests", value: "41", tint: "verdigris" },
@@ -221,7 +223,7 @@ export const STATS: { label: string; value: string; tint: string }[] = [
   { label: "Public API functions", value: "16", tint: "indigo" },
   { label: "Versioned record schemas", value: "24", tint: "saffron" },
   { label: "CLI commands", value: "13", tint: "graphite" },
-  { label: "Rust and Python test functions", value: "257", tint: "verdigris" },
+  { label: "Rust and Python test functions", value: "284", tint: "verdigris" },
 ];
 
 /**
@@ -253,7 +255,7 @@ export const BENCH: { case: string; size: string; speedup: string; source: strin
     against: "pure Python, same algorithm",
   },
   {
-    case: "Multi-route search, same algorithm and budget",
+    case: "Multi-route search, same algorithm and budget (the search before the LP bound; the shipped search is newer)",
     size: "10–64 routes",
     speedup: "32–58x",
     source: "discrete-results.md",
