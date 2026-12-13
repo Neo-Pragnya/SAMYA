@@ -22,10 +22,11 @@ fn main() {
         "kind": "triangulated", "nx": nx, "ny": ny, "spacing_m": 1.0,
         "law": "spring", "stiffness": 1000.0, "supports": "bottom",
     });
-    if cascade {
-        model["strength"] = json!({"min": 20.0, "max": 40.0, "seed": 11});
-    }
     let per_node = 30.0 / (nx as f64).sqrt();
+    if cascade {
+        // The same settings as benchmarks/mechanics.py.
+        model["strength"] = json!({"min": 1.6 * per_node, "max": 5.0 * per_node, "seed": 11});
+    }
     let loads: Vec<Value> = (0..nx)
         .map(|c| {
             json!({"node": format!("n{:05}_{c:05}", ny - 1), "force": [0.2 * per_node, per_node], "unit": "N"})
@@ -40,6 +41,9 @@ fn main() {
         scenario["protocol"] = json!("batch");
         scenario["overload_rule"] = json!("strict");
         scenario["record"] = json!("events");
+        if nx > 100 {
+            scenario["budget"] = json!({"max_equilibrium_solves": 5});
+        }
         "solve_fracture"
     } else {
         "solve_equilibrium"
