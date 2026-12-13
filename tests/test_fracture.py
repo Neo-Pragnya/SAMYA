@@ -116,3 +116,17 @@ def test_fracture_round_trip_and_compare() -> None:
     assert samya.ElasticModel.from_dict(three_cables().to_dict()) == three_cables()
     s = load(Control.extension("0.35"), budget=3)
     assert samya.LoadScenario.from_dict(s.to_dict()) == s
+
+
+def test_summary_record_keeps_only_overloaded_rows() -> None:
+    """``Record.SUMMARY`` keeps the full event history but only the overloaded members' forces."""
+    s = samya.LoadScenario(
+        scenario_id="summary", control=Control.force("10.5"), record=samya.Record.SUMMARY
+    )
+    summary = samya.solve_fracture(three_cables(), s)
+    full = samya.solve_fracture(three_cables(), load(Control.force("10.5")))
+    assert summary.record is samya.Record.SUMMARY and full.record is samya.Record.FULL
+    assert summary.removed_batches == full.removed_batches
+    assert [rd.active for rd in summary.rounds] == [rd.active for rd in full.rounds]
+    assert [[m.id for m in rd.members] for rd in summary.rounds] == [["A"], ["B"], ["C"]]
+    assert samya.LoadScenario.from_dict(s.to_dict()) == s

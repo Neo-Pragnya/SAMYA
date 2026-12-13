@@ -85,6 +85,8 @@ def test_cascade_ac04_budget_exhausted_is_resource_limited_without_new_fracture(
 def test_force_control_conserves_load_every_round() -> None:
     r = samya.solve_fracture(three_cables(), load(Control.force("10.5")))
     assert all(rd.reaction_n == Fraction(21, 2) for rd in r.rounds)
+    # Independent of the core's own ledger: the member forces of every round add up to the applied load.
+    assert all(sum(m.force_n for m in rd.members) == Fraction(21, 2) for rd in r.rounds)
     assert r.ledger["rounds_conserve_load"] is True
     assert r.ledger["unmet_N"] == "21/2"
 

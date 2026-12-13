@@ -96,11 +96,23 @@ impl OverloadRule {
             OverloadRule::Inclusive => "inclusive",
         }
     }
+}
 
-    fn breaks(self, force: &Exact, strength: &Exact) -> bool {
+/// How much of each round the result records.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Record {
+    /// Every active member's force in every round.
+    Full,
+    /// Only the overloaded members of each round (the rest of the round record is kept).
+    Summary,
+}
+
+impl Record {
+    /// Stable string form.
+    pub fn as_str(self) -> &'static str {
         match self {
-            OverloadRule::Strict => force > strength,
-            OverloadRule::Inclusive => force >= strength,
+            Record::Full => "full",
+            Record::Summary => "summary",
         }
     }
 }
@@ -140,6 +152,8 @@ pub struct FractureScenario {
     pub overload_rule: OverloadRule,
     /// Maximum number of equilibrium solves, if limited.
     pub max_equilibrium_solves: Option<u64>,
+    /// Round detail recorded in the result.
+    pub record: Record,
     /// Scenario digest.
     pub sha256: String,
 }
@@ -169,6 +183,20 @@ pub trait EquilibriumBackend {
     fn name(&self) -> &'static str;
 }
 
+/// Σk of a member set. Integer stiffnesses are added as integers (no gcd per addition).
+pub fn stiffness_sum(members: &[&ParallelMember]) -> Exact {
+    let mut integers = num_bigint::BigInt::zero();
+    let mut rest = Exact::zero();
+    for m in members {
+        if num_traits::One::is_one(m.stiffness.denom()) {
+            integers += m.stiffness.numer();
+        } else {
+            rest += &m.stiffness;
+        }
+    }
+    rest + Exact::from_integer(integers)
+}
+
 /// Closed-form equilibrium for parallel members: `e = F / Σk` or the prescribed extension.
 #[derive(Debug, Default, Clone, Copy)]
 pub struct ExactParallel;
@@ -176,10 +204,7 @@ pub struct ExactParallel;
 impl EquilibriumBackend for ExactParallel {
     fn solve(&mut self, active: &[&ParallelMember], control: &Control) -> Solve {
         let extension = match control {
-            Control::Force(f) => {
-                let total: Exact = active.iter().map(|m| m.stiffness.clone()).sum();
-                f / total
-            }
+            Control::Force(f) => f / stiffness_sum(active),
             Control::Extension(e) => e.clone(),
         };
         Solve::Converged { extension }
@@ -232,6 +257,7 @@ pub fn parse_parallel(doc: &Value) -> Result<ParallelModel> {
     check_sources(o, path)?;
     let mp = child(path, "members");
     let mut members: Vec<ParallelMember> = Vec::new();
+    let mut seen = std::collections::BTreeSet::new();
     for (i, item) in as_array(required(o, "members", path)?, &mp)?
         .iter()
         .enumerate()
@@ -249,7 +275,7 @@ pub fn parse_parallel(doc: &Value) -> Result<ParallelModel> {
         }
         let stiffness = exact_positive(required(mo, "stiffness", &ip)?, &child(&ip, "stiffness"))?;
         let strength = exact_positive(required(mo, "strength", &ip)?, &child(&ip, "strength"))?;
-        if members.iter().any(|m| m.id == id) {
+        if !seen.insert(id.clone()) {
             return Err(SamyaError::new(
                 ErrorCode::DuplicateId,
                 child(&ip, "id"),
@@ -292,6 +318,7 @@ pub fn parse_scenario(doc: &Value, model: &ParallelModel) -> Result<FractureScen
             "protocol",
             "overload_rule",
             "budget",
+            "record",
         ],
         path,
     )?;
@@ -368,12 +395,25 @@ pub fn parse_scenario(doc: &Value, model: &ParallelModel) -> Result<FractureScen
             Some(n)
         }
     };
+    let record = match o.get("record").and_then(Value::as_str) {
+        None if o.get("record").is_none() => Record::Full,
+        Some("full") => Record::Full,
+        Some("summary") => Record::Summary,
+        _ => {
+            return Err(SamyaError::new(
+                ErrorCode::Field,
+                child(path, "record"),
+                "record must be \"full\" or \"summary\"",
+            ))
+        }
+    };
     Ok(FractureScenario {
         scenario_id,
         control,
         protocol,
         overload_rule,
         max_equilibrium_solves,
+        record,
         sha256: digest(doc),
     })
 }
@@ -388,7 +428,24 @@ pub fn solve_with(
     scenario: &FractureScenario,
     backend: &mut dyn EquilibriumBackend,
 ) -> Value {
+    // Per member, the integer factors of the overload test (see below), computed once.
+    // Lookup only (never iterated), so a HashMap does not affect output order.
+    let factors: std::collections::HashMap<&str, (num_bigint::BigInt, num_bigint::BigInt)> = model
+        .members
+        .iter()
+        .map(|m| {
+            (
+                m.id.as_str(),
+                (
+                    m.stiffness.numer() * m.strength.denom(),
+                    m.strength.numer() * m.stiffness.denom(),
+                ),
+            )
+        })
+        .collect();
     let mut active: Vec<&ParallelMember> = model.members.iter().collect();
+    // Running Σk of the active set: subtract removed members instead of re-adding N rationals per round.
+    let mut total_k: Exact = stiffness_sum(&active);
     let rule = scenario.overload_rule;
     let mut rounds: Vec<Value> = Vec::new();
     let mut batches: Vec<Vec<String>> = Vec::new();
@@ -431,18 +488,32 @@ pub fn solve_with(
                 break (FractureState::ResourceLimited, None, None);
             }
         };
-        let forces: Vec<Exact> = active.iter().map(|m| &m.stiffness * &e).collect();
-        let total: Exact = forces.iter().cloned().sum();
-        let overloaded: Vec<usize> = (0..active.len())
-            .filter(|&i| rule.breaks(&forces[i], &active[i].strength))
+        // Every member shares e = p/q (q > 0). With k = kn/kd and T_max = sn/sd, the member force k·e exceeds
+        // T_max exactly when kn·p·sd > sn·q·kd: integer products, no gcd and no rational comparison per member.
+        let (p, q) = (e.numer(), e.denom());
+        // Reaction = Σk · e (equal to the sum of member forces).
+        let total: Exact = &total_k * &e;
+        let is_over: Vec<bool> = active
+            .iter()
+            .map(|m| {
+                let (a, b) = &factors[m.id.as_str()];
+                let lhs = a * p;
+                let rhs = b * q;
+                match rule {
+                    OverloadRule::Strict => lhs > rhs,
+                    OverloadRule::Inclusive => lhs >= rhs,
+                }
+            })
             .collect();
+        let overloaded: Vec<usize> = (0..active.len()).filter(|&i| is_over[i]).collect();
+        let force = |i: usize| &active[i].stiffness * &e;
         let removed: Vec<usize> = match scenario.protocol {
             Protocol::Batch => overloaded.clone(),
             Protocol::SequentialLargestOverload => {
                 // `active` is sorted by ID, so the first maximum is the smallest ID among ties.
                 let mut best: Option<(usize, Exact)> = None;
                 for &i in &overloaded {
-                    let over = &forces[i] - &active[i].strength;
+                    let over = force(i) - &active[i].strength;
                     if best.as_ref().is_none_or(|(_, b)| over > *b) {
                         best = Some((i, over));
                     }
@@ -450,18 +521,18 @@ pub fn solve_with(
                 best.map(|(i, _)| vec![i]).unwrap_or_default()
             }
         };
-        let member_rows: Vec<Value> = active
-            .iter()
-            .enumerate()
-            .map(|(i, m)| {
-                json!({
-                    "id": m.id,
-                    "force_N": exact::format(&forces[i]),
-                    "strength_N": exact::format(&m.strength),
-                    "overloaded": overloaded.contains(&i),
-                })
+        let row = |i: usize| {
+            json!({
+                "id": active[i].id,
+                "force_N": exact::format(&force(i)),
+                "strength_N": exact::format(&active[i].strength),
+                "overloaded": is_over[i],
             })
-            .collect();
+        };
+        let member_rows: Vec<Value> = match scenario.record {
+            Record::Full => (0..active.len()).map(row).collect(),
+            Record::Summary => overloaded.iter().map(|&i| row(i)).collect(),
+        };
         let removed_ids: Vec<String> = removed.iter().map(|&i| active[i].id.clone()).collect();
         rounds.push(json!({
             "round": rounds.len() + 1,
@@ -475,8 +546,16 @@ pub fn solve_with(
             break (FractureState::Equilibrium, Some(total), Some(e));
         }
         batches.push(removed_ids);
-        let drop: Vec<&str> = removed.iter().map(|&i| active[i].id.as_str()).collect();
-        active.retain(|m| !drop.contains(&m.id.as_str()));
+        let mut keep = vec![true; active.len()];
+        for &i in &removed {
+            keep[i] = false;
+            total_k -= &active[i].stiffness;
+        }
+        let mut index = 0;
+        active.retain(|_| {
+            index += 1;
+            keep[index - 1]
+        });
     };
 
     diagnostics.insert("equilibrium_solves".into(), json!(solves));
@@ -535,6 +614,7 @@ pub fn solve_with(
     );
     out.insert("protocol".into(), json!(scenario.protocol.as_str()));
     out.insert("overload_rule".into(), json!(rule.as_str()));
+    out.insert("record".into(), json!(scenario.record.as_str()));
     out.insert("rounds".into(), Value::Array(rounds));
     out.insert("ledger".into(), ledger);
     out.insert("diagnostics".into(), Value::Object(diagnostics));
@@ -718,6 +798,21 @@ mod tests {
         assert_eq!(r["rounds"], json!([]));
         assert_eq!(r["diagnostics"]["backend_iterations"], 500);
         assert_eq!(r["diagnostics"]["last_residual_N"], "3/10");
+    }
+
+    #[test]
+    fn summary_record_keeps_history_and_overloaded_rows() {
+        let mut s = scenario("force", "10.5", "batch");
+        s["record"] = json!("summary");
+        let summary = run(&abc(["3", "5", "8"]), &s);
+        let full = run(&abc(["3", "5", "8"]), &scenario("force", "10.5", "batch"));
+        assert_eq!(summary["removed_batches"], full["removed_batches"]);
+        assert_eq!(
+            summary["rounds"][1]["members"],
+            json!([{"id": "B", "force_N": "21/4", "strength_N": "5", "overloaded": true}])
+        );
+        assert_eq!(summary["rounds"][1]["active"], json!(["B", "C"]));
+        assert_eq!(full["rounds"][1]["members"].as_array().unwrap().len(), 2);
     }
 
     #[test]

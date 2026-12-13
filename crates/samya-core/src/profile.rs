@@ -118,6 +118,8 @@ pub fn fracture_documents(input: &Value) -> Result<(Value, Value)> {
         "control": {"mode": mode, "value": required(o, "value", path)?, "unit": unit},
         "protocol": "batch",
         "overload_rule": "strict",
+        // The profile compares state, batches and reaction only; the per-member rows of survivors are not needed.
+        "record": "summary",
     });
     Ok((model, scenario))
 }

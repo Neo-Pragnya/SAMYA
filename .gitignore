@@ -40,3 +40,7 @@ scan-report/
 graphify-out/
 trivy-*.json
 trivy-results.sarif
+.wheel-only-venv/
+scan-dist/
+sbom.cdx.json
+benchmarks/.inputs/

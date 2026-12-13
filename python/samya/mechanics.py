@@ -43,6 +43,7 @@ __all__ = [
     "NodeState",
     "OverloadRule",
     "Protocol",
+    "Record",
     "Tolerance",
     "Topology",
     "Units",
@@ -88,6 +89,13 @@ class OverloadRule(StrEnum):
 
     STRICT = "strict"
     INCLUSIVE = "inclusive"
+
+
+class Record(StrEnum):
+    """Round detail in a fracture result: every member (``FULL``) or only the overloaded ones (``SUMMARY``)."""
+
+    FULL = "full"
+    SUMMARY = "summary"
 
 
 class FractureState(StrEnum):
@@ -277,6 +285,7 @@ class LoadScenario:
     protocol: Protocol | None = None
     overload_rule: OverloadRule | None = None
     max_equilibrium_solves: int | None = None
+    record: Record | None = None
     loads: tuple[Load, ...] = ()
     tolerance: Tolerance | None = None
     model_sha256: str | None = None
@@ -294,6 +303,8 @@ class LoadScenario:
             out["overload_rule"] = self.overload_rule.value
         if self.max_equilibrium_solves is not None:
             out["budget"] = {"max_equilibrium_solves": self.max_equilibrium_solves}
+        if self.record is not None:
+            out["record"] = self.record.value
         if self.loads:
             out["loads"] = [
                 {"node": ld.node, "force": list(ld.force), "unit": "N"} for ld in self.loads
@@ -316,6 +327,7 @@ class LoadScenario:
             protocol=Protocol(data["protocol"]) if "protocol" in data else None,
             overload_rule=OverloadRule(data["overload_rule"]) if "overload_rule" in data else None,
             max_equilibrium_solves=budget.get("max_equilibrium_solves"),
+            record=Record(data["record"]) if "record" in data else None,
             loads=tuple(Load(str(ld["node"]), tuple(ld["force"])) for ld in data.get("loads", ())),
             tolerance=(
                 Tolerance(t["absolute_N"], t["relative"], t["reference_force_N"]) if t else None
@@ -362,6 +374,7 @@ class FractureResult:
     surviving: tuple[str, ...] | None
     protocol: Protocol
     overload_rule: OverloadRule
+    record: Record
     control: Control
     rounds: tuple[FractureRound, ...]
     ledger: Mapping[str, Any]
@@ -395,6 +408,7 @@ class FractureResult:
             surviving=None if surviving is None else tuple(surviving),
             protocol=Protocol(data["protocol"]),
             overload_rule=OverloadRule(data["overload_rule"]),
+            record=Record(data["record"]),
             control=Control(ControlMode(c["mode"]), Fraction(c["value"])),
             rounds=tuple(
                 FractureRound(
