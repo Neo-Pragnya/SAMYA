@@ -148,11 +148,12 @@ demand is in another unit, the input is refused ([page 2](02-first-run.md#common
 the run above it is the mirror's own capacity: `route_capacity 'mirror', 15 available`. To recover more, that
 is the number that would have to grow. When everything fits, `limiting` is empty.
 
-There are two kinds in capacity results:
+There are three kinds in capacity results:
 
 - `route_capacity`: a route's own spare, `capacity - used`.
 - `shared_resource`: a resource several routes draw on, such as a search index or a connection pool
   ([page 4](04-first-capacity-question.md) adds one).
+- `eligibility`: the fallback route is not approved, so it has 0 `available`.
 
 ## 5. `missing_inputs`: what it could not know
 

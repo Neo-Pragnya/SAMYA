@@ -155,8 +155,24 @@ A search can also run out after it has already proved the best answer: its bound
 Since 0.1.1 that result keeps its decided status, with `decided_by: proved_by_bounds`, and `search.exhausted`
 stays `True`. Two routes with spare 14 and 10, demand 30:
 
-<!-- include: examples/proved_by_bounds.py lines=17-33 -->
+<!-- include: examples/proved_by_bounds.py -->
 ```python
+"""A search that runs out of budget after it has already proved the best answer.
+
+Two routes with spare 14 and 10 jobs/min, demand 30. With max_search_nodes=2 the search stops at its
+budget, but its bounds already meet: nothing better than 24 exists. Since 0.1.1 the status is then the
+decided one (partial here) with decided_by "proved_by_bounds", not resource_limited.
+
+    python proved_by_bounds.py
+"""
+
+import samya
+
+model = samya.CapacityModel(
+    model_id="two-routes",
+    unit="jobs/min",
+    routes=(samya.Route(id="a", capacity=14, used=0), samya.Route(id="b", capacity=10, used=0)),
+)
 for budget in (2, 1000):
     scenario = samya.OutageScenario(
         scenario_id=f"budget-{budget}",
@@ -354,7 +370,7 @@ On the command line a refused input prints one JSON error object and exits with 
 |---|---|
 | `complete` | Act on the allocation. Store `result_sha256` with the decision. |
 | `partial` | Move what fits; shed, queue or escalate `unmet`. Raise the limit named in `limiting` if you can. |
-| `unknown` | Do not treat `None` as 0. Measure what `missing_inputs` names and ask again, or use `bounds.recovered_at_least` if you must act now. |
+| `unknown` | Do not treat `None` as 0. Measure what `missing_inputs` names and ask again, or, for a multi-route result, use `bounds.recovered_at_least` if you must act now (a single-route `unknown` has no `bounds`). |
 | `resource_limited` | Capacity: the allocation is valid but may not be the best; use it, or raise `max_search_nodes` and ask again. Logistics (from 0.1.1): there is no plan, only `bounds`; raise `max_flow_work` or make the network smaller. |
 | `ValidationError` | Fix the input at `path`. Nothing was computed. |
 

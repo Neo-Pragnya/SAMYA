@@ -322,7 +322,7 @@ equilibrium:       equilibrium, free residual below tolerance: True, tolerance_N
 result_sha256:     64 hex digits
 ```
 
-The table shortens digests to their first 8 and last 4 hex digits. Values with many decimal places
+The table below shortens digests to their first 8 and last 4 hex digits. Values with many decimal places
 (`0.9999999999999897`, `0.21186624952322106`, `3.821512550850059e-12`, 43 Newton steps) come from one run on an
 Apple M3 (arm64). Network solves use floating point and are not promised bit-identical across processor types
 ([ADR 0002](../adr/0002-network-solver.md)), so the last digits can differ on your machine; the example above

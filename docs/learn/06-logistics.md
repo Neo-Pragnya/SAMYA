@@ -107,7 +107,8 @@ limited by: arc 'ground' (capacity 8)
 ```
 
 `on_time + unmet_by_cutoff` always equals the total supply, here 20 + 10 = 30. Some parts of the result, such as
-`holdovers`, `deliveries` and `decided_by`, have no Python attribute; read them from `result.to_dict()`.
+`holdovers`, `deliveries` and `decided_by`, have no Python attribute; read them from `result.to_dict()`. Unlike a capacity
+result, `result.status` is a plain string here, so it has no `.value`, and `limiting` entries are dictionaries.
 
 ## Step through it
 

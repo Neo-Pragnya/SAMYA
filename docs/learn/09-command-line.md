@@ -94,7 +94,7 @@ The command writes the error to standard error and exits with status **2**. A sc
 
 <!-- not-run: a shell recipe; the exit status 2 it relies on is checked by examples/cli/refused.cmd -->
 ```bash
-if ! samya capacity --model model.json --scenario outage.json > result.json 2> error.json; then
+if ! samya capacity --model negative-model.json --scenario outage.json > result.json 2> error.json; then
   echo "refused: $(python -c 'import json; print(json.load(open("error.json"))["error"]["code"])')"
 fi
 ```

@@ -171,7 +171,7 @@ strand's share is not passed on. The survivors keep their own stretch and their 
 simply feels less.
 
 [`examples/mechanics/force_vs_extension.py`](../../examples/mechanics/force_vs_extension.py) runs the same rope
-both ways. The extension, 0.35 m, is exactly the stretch the 10.5 N load causes in round 1, so the first round
+both ways (in a clone, run `python force_vs_extension.py` from `examples/mechanics`). The extension, 0.35 m, is exactly the stretch the 10.5 N load causes in round 1, so the first round
 is identical.
 
 <!-- include: examples/mechanics/expected/force_vs_extension.txt -->
@@ -205,7 +205,7 @@ When several strands are overloaded in the same round, should they all break at 
 wins a tie), then shares the load again before looking for the next break.
 
 [`examples/mechanics/batch_vs_sequential.py`](../../examples/mechanics/batch_vs_sequential.py) uses a rope with
-two equally weak strands (strengths 3, 3 and 8 N) under 9.6 N held constant:
+two equally weak strands (strengths 3, 3 and 8 N) under 9.6 N held constant (run it the same way):
 
 <!-- include: examples/mechanics/expected/batch_vs_sequential.txt -->
 ```text

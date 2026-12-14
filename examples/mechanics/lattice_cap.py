@@ -1,6 +1,6 @@
 """A generated lattice over the size cap is refused before any work starts.
 
-500 by 500 triangulated cells would expand to far more than 580,400 bonds (about 2 GiB of working memory).
+A triangulated lattice of 500 by 500 nodes would expand to far more than 580,400 bonds (about 2 GiB of working memory).
 
     python lattice_cap.py
 """

@@ -171,7 +171,9 @@ major it does not know. [Page 9](09-command-line.md) runs these two files from t
 
 ## Check yourself
 
-Try these changes to `shared_index.py` and predict the answer before you run it:
+Try these changes to `shared_index.py` and predict the answer before you run it. To see `decided_by` and
+`missing_inputs` too, add `print(result.decided_by, [m.input for m in result.missing_inputs])` after the first
+`status` line:
 
 - Set the index `headroom=0`. (A measured zero: `partial`, recovered 0, and the index binds.)
 - Set it to `None`. (Unknown: `unknown`, and `missing_inputs` names `resources/index/headroom`.)

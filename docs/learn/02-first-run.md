@@ -9,7 +9,7 @@ first.
 
 ## The whole page in one picture
 
-![A terminal installs samya with pip, prints the installed version for samya --version, then runs python first_run.py in the examples folder, which prints status partial, decided by capacity_bound, recovered 15 reads/min, unmet 15 reads/min, limited by route_capacity 'mirror' with 15 available, and the input and result digests.](../assets/flows/first-run.svg)
+![A terminal installs samya with pip, prints the installed version for samya --version, then runs python first_run.py, which prints status partial, decided by capacity_bound, recovered 15 reads/min, unmet 15 reads/min, limited by route_capacity 'mirror' with 15 available, and the input and result digests.](../assets/flows/first-run.svg)
 
 Every command and every line of output in that animation is real. The test suite re-runs the `samya` and
 `python` commands and fails if their output ever changes.
@@ -57,7 +57,9 @@ If your shell says `samya: command not found`, the folder where pip puts command
 
 Save this as `first_run.py`. It is the guide-mirror case from [page 1](01-what-samya-is.md): a service lost its
 primary route, 30 reads per minute must move to a mirror, and the mirror can serve 50 but already serves 35.
-The file is also in the repository as [`examples/first_run.py`](../../examples/first_run.py).
+The file is also in the repository as [`examples/first_run.py`](../../examples/first_run.py). Later pages use
+more files from the repository's `examples/` folder; to have them all, clone it
+(`git clone https://github.com/Neo-Pragnya/SAMYA.git`) and run those examples from `SAMYA/examples`.
 
 <!-- include: examples/first_run.py -->
 ```python
@@ -137,15 +139,26 @@ result:     76e600937e0386fa874739da8c9196f330d0a62e190be9387c24c831f3d2804e
 | `unmet: 15 reads/min` | `result.unmet` | How much has nowhere to go. `recovered + unmet` is always the demand. |
 | `limited by: route_capacity 'mirror', 15 available` | `result.limiting` | The limit that stopped it: the mirror's own capacity, with 15 available. To recover more, this is the number that would have to grow. |
 | `input: 82c8…eeda` | `result.input_sha256` | A SHA-256 fingerprint of the model and the scenario. The same inputs give the same fingerprint on every machine. |
-| `result: 5568…24bc` | `result.result_sha256` | A fingerprint of the whole result. If anyone edits the result, it no longer matches. |
+| `result: 76e6…804e` | `result.result_sha256` | A fingerprint of the whole result. If anyone edits the result, it no longer matches. |
 
 You will get exactly these two fingerprints. They depend only on the inputs and the SAMYA version, never on
 your machine, the time or the thread count.
 
 ## Step 5: make it unknown
 
-Now pretend nobody measured how much the mirror already serves. Change `used=35` to `used=None`
-([`examples/first_run_unknown.py`](../../examples/first_run_unknown.py) is the changed script) and run it again:
+Now pretend nobody measured how much the mirror already serves. Change `used=35` to `used=None`. The changed
+script, [`examples/first_run_unknown.py`](../../examples/first_run_unknown.py), also replaces the `limited by`,
+`input` and `result` lines with one that prints `missing_inputs`, and drops the unit after `None`:
+
+<!-- include: examples/first_run_unknown.py lines=29-32 -->
+```python
+print(f"recovered:  {result.recovered}")
+print(f"unmet:      {result.unmet}")
+for missing in result.missing_inputs:
+    print(f"missing:    {missing.input} ({missing.reason})")
+```
+
+It prints:
 
 <!-- include: examples/expected/first_run_unknown.txt -->
 ```text

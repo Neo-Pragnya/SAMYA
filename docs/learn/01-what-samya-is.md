@@ -103,7 +103,7 @@ flowchart LR
 - The **scenario** describes the event: the demand that lost its route, and which fallbacks the caller has
   approved (the **eligibility**).
 - The **result** is a document. Its **status** says what kind of answer it is (`complete`, `partial`,
-  `unknown` and a few more, each covered in [page 7](07-when-not-ok.md)). It also lists the **assumptions**
+  `unknown` and `resource_limited`, each covered in [page 7](07-when-not-ok.md)). It also lists the **assumptions**
   SAMYA made and two **digests**, fingerprints that let anyone check later that the result belongs to exactly
   these inputs ([page 8](08-checking-a-seal.md)).
 - A bad input, such as a negative load or two different units, never produces a result. It raises an error

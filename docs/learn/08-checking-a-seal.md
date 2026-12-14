@@ -75,7 +75,10 @@ except samya.ValidationError as error:
     print("compare refused the edited result:", error.code)
 ```
 
-Run it from the `examples` folder:
+Run it from the `examples` folder of a clone ([page 2](02-first-run.md#step-3-write-the-first-script) says how
+to get one). With only `pip install samya`, save a result first, using the model and scenario files from
+[page 4](04-first-capacity-question.md): `samya capacity --model mirror-model.json --scenario outage.json
+--indent 2 > capacity.txt`, and change the path in the script to `capacity.txt`. From the clone it prints:
 
 <!-- include: examples/expected/check_seal.txt -->
 ```text
