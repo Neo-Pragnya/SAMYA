@@ -564,7 +564,7 @@ def allocate_capacity(model: CapacityModel, scenario: OutageScenario) -> Allocat
 
     Raises :class:`~samya.ValidationError` for invalid input; returns a result with
     ``AllocationStatus.UNKNOWN`` when a missing measurement could change the recovered total, and
-    ``AllocationStatus.RESOURCE_LIMITED`` when the search budget runs out.
+    ``AllocationStatus.RESOURCE_LIMITED`` when the search budget runs out before the answer is proved.
     """
     request = {
         "model": to_document(model, CapacityModel, "model"),

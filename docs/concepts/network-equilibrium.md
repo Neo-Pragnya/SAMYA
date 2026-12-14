@@ -55,7 +55,8 @@ Reductions are summed in fixed chunks, in order, so a result is the same on ever
 Node and member data are columns: `nodes.id[i]` goes with `nodes.reaction_N[i]`, and `members.id[j]` with
 `members.signed_force_N[j]` (tension positive). Also reported: energy per member, total elastic and potential
 energy, the free residual's max norm, the sums of reactions and external loads, the active set (members whose
-working force exceeds the convergence threshold), the tolerance and solver diagnostics.
+law is engaged: a cable in tension or a strut in compression beyond the threshold band, and every spring, which
+resists both ways even when it carries no force), the tolerance and solver diagnostics.
 
 ## The network cascade
 

@@ -25,6 +25,9 @@ Evaluation order: zero demand, eligibility, missing measurements, then bounds (r
 shared-resource headroom; the smallest binds). An ineligible fallback gives
 `partial` with nothing recovered, whatever its measurements say.
 
+A route whose `used` is above its `capacity` is a valid observation, not an error: its spare is 0
+(`max(0, capacity − used)`), so it recovers nothing, and `assumptions` says by how much it is over capacity.
+
 ## Fracture state
 
 | State | When |

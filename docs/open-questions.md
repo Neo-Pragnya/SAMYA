@@ -14,8 +14,9 @@ Decisions:
    that path's.
 3. **Objective**: maximize completed units, then minimize cost, then fill routes in the declared
    `fallback_routes` order. Equal value per unit; no tenant priorities.
-4. **Exhausted search gives `resource_limited`** with the incumbent and `bounds`, never a claimed optimum. The
-   default budget is 1,000,000 nodes.
+4. **Exhausted search gives `resource_limited`** with the incumbent and `bounds`, never a claimed optimum, unless
+   the search had already reached an incumbent its bounds prove optimal, ties included (`decided_by:
+   proved_by_bounds`, since 0.1.1). The default budget is 1,000,000 nodes per solve.
 5. **Unknown inputs are bounded by two solves** (all unknowns at 0, then unlimited). Missing measurements are
    decided before bounds on both paths: the answer is known only when the pessimistic solve meets the whole
    demand (the unknowns are then listed in `unresolved_inputs`); otherwise it is `unknown`. Zero spare with an
@@ -32,6 +33,18 @@ Decisions:
    decimal text is refused; integers above 2^64 − 1 are refused in counts; IDs must be strings. None of these
    appear in the specification's vectors; the differential tests in `tests/test_oracle.py` generate only inputs
    the oracle handles.
+10. **A route already over capacity is a valid observation.** `used` above `capacity` gives spare 0, as the
+    specification's formula `max(0, C − U)` and golden vector C09 (capacity 4, used 9: `partial`, 0 recovered)
+    fix; it is not a validation error. The result's `assumptions` names the route and by how much it is over.
+11. **Logistics accounting is against the supply.** The goods in `supply` are the goods that need to arrive:
+    `on_time + unmet_by_cutoff = supply`, and `complete` means every unit of supply arrived on time, as in the
+    specification's fixture (30 pallets needing a route: 20 on time, 10 unmet). A delivery's `quantity` caps
+    what that delivery accepts; it is not a separate demand. Supply that no delivery can accept is unmet, so an
+    order that is filled while stock stays in a warehouse is `partial` (`deliveries[].on_time` shows the order
+    was filled, and `limiting` lists the cap as `delivery_quantity`).
+12. **Logistics unknowns that cannot change the on-time total** give a known result whose plan, `cost.total` and
+    tie-rank sum come from the solve with every unknown capacity at 0: a plan that works whatever the unknown
+    values are. Its cost can be higher than the least cost that the unknown capacity might allow.
 
 Open:
 
@@ -50,6 +63,11 @@ Decisions:
 1. **Geometry distances are exact decimals**, and tied distances form one filtration level. Mechanical fields
    are validated and then ignored by the topology projection.
 2. **Benchmark leakage** checks only the feature timestamps the observations declare.
+3. **Benchmark win rate is on the compared units.** `win_rate` is `wins / compared` (9 wins and one abstention
+   out of 10 is `1/1`), and `min_win_fraction` uses it; coverage is `compared / population`. The rate over the
+   population is `counts.wins / counts.population`. Under `abstain` with no declared `min_coverage`, a missing
+   or abstained unit fails an implied `min_coverage` of 1/1 (since 0.1.1), so an abstention cannot turn the
+   verdict to `adopt` by itself.
 
 ## Mechanics
 
@@ -71,9 +89,30 @@ Decisions:
    mesh moves) is a different experiment and is not implemented.
 6. **Displayed modes** are counted as strict local maxima above 0.1 % of the peak on the display grid; other
    mode definitions would give other counts.
+7. **Floating-point sums are not exact.** An elastic run's `mass.assigned` and `mass.retained` can read
+   `0.9999999999999897` for 400 samples of mass 1/400; they equal 1 only up to rounding. `recovery.excluded_mass`
+   is `0.0` when nothing is excluded (it was `-0.0` before 0.1.1). Other float fields can still be `-0.0` where
+   the arithmetic gives it (the reaction at an unloaded support); it equals 0. The canonical writer keeps the
+   sign: normalising it there would change the seal of every saved run that holds a `-0.0`, so 0.1 does not.
+8. **`active_set` lists members whose law is engaged:** a cable in tension or a strut in compression beyond the
+   threshold band, and every spring, even one that carries no force (a spring resists both ways). The
+   unloaded two-bar spring truss has `active_set` `["a", "b"]`; with cables or struts it is empty.
+9. **The two engines report differently.** `NetworkFractureResult.state` is a `str` (`"equilibrium"`), while
+   `FractureResult.state` is the `FractureState` enum (a `StrEnum`, so it compares equal to the same text).
+   The network `unmet_load_N` is the signed load vector left unbalanced (`[0.0, -115.0]`); the exact engine's
+   `unmet_N` is a nonnegative amount.
+10. **A network round can be `underdetermined` while the cascade ends in `equilibrium`.** When pruning leaves a
+    joint with no members, that round's solve reports the floating joint as `underdetermined`; the cascade
+    counts the round as established, so the final `state` is `equilibrium`.
+11. **`ElasticExperiment` has no `from_dict`.** `run_elastic_experiment` accepts the manifest as a plain dict,
+    so a saved manifest can be run without it.
 
 Open:
 
+- **Cables pressed against their supports.** Two cables from two supports with a load pushing their joint
+  down and away (the two-bar truss with cable laws and a `(0, −120)` N load) end `resource_limited` with
+  `line_search_stalled` (residual 1.2e+02 N), although a hanging equilibrium below the supports exists. The
+  solver does not find it from the given start position; a load continuation or a different start is open.
 - **Cascades on large lattices after heavy breakage.** Once many bonds have broken, collective mechanisms
   (free nodes that can swing into line, pieces hanging by thin chains) leave near-zero-stiffness directions;
   Newton-CG then often stops at its iteration or line-search limit and the cascade ends `resource_limited`,
@@ -93,3 +132,18 @@ Open:
 - Should "largest overload" be absolute or relative to strength?
 - Should a fallback route with zero spare capacity be `partial` (as the vectors say) or `infeasible`?
 - Is the threshold-band convention for floating-point network forces the intended one?
+- Should a digest be taken over a document as written, or after its defaults are filled in? Today it is as
+  written: `{"schema": "samya.load-scenario/1", "scenario_id": "s", "control": {"mode": "force", "value": "9",
+  "unit": "N"}}` has digest `e6ca568c…`, and the same object with the default `"protocol": "batch"` written out
+  has `a7cd6592…`, with identical results. Display files (only `bandwidths_m` against all four fields) and an
+  elastic manifest with extra keys in a disabled `fracture` block (which changes `run_id`) behave the same way.
+  The specification hashes the object as written and says nothing about defaults; changing it would change
+  digests, so it waits for a rule.
+- Should the benchmark win rate published in the report be over the population (the specification asks for
+  "aggregate change, incident win rate and abstention rate from the same held-out population") instead of over
+  the compared units (decision 3 under Geometry and benchmarking)? Both figures are derivable from `counts`.
+- Should a logistics delivery be able to state a demand (a requested quantity) with supply that may stay where
+  it is, so that `complete` means every order was filled? The specification's fixture has supply equal to
+  demand, so it does not decide the case; 0.1 compares with the supply (decision 11).
+- For logistics unknowns that cannot change the on-time total, should the reported plan be the one that works
+  whatever the unknowns are (0.1, decision 12), or the least cost if the unknown capacity is available?

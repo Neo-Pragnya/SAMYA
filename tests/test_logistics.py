@@ -160,6 +160,41 @@ def test_logistics_unknown_capacity_and_storage() -> None:
     assert ("storage", "ORIGIN") in [(x["kind"], x["id"]) for x in r.limiting]
 
 
+def test_status_compares_with_the_supply_and_a_delivery_quantity_is_a_cap() -> None:
+    """``complete`` means every unit of supply arrived on time. A delivery's ``quantity`` caps what it accepts:
+    an order of 15 that is filled while 15 pallets stay at the origin is ``partial``; the delivery's own
+    ``on_time`` shows the order was filled and ``limiting`` names the cap (docs/open-questions.md, decision 11)."""
+    capped = dataclasses.replace(
+        shipment(), deliveries=(Delivery("noon", "DEST", DAY + "12:00:00Z", quantity=15),)
+    )
+    r = samya.solve_logistics(network(), capped)
+    doc = r.to_dict()
+    assert (r.status, r.on_time, r.unmet_by_cutoff, r.supply) == ("partial", 15, 15, 30)
+    assert doc["deliveries"][0]["on_time"] == 15
+    assert [(x["kind"], x["id"], x["capacity"]) for x in r.limiting] == [
+        ("delivery_quantity", "noon", 15)
+    ]
+    exact = samya.solve_logistics(network(), shipment(quantity=20))
+    assert (exact.status, exact.on_time, exact.unmet_by_cutoff) == ("complete", 20, 0)
+
+
+def test_unresolved_unknown_keeps_the_plan_that_works_without_it() -> None:
+    """An unknown capacity that cannot change the on-time total gives a known result whose plan and cost come
+    from the solve with the unknown at 0 (a plan that works whatever it is), not the least cost: 10 pallets all
+    take the early flight (40 usd each) although the unknown ground route costs 25 (decision 12)."""
+    base = network()
+    unknown = dataclasses.replace(
+        base, arcs=(base.arcs[0], dataclasses.replace(base.arcs[1], capacity=None), base.arcs[2])
+    )
+    r = samya.solve_logistics(unknown, shipment(quantity=10))
+    assert (r.status, r.on_time, r.cost_total) == ("complete", 10, 400)
+    assert flows(r) == {"early-flight": 10, "ground": 0, "late-flight": 0}
+    assert [u.input for u in r.unresolved_inputs] == ["arcs/ground/capacity"]
+    assert any("plan uses known capacity only" in a for a in r.to_dict()["assumptions"])
+    known = samya.solve_logistics(base, shipment(quantity=10))
+    assert (known.cost_total, flows(known)["ground"]) == (280, 8)
+
+
 def test_logistics_validation() -> None:
     """Bad references, reversed arcs and unit mismatches are validation errors."""
     base = network()
