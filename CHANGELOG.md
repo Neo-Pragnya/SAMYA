@@ -4,6 +4,52 @@ All notable changes to SAMYA are documented here.
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [SemVer](https://semver.org/).
 
+## [0.1.2] - 2026-12-14
+
+The owner's decisions on the open questions, and the command line's memory on very large results. Every answer is
+unchanged: all golden vectors and existing tests pass as they were. As in every release, `solver.version` in each
+result now reads `0.1.2`, so result digests (`result_sha256`, and the elastic `run_id`) differ from 0.1.1's for the
+same input; `input_sha256` and the other input digests do not.
+
+### Fixed
+
+- **The command line holds about one copy of a large result.** Before: every subcommand parsed the whole result into
+  Python objects and wrote it again, 17 to 27 times the output in peak memory for outputs of 100 MB and more
+  (`samya fracture` printing 520 MB took 13.2 GB; `samya capacity-many` printing 500 MB took 8.4 GB). After: the
+  command line writes the core's own text a piece at a time, and the core hands over the exact engine's rounds and
+  a sealed batch's rows without parsing them again: 0.84 GB and 1.08 GB for the same two runs, and faster
+  (5.3 s instead of 9.3 s, 4.8 s instead of 7.6 s). The printed bytes are the same, with and without `--indent`.
+  `samya lattice`, `elastic`, `elastic-display`, `members` and `compare` gain less: the core still builds those
+  results as a JSON tree (`samya lattice` printing 104 MB: 1.99 GB before, 1.49 GB after). Measurements:
+  `docs/concepts/resource-use.md`.
+
+### Changed
+
+- **`execute_parts` in the core also splits a sealed `allocate_capacity_many` result.** Before: it returned the
+  batch whole. After: the envelope's result lacks `results`, and the second item holds the sealed rows as texts
+  of whole rows joined by commas; `"[" + texts.join(",") + "]"` is the `results` member. Only the command line
+  uses this path for batches; `samya.allocate_capacity_many` is unchanged.
+
+### Documentation
+
+- **Seven questions for the specification owner are decided (2026-12-14)** and moved to a "Decided" section of
+  `docs/open-questions.md`, each with its reason. All seven confirm 0.1's behaviour: "largest overload" is
+  absolute (`force − strength`); zero spare capacity is `partial`; the threshold band for floating-point network
+  forces stays; a digest is taken over the document as written; `win_rate` stays on the compared units;
+  logistics accounting stays against the supply; and for logistics unknowns that cannot change the on-time total
+  the plan stays the one that works whatever the unknowns are.
+- **One digest per meaning**: `examples/mechanics/digests_as_written.py` now also writes the defaults out before
+  hashing and shows two such documents with the same digest and the same `input_sha256`.
+- **Rates over the population**: `docs/concepts/benchmark-protocol.md` and the new checked example
+  `examples/mechanics/population_rates.py` show `win_rate` beside `counts.wins / counts.population` and
+  `counts.abstained / counts.population`.
+- **Field names**: the naming convention (a unit suffix is the unit's SI symbol, `reaction_N`) is stated in
+  `docs/reference/schemas.md` and `docs/reference/python-api.md`, with every Python name that departs from it
+  (17 names on 7 classes, such as `Tolerance.absolute_n` beside `NetworkScenario.threshold_band_N`). No name
+  changes in 0.1; the renames and a logistics delivery with its own demand are listed as work for the next
+  schema major (`docs/open-questions.md`, `ROADMAP.md`).
+- **SAMYA inside Ananke Plexus**: the recorded Plexus output is from `ananke-plexus 0.3.47` with `samya 0.1.2`.
+
 ## [0.1.1] - 2026-12-14
 
 A patch release from the 0.1.0 review. Every result inside 0.1.0's limits keeps its bytes: all golden vectors
@@ -271,5 +317,6 @@ First release.
 - Benchmark scripts and their committed results under `benchmarks/`, summarized in `benchmarks/README.md`,
   including every case where SAMYA is slower than a pure-Python implementation of the same algorithm.
 
+[0.1.2]: https://github.com/Neo-Pragnya/SAMYA/releases/tag/v0.1.2
 [0.1.1]: https://github.com/Neo-Pragnya/SAMYA/releases/tag/v0.1.1
 [0.1.0]: https://github.com/Neo-Pragnya/SAMYA/releases/tag/v0.1.0

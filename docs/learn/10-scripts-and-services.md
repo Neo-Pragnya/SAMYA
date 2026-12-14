@@ -57,7 +57,7 @@ row 2: {'status': 'unknown', 'recovered': None, 'unmet': None}
 row 3: {'status': 'partial', 'recovered': 0, 'unmet': 30}
 counts: {'complete': 1, 'partial': 2, 'unknown': 1}
 row 0 limited by: [('route_capacity', 15)]
-row 0 result_sha256: be4d1f7feff40fadb36b4857000bc409923fcf7905f72889423b1f2cdd1073ad
+row 0 result_sha256: a910e331899dd87a3a8ea3644d1e926ad42096d288eedcc72fba13d296ff87f8
 refused: validation.negative_quantity at /columns/demand/1
 ```
 
@@ -170,8 +170,8 @@ print(handle(request(used=35, capacity=-50)))
 
 <!-- include: examples/expected/service.txt -->
 ```text
-{"ok": true, "status": "partial", "recovered": 15, "unmet": 15, "action": "move what fits, shed or queue the rest", "result_sha256": "76e600937e0386fa874739da8c9196f330d0a62e190be9387c24c831f3d2804e"}
-{"ok": true, "status": "unknown", "recovered": null, "unmet": null, "action": "measure the missing inputs, then ask again", "result_sha256": "2637716bb046c74fd6f8a6b6f63a2e3060cc4953836723c08dc912354759e5fd"}
+{"ok": true, "status": "partial", "recovered": 15, "unmet": 15, "action": "move what fits, shed or queue the rest", "result_sha256": "0a254a7c27f39d3465b30afe0bcbae6436aebc710a1ae0ccd7281faf96ce833c"}
+{"ok": true, "status": "unknown", "recovered": null, "unmet": null, "action": "measure the missing inputs, then ask again", "result_sha256": "789f52082c0870480afdff877429be0320555a093e2d97889e0e0e544ab1b4f0"}
 {"ok": false, "code": "validation.negative_quantity", "path": "/model/routes/0/capacity"}
 ```
 

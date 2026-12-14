@@ -47,7 +47,7 @@ samya --version
 
 <!-- include: examples/cli/expected/version.txt -->
 ```text
-samya 0.1.1
+samya 0.1.2
 ```
 
 If your shell says `samya: command not found`, the folder where pip puts commands is not on your PATH. Run
@@ -128,7 +128,7 @@ recovered:  15 reads/min
 unmet:      15 reads/min
 limited by: route_capacity 'mirror', 15 available
 input:      82c8a001772b5c8adbd6ab747074fd2730cba1838ce27bdebca14e48e6e9eeda
-result:     76e600937e0386fa874739da8c9196f330d0a62e190be9387c24c831f3d2804e
+result:     0a254a7c27f39d3465b30afe0bcbae6436aebc710a1ae0ccd7281faf96ce833c
 ```
 
 | Line | Field | What it tells you |
@@ -139,7 +139,7 @@ result:     76e600937e0386fa874739da8c9196f330d0a62e190be9387c24c831f3d2804e
 | `unmet: 15 reads/min` | `result.unmet` | How much has nowhere to go. `recovered + unmet` is always the demand. |
 | `limited by: route_capacity 'mirror', 15 available` | `result.limiting` | The limit that stopped it: the mirror's own capacity, with 15 available. To recover more, this is the number that would have to grow. |
 | `input: 82c8…eeda` | `result.input_sha256` | A SHA-256 fingerprint of the model and the scenario. The same inputs give the same fingerprint on every machine. |
-| `result: 76e6…804e` | `result.result_sha256` | A fingerprint of the whole result. If anyone edits the result, it no longer matches. |
+| `result: 0a25…833c` | `result.result_sha256` | A fingerprint of the whole result. If anyone edits the result, it no longer matches. |
 
 You will get exactly these two fingerprints. They depend only on the inputs and the SAMYA version, never on
 your machine, the time or the thread count.

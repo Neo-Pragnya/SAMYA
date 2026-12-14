@@ -5,8 +5,8 @@ From version 0.3.47 it can call SAMYA for you and keep the answer beside the oth
 not write any Python: Plexus reads the same model and scenario documents that `samya` reads.
 
 This page shows the one command that calls SAMYA, what Plexus does with the result, and what it never does with
-it. The output below was produced with `ananke-plexus 0.3.47` and `samya 0.1.1` installed from PyPI. The input
-files are synthetic.
+it. The output below was produced with `ananke-plexus 0.3.47` from PyPI and `samya 0.1.2`. The input files are
+synthetic.
 
 ## Install
 
@@ -36,7 +36,7 @@ The example files are in the Plexus repository, in
 ananke tensegrity forecast --model data/model.json --scenario data/scenario-r7.json
 ```
 
-<!-- not-run: output of the Plexus command above, recorded with ananke-plexus 0.3.47 and samya 0.1.1; the example below re-checks its numbers and its seal with SAMYA alone -->
+<!-- not-run: output of the Plexus command above, recorded with ananke-plexus 0.3.47 and samya 0.1.2; the example below re-checks its numbers and its seal with SAMYA alone -->
 ```text
 ✓ forecast partial
 ┏━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
@@ -49,7 +49,7 @@ ananke tensegrity forecast --model data/model.json --scenario data/scenario-r7.j
 │ unmet         │ 15                                                               │
 │ unit          │ reads/min                                                        │
 │ limiting      │ route_capacity:mirror                                            │
-│ result_sha256 │ 0284bd7bfa07d6d581bc9b05c4dc5c1dc9a54a55c67e3b8ab104c43b51f2c196 │
+│ result_sha256 │ 6936133d50db10ca771cbf180c0680374315248415e73e35935db101a7b12088 │
 └───────────────┴──────────────────────────────────────────────────────────────────┘
 ```
 
@@ -116,7 +116,7 @@ status: partial
 decided_by: capacity_bound
 recovered 15, unmet 15 reads/min
 limiting: route_capacity:mirror, 15 available
-result_sha256: 0284bd7bfa07d6d581bc9b05c4dc5c1dc9a54a55c67e3b8ab104c43b51f2c196
+result_sha256: 6936133d50db10ca771cbf180c0680374315248415e73e35935db101a7b12088
 ```
 
 The numbers, the limit and the seal are the same as in the Plexus table. That is the point: Plexus stores SAMYA's

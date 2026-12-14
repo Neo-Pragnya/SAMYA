@@ -71,8 +71,9 @@ answer out, fingerprinting it, and turning it into Python objects.
   The summary size depends on how many members are overloaded per round, because it lists each one with its
   force. Each case calls the core's `solve_fracture` once on a generated request (stiffness 1, force control,
   `sequential_largest_overload`; the strengths set how many members are overloaded per round), with peak memory
-  read from `/usr/bin/time -l`. The generator and measuring scripts are not in the repository. Through the command line the cost is far higher; see
-  [resource use](resource-use.md#costs-that-grow-with-the-request).
+  read from `/usr/bin/time -l`. The generator and measuring scripts are not in the repository. Through the command line the cost was far higher up to 0.1.1;
+  since 0.1.2 it is about one copy of the output, see
+  [resource use](resource-use.md#the-command-line-on-large-results).
   *In plain words:* a record that lists every member in every round grows with members times rounds, however
   fast it is written. The events record lists only what broke, so it grows with the number of breaks.
 
