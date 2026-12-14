@@ -96,6 +96,37 @@ def mirrors(demand: int = 30, headroom: int | None = 12) -> RoutesRun:
     return RoutesRun(model, scenario, samya.allocate_capacity(model, scenario))
 
 
+def route_pool(max_search_nodes: int = 5) -> RoutesRun:
+    """Eight fallback routes sharing three resources, 200 jobs/min to place, and a search budget of
+    ``max_search_nodes`` nodes: with 5 the search stops early (resource_limited, bounds 26-29)."""
+    routes = tuple(
+        samya.Route(
+            id=f"r{i}",
+            capacity=7 + (i * 5) % 11,
+            used=0,
+            uses=tuple(
+                samya.Use(f"res{j}", amount=1 + ((i + j) % 3)) for j in range(3) if (i + j) % 2 == 0
+            ),
+        )
+        for i in range(8)
+    )
+    model = samya.CapacityModel(
+        model_id="pool",
+        unit="jobs/min",
+        routes=routes,
+        resources=tuple(samya.Resource(f"res{j}", 20 + 3 * j, unit="calls/min") for j in range(3)),
+    )
+    scenario = samya.OutageScenario(
+        scenario_id=f"budget-{max_search_nodes}",
+        demand=200,
+        unit="jobs/min",
+        fallback_routes=tuple(r.id for r in routes),
+        eligibility={r.id: True for r in routes},
+        max_search_nodes=max_search_nodes,
+    )
+    return RoutesRun(model, scenario, samya.allocate_capacity(model, scenario))
+
+
 @dataclass(frozen=True)
 class LogisticsRun:
     model: samya.LogisticsModel

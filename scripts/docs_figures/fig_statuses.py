@@ -4,12 +4,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from cases import OMIT, guide, require
+from cases import OMIT, guide, require, route_pool
 from registry import figure
 from svgkit import PALETTE as P
 from svgkit import Figure
-
-import samya
 
 STATUS_TONE = {
     "complete": "verdigris",
@@ -210,36 +208,11 @@ def tri_state() -> str:
 
 def _leaf_runs() -> list[tuple[str, Any]]:
     """One real input per leaf of the decision map, in the order the checks run."""
-    pool_routes = tuple(
-        samya.Route(
-            id=f"r{i}",
-            capacity=7 + (i * 5) % 11,
-            used=0,
-            uses=tuple(
-                samya.Use(f"res{j}", amount=1 + ((i + j) % 3)) for j in range(3) if (i + j) % 2 == 0
-            ),
-        )
-        for i in range(8)
-    )
-    pool = samya.CapacityModel(
-        model_id="pool",
-        unit="jobs/min",
-        routes=pool_routes,
-        resources=tuple(samya.Resource(f"res{j}", 20 + 3 * j, unit="calls/min") for j in range(3)),
-    )
-    budget = samya.OutageScenario(
-        scenario_id="budget-5",
-        demand=200,
-        unit="jobs/min",
-        fallback_routes=tuple(r.id for r in pool_routes),
-        eligibility={r.id: True for r in pool_routes},
-        max_search_nodes=5,
-    )
     return [
         ("demand 0", guide(0).result),
         ("mirror not approved", guide(30, eligible=False).result),
         ("used = null", guide(30, used=None).result),
-        ("8 routes, budget 5 nodes", samya.allocate_capacity(pool, budget)),
+        ("8 routes, budget 5 nodes", route_pool().result),
         ("demand 10", guide(10).result),
         ("demand 30", guide(30).result),
     ]

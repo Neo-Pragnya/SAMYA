@@ -1,0 +1,1367 @@
+{
+  "id": "logistics",
+  "title": "Step through an on-time shipment",
+  "intro": "Pick an input, then step through how SAMYA decides what arrives by the deadline. Every number is from a real run of samya.solve_logistics (0.1.0) on the cancelled-flight model.",
+  "source": "scripts/docs_figures/data_logistics.py",
+  "scenarios": [
+    {
+      "id": "thirty",
+      "label": "30 pallets",
+      "summary": "More than can arrive by noon: partial.",
+      "steps": [
+        {
+          "title": "The shipment and the network",
+          "text": "30 pallets are stranded. Three ways from ORIGIN to DEST: the early flight (12 pallets), ground (8) and the late flight (20).",
+          "bars": [
+            {
+              "label": "early-flight: 09:00:00 to 11:30:00, 40 usd a pallet",
+              "max": 12,
+              "segments": [],
+              "limit_label": "capacity 12"
+            },
+            {
+              "label": "ground: 08:00:00 to 12:00:00, 25 usd a pallet",
+              "max": 8,
+              "segments": [],
+              "limit_label": "capacity 8"
+            },
+            {
+              "label": "late-flight: 10:00:00 to 12:15:00, 30 usd a pallet",
+              "max": 20,
+              "segments": [
+                {
+                  "value": 0,
+                  "tone": "carmine",
+                  "label": "arrives 900 s after the deadline"
+                }
+              ],
+              "limit_label": "capacity 20"
+            }
+          ],
+          "facts": [
+            [
+              "supply",
+              "30 pallets at ORIGIN, 08:00:00"
+            ],
+            [
+              "deadline",
+              "DEST by 12:00:00"
+            ]
+          ]
+        },
+        {
+          "title": "1. Which trips arrive in time?",
+          "text": "A deadline is inclusive to the second: arriving at exactly the deadline is on time. Trips that arrive later cannot count: late-flight (late by 900 s).",
+          "bars": [
+            {
+              "label": "early-flight: 09:00:00 to 11:30:00, 40 usd a pallet",
+              "max": 12,
+              "segments": [],
+              "limit_label": "capacity 12"
+            },
+            {
+              "label": "ground: 08:00:00 to 12:00:00, 25 usd a pallet",
+              "max": 8,
+              "segments": [],
+              "limit_label": "capacity 8"
+            },
+            {
+              "label": "late-flight: 10:00:00 to 12:15:00, 30 usd a pallet",
+              "max": 20,
+              "segments": [
+                {
+                  "value": 0,
+                  "tone": "carmine",
+                  "label": "arrives 900 s after the deadline"
+                }
+              ],
+              "limit_label": "capacity 20"
+            }
+          ],
+          "facts": [
+            [
+              "excluded_late",
+              "late-flight +900 s"
+            ]
+          ]
+        },
+        {
+          "title": "2. Send as many as possible in time, then at the lowest cost",
+          "text": "On time: 20 pallets, cost 680 usd.",
+          "bars": [
+            {
+              "label": "early-flight: 09:00:00 to 11:30:00, 40 usd a pallet",
+              "max": 12,
+              "segments": [
+                {
+                  "value": 12,
+                  "tone": "verdigris",
+                  "label": "carries 12"
+                }
+              ],
+              "limit_label": "capacity 12"
+            },
+            {
+              "label": "ground: 08:00:00 to 12:00:00, 25 usd a pallet",
+              "max": 8,
+              "segments": [
+                {
+                  "value": 8,
+                  "tone": "verdigris",
+                  "label": "carries 8"
+                }
+              ],
+              "limit_label": "capacity 8"
+            },
+            {
+              "label": "late-flight: 10:00:00 to 12:15:00, 30 usd a pallet",
+              "max": 20,
+              "segments": [
+                {
+                  "value": 0,
+                  "tone": "carmine",
+                  "label": "arrives 900 s after the deadline"
+                }
+              ],
+              "limit_label": "capacity 20"
+            },
+            {
+              "label": "supply 30 pallets",
+              "max": 30,
+              "segments": [
+                {
+                  "value": 20,
+                  "tone": "verdigris",
+                  "label": "on time 20"
+                },
+                {
+                  "value": 10,
+                  "tone": "carmine",
+                  "label": "unmet by cutoff 10",
+                  "hatched": true
+                }
+              ],
+              "limit_label": "supply 30"
+            }
+          ],
+          "facts": [
+            [
+              "on_time",
+              "20"
+            ],
+            [
+              "cost",
+              "680 usd"
+            ],
+            [
+              "unresolved_inputs",
+              "[]"
+            ]
+          ]
+        },
+        {
+          "title": "3. Goods wait where they are",
+          "text": "Pallets bound for a later departure wait at the facility (a holdover): 12 at ORIGIN from 08:00:00 to 09:00:00.",
+          "bars": [
+            {
+              "label": "early-flight: 09:00:00 to 11:30:00, 40 usd a pallet",
+              "max": 12,
+              "segments": [
+                {
+                  "value": 12,
+                  "tone": "verdigris",
+                  "label": "carries 12"
+                }
+              ],
+              "limit_label": "capacity 12"
+            },
+            {
+              "label": "ground: 08:00:00 to 12:00:00, 25 usd a pallet",
+              "max": 8,
+              "segments": [
+                {
+                  "value": 8,
+                  "tone": "verdigris",
+                  "label": "carries 8"
+                }
+              ],
+              "limit_label": "capacity 8"
+            },
+            {
+              "label": "late-flight: 10:00:00 to 12:15:00, 30 usd a pallet",
+              "max": 20,
+              "segments": [
+                {
+                  "value": 0,
+                  "tone": "carmine",
+                  "label": "arrives 900 s after the deadline"
+                }
+              ],
+              "limit_label": "capacity 20"
+            },
+            {
+              "label": "supply 30 pallets",
+              "max": 30,
+              "segments": [
+                {
+                  "value": 20,
+                  "tone": "verdigris",
+                  "label": "on time 20"
+                },
+                {
+                  "value": 10,
+                  "tone": "carmine",
+                  "label": "unmet by cutoff 10",
+                  "hatched": true
+                }
+              ],
+              "limit_label": "supply 30"
+            }
+          ],
+          "facts": [
+            [
+              "holdovers",
+              "12 at ORIGIN"
+            ]
+          ]
+        },
+        {
+          "title": "Answer: partial",
+          "text": "The result carries the status, the on-time count, what is left at the cutoff, the cost, the arcs that limit the answer and two SHA-256 digests.",
+          "bars": [
+            {
+              "label": "supply 30 pallets",
+              "max": 30,
+              "segments": [
+                {
+                  "value": 20,
+                  "tone": "verdigris",
+                  "label": "on time 20"
+                },
+                {
+                  "value": 10,
+                  "tone": "carmine",
+                  "label": "unmet by cutoff 10",
+                  "hatched": true
+                }
+              ],
+              "limit_label": "supply 30"
+            }
+          ],
+          "facts": [
+            [
+              "status",
+              "partial"
+            ],
+            [
+              "decided_by",
+              "optimum"
+            ],
+            [
+              "on_time",
+              "20"
+            ],
+            [
+              "unmet_by_cutoff",
+              "10"
+            ],
+            [
+              "cost",
+              "680 usd"
+            ],
+            [
+              "limiting",
+              "arc 'early-flight' (capacity 12), arc 'ground' (capacity 8)"
+            ],
+            [
+              "missing_inputs",
+              "[]"
+            ],
+            [
+              "result_sha256",
+              "81e605b05aeac4653375528a3c2dabef35edae40d57c7a3dd500c4ba4bde2f63"
+            ]
+          ],
+          "verdict": {
+            "text": "partial",
+            "tone": "saffron"
+          }
+        }
+      ]
+    },
+    {
+      "id": "eighteen",
+      "label": "18 pallets",
+      "summary": "Everything arrives in time: complete.",
+      "steps": [
+        {
+          "title": "The shipment and the network",
+          "text": "18 pallets are stranded. Three ways from ORIGIN to DEST: the early flight (12 pallets), ground (8) and the late flight (20).",
+          "bars": [
+            {
+              "label": "early-flight: 09:00:00 to 11:30:00, 40 usd a pallet",
+              "max": 12,
+              "segments": [],
+              "limit_label": "capacity 12"
+            },
+            {
+              "label": "ground: 08:00:00 to 12:00:00, 25 usd a pallet",
+              "max": 8,
+              "segments": [],
+              "limit_label": "capacity 8"
+            },
+            {
+              "label": "late-flight: 10:00:00 to 12:15:00, 30 usd a pallet",
+              "max": 20,
+              "segments": [
+                {
+                  "value": 0,
+                  "tone": "carmine",
+                  "label": "arrives 900 s after the deadline"
+                }
+              ],
+              "limit_label": "capacity 20"
+            }
+          ],
+          "facts": [
+            [
+              "supply",
+              "18 pallets at ORIGIN, 08:00:00"
+            ],
+            [
+              "deadline",
+              "DEST by 12:00:00"
+            ]
+          ]
+        },
+        {
+          "title": "1. Which trips arrive in time?",
+          "text": "A deadline is inclusive to the second: arriving at exactly the deadline is on time. Trips that arrive later cannot count: late-flight (late by 900 s).",
+          "bars": [
+            {
+              "label": "early-flight: 09:00:00 to 11:30:00, 40 usd a pallet",
+              "max": 12,
+              "segments": [],
+              "limit_label": "capacity 12"
+            },
+            {
+              "label": "ground: 08:00:00 to 12:00:00, 25 usd a pallet",
+              "max": 8,
+              "segments": [],
+              "limit_label": "capacity 8"
+            },
+            {
+              "label": "late-flight: 10:00:00 to 12:15:00, 30 usd a pallet",
+              "max": 20,
+              "segments": [
+                {
+                  "value": 0,
+                  "tone": "carmine",
+                  "label": "arrives 900 s after the deadline"
+                }
+              ],
+              "limit_label": "capacity 20"
+            }
+          ],
+          "facts": [
+            [
+              "excluded_late",
+              "late-flight +900 s"
+            ]
+          ]
+        },
+        {
+          "title": "2. Send as many as possible in time, then at the lowest cost",
+          "text": "On time: 18 pallets, cost 600 usd.",
+          "bars": [
+            {
+              "label": "early-flight: 09:00:00 to 11:30:00, 40 usd a pallet",
+              "max": 12,
+              "segments": [
+                {
+                  "value": 10,
+                  "tone": "verdigris",
+                  "label": "carries 10"
+                }
+              ],
+              "limit_label": "capacity 12"
+            },
+            {
+              "label": "ground: 08:00:00 to 12:00:00, 25 usd a pallet",
+              "max": 8,
+              "segments": [
+                {
+                  "value": 8,
+                  "tone": "verdigris",
+                  "label": "carries 8"
+                }
+              ],
+              "limit_label": "capacity 8"
+            },
+            {
+              "label": "late-flight: 10:00:00 to 12:15:00, 30 usd a pallet",
+              "max": 20,
+              "segments": [
+                {
+                  "value": 0,
+                  "tone": "carmine",
+                  "label": "arrives 900 s after the deadline"
+                }
+              ],
+              "limit_label": "capacity 20"
+            },
+            {
+              "label": "supply 18 pallets",
+              "max": 18,
+              "segments": [
+                {
+                  "value": 18,
+                  "tone": "verdigris",
+                  "label": "on time 18"
+                }
+              ],
+              "limit_label": "supply 18"
+            }
+          ],
+          "facts": [
+            [
+              "on_time",
+              "18"
+            ],
+            [
+              "cost",
+              "600 usd"
+            ],
+            [
+              "unresolved_inputs",
+              "[]"
+            ]
+          ]
+        },
+        {
+          "title": "3. Goods wait where they are",
+          "text": "Pallets bound for a later departure wait at the facility (a holdover): 10 at ORIGIN from 08:00:00 to 09:00:00.",
+          "bars": [
+            {
+              "label": "early-flight: 09:00:00 to 11:30:00, 40 usd a pallet",
+              "max": 12,
+              "segments": [
+                {
+                  "value": 10,
+                  "tone": "verdigris",
+                  "label": "carries 10"
+                }
+              ],
+              "limit_label": "capacity 12"
+            },
+            {
+              "label": "ground: 08:00:00 to 12:00:00, 25 usd a pallet",
+              "max": 8,
+              "segments": [
+                {
+                  "value": 8,
+                  "tone": "verdigris",
+                  "label": "carries 8"
+                }
+              ],
+              "limit_label": "capacity 8"
+            },
+            {
+              "label": "late-flight: 10:00:00 to 12:15:00, 30 usd a pallet",
+              "max": 20,
+              "segments": [
+                {
+                  "value": 0,
+                  "tone": "carmine",
+                  "label": "arrives 900 s after the deadline"
+                }
+              ],
+              "limit_label": "capacity 20"
+            },
+            {
+              "label": "supply 18 pallets",
+              "max": 18,
+              "segments": [
+                {
+                  "value": 18,
+                  "tone": "verdigris",
+                  "label": "on time 18"
+                }
+              ],
+              "limit_label": "supply 18"
+            }
+          ],
+          "facts": [
+            [
+              "holdovers",
+              "10 at ORIGIN"
+            ]
+          ]
+        },
+        {
+          "title": "Answer: complete",
+          "text": "The result carries the status, the on-time count, what is left at the cutoff, the cost, the arcs that limit the answer and two SHA-256 digests.",
+          "bars": [
+            {
+              "label": "supply 18 pallets",
+              "max": 18,
+              "segments": [
+                {
+                  "value": 18,
+                  "tone": "verdigris",
+                  "label": "on time 18"
+                }
+              ],
+              "limit_label": "supply 18"
+            }
+          ],
+          "facts": [
+            [
+              "status",
+              "complete"
+            ],
+            [
+              "decided_by",
+              "optimum"
+            ],
+            [
+              "on_time",
+              "18"
+            ],
+            [
+              "unmet_by_cutoff",
+              "0"
+            ],
+            [
+              "cost",
+              "600 usd"
+            ],
+            [
+              "limiting",
+              "[]"
+            ],
+            [
+              "missing_inputs",
+              "[]"
+            ],
+            [
+              "result_sha256",
+              "e7c192f0acd68ec9d86e0099951fdb237384ff47c5b1beb74349a57d456d6f22"
+            ]
+          ],
+          "verdict": {
+            "text": "complete",
+            "tone": "verdigris"
+          }
+        }
+      ]
+    },
+    {
+      "id": "one-second-late",
+      "label": "Ground at 12:00:01",
+      "summary": "One second late does not count.",
+      "steps": [
+        {
+          "title": "The shipment and the network",
+          "text": "30 pallets; the ground trip now arrives at 12:00:01. Three ways from ORIGIN to DEST: the early flight (12 pallets), ground (8) and the late flight (20).",
+          "bars": [
+            {
+              "label": "early-flight: 09:00:00 to 11:30:00, 40 usd a pallet",
+              "max": 12,
+              "segments": [],
+              "limit_label": "capacity 12"
+            },
+            {
+              "label": "ground: 08:00:00 to 12:00:01, 25 usd a pallet",
+              "max": 8,
+              "segments": [
+                {
+                  "value": 0,
+                  "tone": "carmine",
+                  "label": "arrives 1 s after the deadline"
+                }
+              ],
+              "limit_label": "capacity 8"
+            },
+            {
+              "label": "late-flight: 10:00:00 to 12:15:00, 30 usd a pallet",
+              "max": 20,
+              "segments": [
+                {
+                  "value": 0,
+                  "tone": "carmine",
+                  "label": "arrives 900 s after the deadline"
+                }
+              ],
+              "limit_label": "capacity 20"
+            }
+          ],
+          "facts": [
+            [
+              "supply",
+              "30 pallets at ORIGIN, 08:00:00"
+            ],
+            [
+              "deadline",
+              "DEST by 12:00:00"
+            ]
+          ]
+        },
+        {
+          "title": "1. Which trips arrive in time?",
+          "text": "A deadline is inclusive to the second: arriving at exactly the deadline is on time. Trips that arrive later cannot count: ground (late by 1 s); late-flight (late by 900 s).",
+          "bars": [
+            {
+              "label": "early-flight: 09:00:00 to 11:30:00, 40 usd a pallet",
+              "max": 12,
+              "segments": [],
+              "limit_label": "capacity 12"
+            },
+            {
+              "label": "ground: 08:00:00 to 12:00:01, 25 usd a pallet",
+              "max": 8,
+              "segments": [
+                {
+                  "value": 0,
+                  "tone": "carmine",
+                  "label": "arrives 1 s after the deadline"
+                }
+              ],
+              "limit_label": "capacity 8"
+            },
+            {
+              "label": "late-flight: 10:00:00 to 12:15:00, 30 usd a pallet",
+              "max": 20,
+              "segments": [
+                {
+                  "value": 0,
+                  "tone": "carmine",
+                  "label": "arrives 900 s after the deadline"
+                }
+              ],
+              "limit_label": "capacity 20"
+            }
+          ],
+          "facts": [
+            [
+              "excluded_late",
+              "ground +1 s, late-flight +900 s"
+            ]
+          ]
+        },
+        {
+          "title": "2. Send as many as possible in time, then at the lowest cost",
+          "text": "On time: 12 pallets, cost 480 usd.",
+          "bars": [
+            {
+              "label": "early-flight: 09:00:00 to 11:30:00, 40 usd a pallet",
+              "max": 12,
+              "segments": [
+                {
+                  "value": 12,
+                  "tone": "verdigris",
+                  "label": "carries 12"
+                }
+              ],
+              "limit_label": "capacity 12"
+            },
+            {
+              "label": "ground: 08:00:00 to 12:00:01, 25 usd a pallet",
+              "max": 8,
+              "segments": [
+                {
+                  "value": 0,
+                  "tone": "carmine",
+                  "label": "arrives 1 s after the deadline"
+                }
+              ],
+              "limit_label": "capacity 8"
+            },
+            {
+              "label": "late-flight: 10:00:00 to 12:15:00, 30 usd a pallet",
+              "max": 20,
+              "segments": [
+                {
+                  "value": 0,
+                  "tone": "carmine",
+                  "label": "arrives 900 s after the deadline"
+                }
+              ],
+              "limit_label": "capacity 20"
+            },
+            {
+              "label": "supply 30 pallets",
+              "max": 30,
+              "segments": [
+                {
+                  "value": 12,
+                  "tone": "verdigris",
+                  "label": "on time 12"
+                },
+                {
+                  "value": 18,
+                  "tone": "carmine",
+                  "label": "unmet by cutoff 18",
+                  "hatched": true
+                }
+              ],
+              "limit_label": "supply 30"
+            }
+          ],
+          "facts": [
+            [
+              "on_time",
+              "12"
+            ],
+            [
+              "cost",
+              "480 usd"
+            ],
+            [
+              "unresolved_inputs",
+              "[]"
+            ]
+          ]
+        },
+        {
+          "title": "3. Goods wait where they are",
+          "text": "Pallets bound for a later departure wait at the facility (a holdover): 12 at ORIGIN from 08:00:00 to 09:00:00.",
+          "bars": [
+            {
+              "label": "early-flight: 09:00:00 to 11:30:00, 40 usd a pallet",
+              "max": 12,
+              "segments": [
+                {
+                  "value": 12,
+                  "tone": "verdigris",
+                  "label": "carries 12"
+                }
+              ],
+              "limit_label": "capacity 12"
+            },
+            {
+              "label": "ground: 08:00:00 to 12:00:01, 25 usd a pallet",
+              "max": 8,
+              "segments": [
+                {
+                  "value": 0,
+                  "tone": "carmine",
+                  "label": "arrives 1 s after the deadline"
+                }
+              ],
+              "limit_label": "capacity 8"
+            },
+            {
+              "label": "late-flight: 10:00:00 to 12:15:00, 30 usd a pallet",
+              "max": 20,
+              "segments": [
+                {
+                  "value": 0,
+                  "tone": "carmine",
+                  "label": "arrives 900 s after the deadline"
+                }
+              ],
+              "limit_label": "capacity 20"
+            },
+            {
+              "label": "supply 30 pallets",
+              "max": 30,
+              "segments": [
+                {
+                  "value": 12,
+                  "tone": "verdigris",
+                  "label": "on time 12"
+                },
+                {
+                  "value": 18,
+                  "tone": "carmine",
+                  "label": "unmet by cutoff 18",
+                  "hatched": true
+                }
+              ],
+              "limit_label": "supply 30"
+            }
+          ],
+          "facts": [
+            [
+              "holdovers",
+              "12 at ORIGIN"
+            ]
+          ]
+        },
+        {
+          "title": "Answer: partial",
+          "text": "The result carries the status, the on-time count, what is left at the cutoff, the cost, the arcs that limit the answer and two SHA-256 digests.",
+          "bars": [
+            {
+              "label": "supply 30 pallets",
+              "max": 30,
+              "segments": [
+                {
+                  "value": 12,
+                  "tone": "verdigris",
+                  "label": "on time 12"
+                },
+                {
+                  "value": 18,
+                  "tone": "carmine",
+                  "label": "unmet by cutoff 18",
+                  "hatched": true
+                }
+              ],
+              "limit_label": "supply 30"
+            }
+          ],
+          "facts": [
+            [
+              "status",
+              "partial"
+            ],
+            [
+              "decided_by",
+              "optimum"
+            ],
+            [
+              "on_time",
+              "12"
+            ],
+            [
+              "unmet_by_cutoff",
+              "18"
+            ],
+            [
+              "cost",
+              "480 usd"
+            ],
+            [
+              "limiting",
+              "arc 'early-flight' (capacity 12)"
+            ],
+            [
+              "missing_inputs",
+              "[]"
+            ],
+            [
+              "result_sha256",
+              "8715bddce9aae127a199474b3492551bf5875d9c047b2ffeb63f8a446a185071"
+            ]
+          ],
+          "verdict": {
+            "text": "partial",
+            "tone": "saffron"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ground-unknown",
+      "label": "Ground capacity unknown",
+      "summary": "A null capacity the answer needs: unknown.",
+      "steps": [
+        {
+          "title": "The shipment and the network",
+          "text": "30 pallets; nobody knows how many pallets the ground trip can carry. Three ways from ORIGIN to DEST: the early flight (12 pallets), ground (8) and the late flight (20).",
+          "bars": [
+            {
+              "label": "early-flight: 09:00:00 to 11:30:00, 40 usd a pallet",
+              "max": 12,
+              "segments": [],
+              "limit_label": "capacity 12"
+            },
+            {
+              "label": "ground: 08:00:00 to 12:00:00, 25 usd a pallet",
+              "max": 1,
+              "segments": [
+                {
+                  "value": 0,
+                  "tone": "indigo",
+                  "label": "capacity: null (unknown)"
+                }
+              ],
+              "limit_label": "capacity unknown"
+            },
+            {
+              "label": "late-flight: 10:00:00 to 12:15:00, 30 usd a pallet",
+              "max": 20,
+              "segments": [
+                {
+                  "value": 0,
+                  "tone": "carmine",
+                  "label": "arrives 900 s after the deadline"
+                }
+              ],
+              "limit_label": "capacity 20"
+            }
+          ],
+          "facts": [
+            [
+              "supply",
+              "30 pallets at ORIGIN, 08:00:00"
+            ],
+            [
+              "deadline",
+              "DEST by 12:00:00"
+            ]
+          ]
+        },
+        {
+          "title": "1. Which trips arrive in time?",
+          "text": "A deadline is inclusive to the second: arriving at exactly the deadline is on time. Trips that arrive later cannot count: late-flight (late by 900 s).",
+          "bars": [
+            {
+              "label": "early-flight: 09:00:00 to 11:30:00, 40 usd a pallet",
+              "max": 12,
+              "segments": [],
+              "limit_label": "capacity 12"
+            },
+            {
+              "label": "ground: 08:00:00 to 12:00:00, 25 usd a pallet",
+              "max": 1,
+              "segments": [
+                {
+                  "value": 0,
+                  "tone": "indigo",
+                  "label": "capacity: null (unknown)"
+                }
+              ],
+              "limit_label": "capacity unknown"
+            },
+            {
+              "label": "late-flight: 10:00:00 to 12:15:00, 30 usd a pallet",
+              "max": 20,
+              "segments": [
+                {
+                  "value": 0,
+                  "tone": "carmine",
+                  "label": "arrives 900 s after the deadline"
+                }
+              ],
+              "limit_label": "capacity 20"
+            }
+          ],
+          "facts": [
+            [
+              "excluded_late",
+              "late-flight +900 s"
+            ]
+          ]
+        },
+        {
+          "title": "2. Is every capacity the answer needs known?",
+          "text": "No: arcs/ground/capacity is null. SAMYA solves with the worst and the best value and reports the range: at least 12, at most 30 on time.",
+          "bars": [
+            {
+              "label": "early-flight: 09:00:00 to 11:30:00, 40 usd a pallet",
+              "max": 12,
+              "segments": [
+                {
+                  "value": 0,
+                  "tone": "indigo",
+                  "label": "flow: null"
+                }
+              ],
+              "limit_label": "capacity 12"
+            },
+            {
+              "label": "ground: 08:00:00 to 12:00:00, 25 usd a pallet",
+              "max": 1,
+              "segments": [
+                {
+                  "value": 0,
+                  "tone": "indigo",
+                  "label": "capacity: null (unknown)"
+                }
+              ],
+              "limit_label": "capacity unknown"
+            },
+            {
+              "label": "late-flight: 10:00:00 to 12:15:00, 30 usd a pallet",
+              "max": 20,
+              "segments": [
+                {
+                  "value": 0,
+                  "tone": "carmine",
+                  "label": "arrives 900 s after the deadline"
+                }
+              ],
+              "limit_label": "capacity 20"
+            },
+            {
+              "label": "supply 30 pallets",
+              "max": 30,
+              "segments": [
+                {
+                  "value": 12,
+                  "tone": "verdigris",
+                  "label": "on time: at least 12"
+                },
+                {
+                  "value": 18,
+                  "tone": "indigo",
+                  "label": "open: up to 30",
+                  "hatched": true
+                }
+              ],
+              "limit_label": "supply 30"
+            }
+          ],
+          "facts": [
+            [
+              "missing_inputs",
+              "arcs/ground/capacity"
+            ],
+            [
+              "bounds.on_time_at_least",
+              "12"
+            ],
+            [
+              "bounds.on_time_at_most",
+              "30"
+            ]
+          ]
+        },
+        {
+          "title": "Answer: unknown",
+          "text": "The result carries the status, the on-time count, what is left at the cutoff, the cost, the arcs that limit the answer and two SHA-256 digests.",
+          "bars": [
+            {
+              "label": "supply 30 pallets",
+              "max": 30,
+              "segments": [
+                {
+                  "value": 12,
+                  "tone": "verdigris",
+                  "label": "on time: at least 12"
+                },
+                {
+                  "value": 18,
+                  "tone": "indigo",
+                  "label": "open: up to 30",
+                  "hatched": true
+                }
+              ],
+              "limit_label": "supply 30"
+            }
+          ],
+          "facts": [
+            [
+              "status",
+              "unknown"
+            ],
+            [
+              "decided_by",
+              "missing_measurement"
+            ],
+            [
+              "on_time",
+              "null"
+            ],
+            [
+              "unmet_by_cutoff",
+              "null"
+            ],
+            [
+              "cost",
+              "None usd"
+            ],
+            [
+              "limiting",
+              "[]"
+            ],
+            [
+              "missing_inputs",
+              "arcs/ground/capacity"
+            ],
+            [
+              "result_sha256",
+              "62bda4f5209aed81bb1dc6aa28265558b64fb2f983ab12d77a32507e828141f4"
+            ]
+          ],
+          "verdict": {
+            "text": "unknown",
+            "tone": "indigo"
+          }
+        }
+      ]
+    },
+    {
+      "id": "unknown-not-needed",
+      "label": "Unknown, not needed",
+      "summary": "A null capacity the answer does not need.",
+      "steps": [
+        {
+          "title": "The shipment and the network",
+          "text": "10 pallets; the ground capacity is still null. Three ways from ORIGIN to DEST: the early flight (12 pallets), ground (8) and the late flight (20).",
+          "bars": [
+            {
+              "label": "early-flight: 09:00:00 to 11:30:00, 40 usd a pallet",
+              "max": 12,
+              "segments": [],
+              "limit_label": "capacity 12"
+            },
+            {
+              "label": "ground: 08:00:00 to 12:00:00, 25 usd a pallet",
+              "max": 1,
+              "segments": [
+                {
+                  "value": 0,
+                  "tone": "indigo",
+                  "label": "capacity: null (unknown)"
+                }
+              ],
+              "limit_label": "capacity unknown"
+            },
+            {
+              "label": "late-flight: 10:00:00 to 12:15:00, 30 usd a pallet",
+              "max": 20,
+              "segments": [
+                {
+                  "value": 0,
+                  "tone": "carmine",
+                  "label": "arrives 900 s after the deadline"
+                }
+              ],
+              "limit_label": "capacity 20"
+            }
+          ],
+          "facts": [
+            [
+              "supply",
+              "10 pallets at ORIGIN, 08:00:00"
+            ],
+            [
+              "deadline",
+              "DEST by 12:00:00"
+            ]
+          ]
+        },
+        {
+          "title": "1. Which trips arrive in time?",
+          "text": "A deadline is inclusive to the second: arriving at exactly the deadline is on time. Trips that arrive later cannot count: late-flight (late by 900 s).",
+          "bars": [
+            {
+              "label": "early-flight: 09:00:00 to 11:30:00, 40 usd a pallet",
+              "max": 12,
+              "segments": [],
+              "limit_label": "capacity 12"
+            },
+            {
+              "label": "ground: 08:00:00 to 12:00:00, 25 usd a pallet",
+              "max": 1,
+              "segments": [
+                {
+                  "value": 0,
+                  "tone": "indigo",
+                  "label": "capacity: null (unknown)"
+                }
+              ],
+              "limit_label": "capacity unknown"
+            },
+            {
+              "label": "late-flight: 10:00:00 to 12:15:00, 30 usd a pallet",
+              "max": 20,
+              "segments": [
+                {
+                  "value": 0,
+                  "tone": "carmine",
+                  "label": "arrives 900 s after the deadline"
+                }
+              ],
+              "limit_label": "capacity 20"
+            }
+          ],
+          "facts": [
+            [
+              "excluded_late",
+              "late-flight +900 s"
+            ]
+          ]
+        },
+        {
+          "title": "2. Send as many as possible in time, then at the lowest cost",
+          "text": "On time: 10 pallets, cost 400 usd. arcs/ground/capacity is null, but the plan uses only arcs whose capacity is known and every pallet arrives in time, so the result lists it under unresolved_inputs, not missing_inputs.",
+          "bars": [
+            {
+              "label": "early-flight: 09:00:00 to 11:30:00, 40 usd a pallet",
+              "max": 12,
+              "segments": [
+                {
+                  "value": 10,
+                  "tone": "verdigris",
+                  "label": "carries 10"
+                }
+              ],
+              "limit_label": "capacity 12"
+            },
+            {
+              "label": "ground: 08:00:00 to 12:00:00, 25 usd a pallet",
+              "max": 1,
+              "segments": [
+                {
+                  "value": 0,
+                  "tone": "indigo",
+                  "label": "capacity: null (unknown)"
+                }
+              ],
+              "limit_label": "capacity unknown"
+            },
+            {
+              "label": "late-flight: 10:00:00 to 12:15:00, 30 usd a pallet",
+              "max": 20,
+              "segments": [
+                {
+                  "value": 0,
+                  "tone": "carmine",
+                  "label": "arrives 900 s after the deadline"
+                }
+              ],
+              "limit_label": "capacity 20"
+            },
+            {
+              "label": "supply 10 pallets",
+              "max": 10,
+              "segments": [
+                {
+                  "value": 10,
+                  "tone": "verdigris",
+                  "label": "on time 10"
+                }
+              ],
+              "limit_label": "supply 10"
+            }
+          ],
+          "facts": [
+            [
+              "on_time",
+              "10"
+            ],
+            [
+              "cost",
+              "400 usd"
+            ],
+            [
+              "unresolved_inputs",
+              "arcs/ground/capacity"
+            ]
+          ]
+        },
+        {
+          "title": "3. Goods wait where they are",
+          "text": "Pallets bound for a later departure wait at the facility (a holdover): 10 at ORIGIN from 08:00:00 to 09:00:00.",
+          "bars": [
+            {
+              "label": "early-flight: 09:00:00 to 11:30:00, 40 usd a pallet",
+              "max": 12,
+              "segments": [
+                {
+                  "value": 10,
+                  "tone": "verdigris",
+                  "label": "carries 10"
+                }
+              ],
+              "limit_label": "capacity 12"
+            },
+            {
+              "label": "ground: 08:00:00 to 12:00:00, 25 usd a pallet",
+              "max": 1,
+              "segments": [
+                {
+                  "value": 0,
+                  "tone": "indigo",
+                  "label": "capacity: null (unknown)"
+                }
+              ],
+              "limit_label": "capacity unknown"
+            },
+            {
+              "label": "late-flight: 10:00:00 to 12:15:00, 30 usd a pallet",
+              "max": 20,
+              "segments": [
+                {
+                  "value": 0,
+                  "tone": "carmine",
+                  "label": "arrives 900 s after the deadline"
+                }
+              ],
+              "limit_label": "capacity 20"
+            },
+            {
+              "label": "supply 10 pallets",
+              "max": 10,
+              "segments": [
+                {
+                  "value": 10,
+                  "tone": "verdigris",
+                  "label": "on time 10"
+                }
+              ],
+              "limit_label": "supply 10"
+            }
+          ],
+          "facts": [
+            [
+              "holdovers",
+              "10 at ORIGIN"
+            ]
+          ]
+        },
+        {
+          "title": "Answer: complete",
+          "text": "The result carries the status, the on-time count, what is left at the cutoff, the cost, the arcs that limit the answer and two SHA-256 digests.",
+          "bars": [
+            {
+              "label": "supply 10 pallets",
+              "max": 10,
+              "segments": [
+                {
+                  "value": 10,
+                  "tone": "verdigris",
+                  "label": "on time 10"
+                }
+              ],
+              "limit_label": "supply 10"
+            }
+          ],
+          "facts": [
+            [
+              "status",
+              "complete"
+            ],
+            [
+              "decided_by",
+              "optimum"
+            ],
+            [
+              "on_time",
+              "10"
+            ],
+            [
+              "unmet_by_cutoff",
+              "0"
+            ],
+            [
+              "cost",
+              "400 usd"
+            ],
+            [
+              "limiting",
+              "[]"
+            ],
+            [
+              "missing_inputs",
+              "[]"
+            ],
+            [
+              "result_sha256",
+              "aaeb571aa12d6d97b25d8ee4345fb5b557e7dbef6f50c6dc127652ff169a4353"
+            ]
+          ],
+          "verdict": {
+            "text": "complete",
+            "tone": "verdigris"
+          }
+        }
+      ]
+    }
+  ]
+}
