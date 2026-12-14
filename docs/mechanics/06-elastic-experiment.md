@@ -315,11 +315,11 @@ pruned_bonds:      0
 duplicated:        5, copies {'copies': 2, 'node': 'n00005_00003'}
 components:        1
 inverted:          0
-recovery:          applied False, excluded_tracers 0, excluded_mass -0.0
+recovery:          applied False, excluded_tracers 0, excluded_mass 0.0
 mass:              initial 1.0, assigned == 1: False, retained == 1: False, within 1e-12 of 1: True
 geometry:          max_node_displacement_m 0.2119 (4 decimals), within_tolerance False
 equilibrium:       equilibrium, free residual below tolerance: True, tolerance_N 2e-09
-result_sha256:     5d45ad1e8e6c852e249ebda16400a9634856c201c55500cb5800df645af0b378
+result_sha256:     ce45120fab10b201ec5f6f426332f1b3976ddfa2db5eae821c6da80fb9f2428f
 ```
 
 The table shortens digests to their first 8 and last 4 hex digits. Values with many decimal places
@@ -343,24 +343,24 @@ prints them rounded or compared, which is the same everywhere.
 | `connected_components` | `1` | The number of pieces the lattice is in after the tears. |
 | `inverted_triangles` | `[]` | Triangles whose signed area is not positive after the solve: turned inside out. |
 | `inverted_triangle_rule` | `invalidate` | The rule from the manifest. |
-| `recovery` | `applied: false`, `excluded_tracers: 0`, `excluded_mass: -0.0`, `rule: invalidate` | Whether the `exclude_tracers` rule was used, and how many tracers and how much mass it left out. |
+| `recovery` | `applied: false`, `excluded_tracers: 0`, `excluded_mass: 0.0`, `rule: invalidate` | Whether the `exclude_tracers` rule was used, and how many tracers and how much mass it left out. |
 | `mass` | `initial 1.0`, `assigned 0.9999999999999897`, `retained 0.9999999999999897`, `discarded_mass 0.0`, `discarded_samples 0`, `invalid_weights 0`, `sample_count 400` | Each tracer has mass 1/400 = 0.0025. `discarded_samples` counts samples that fell outside the mesh and were dropped. `invalid_weights` counts tracers whose position weights are outside 0 to 1 or do not add to 1. |
 | `geometry` | `max_node_displacement_m 0.21186624952322106`, `geometry_tolerance_m 1e-09`, `within_tolerance false` | The largest node move, and whether it is within the geometry tolerance. |
 | `equilibrium` | `state equilibrium`, `newton_iterations 43`, `free_residual_inf_N 3.821512550850059e-12`, `tolerance_N 2e-09` | How the final solve ended: its state, the Newton steps it took, the largest leftover force on a free node and the threshold it had to get under. |
 | `controls` | `crowding_pressure_N 50.0`, `fracture_enabled true`, `zero_crowding false`, `nx 10`, `ny 10`, `seed 5`, `spacing_m 1.0`, `supports perimeter` | The settings that tell a treatment from a control, copied into the run so a reader does not need the manifest. |
 | `tracers` | columns `id`, `initial_m`, `transformed_m`, `retained`, `mass`, `triangle`, `weights` | One row per tracer: its fixed ID (`t0000000` …), where it started, where it ended, whether it is kept, its mass, the triangle it belongs to and its three position weights inside that triangle. The attributes `tracer_ids`, `initial_m`, `transformed_m` and `retained` give the main columns directly. |
 | `assumptions` | four sentences | What the run takes as given, for example that "crowding is a static nodal load proportional to interpolated tracer mass, pointing away from the centre of mass". |
-| `result_sha256` | `5d45ad1e…b378` | Digest of the whole sealed document. The display checks the run against it before reading. |
+| `result_sha256` | `ce45120f…428f` | Digest of the whole sealed document. The display checks the run against it before reading. |
 
 Two values look odd and are worth saying plainly:
 
 - **`within_tolerance` is `false` for the treatment.** That is expected. The geometry tolerance asks "did nothing
   move?", which is only the right question for the zero-crowding control. A treatment that pushes the lattice
   0.21 m is meant to move it.
-- **`excluded_mass` is `-0.0` and `mass.retained` is `0.9999999999999897`, not exactly 1.** The masses are
-  binary floating-point numbers. Adding 400 copies of 0.0025 does not land exactly on 1, and a zero computed
-  as a difference can carry a minus sign. The identity `retained + discarded_mass + excluded_mass = 1` holds to
-  about 1e-14, not exactly.
+- **`mass.retained` is `0.9999999999999897`, not exactly 1.** The masses are binary floating-point numbers,
+  and adding 400 copies of 0.0025 does not land exactly on 1. The identity
+  `retained + discarded_mass + excluded_mass = 1` holds to about 1e-14, not exactly. (`excluded_mass` is a plain
+  `0.0` when nothing is excluded; SAMYA 0.1.0 wrote `-0.0` there.)
 
 ## Every field of the display
 
@@ -469,13 +469,13 @@ It prints:
   equilibrium:        no_load_path
   broken / inverted:  20 / 2
   pieces:             2
-  recovery:           {'applied': False, 'excluded_mass': -0.0, 'excluded_tracers': 0, 'rule': 'invalidate'}
+  recovery:           {'applied': False, 'excluded_mass': 0.0, 'excluded_tracers': 0, 'rule': 'invalidate'}
 4000.0 N, fracture=False, invalidate: invalid
   invalid_reasons:    ['34 inverted triangle(s)']
   equilibrium:        equilibrium
   broken / inverted:  0 / 34
   pieces:             1
-  recovery:           {'applied': False, 'excluded_mass': -0.0, 'excluded_tracers': 0, 'rule': 'invalidate'}
+  recovery:           {'applied': False, 'excluded_mass': 0.0, 'excluded_tracers': 0, 'rule': 'invalidate'}
 4000.0 N, fracture=False, exclude_tracers: valid_with_recovery
   invalid_reasons:    []
   equilibrium:        equilibrium

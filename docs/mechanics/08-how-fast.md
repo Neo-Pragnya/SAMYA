@@ -79,9 +79,11 @@ How to read it:
 ### Why the events record is fast
 
 A `summary` or `full` record names every active member in every round. That is members × rounds entries by
-its format: the [performance page](../concepts/exact-fracture-performance.md) says a sequential cascade over
-10^4 members is "about 300 MB in summary form". The `events` record writes only what changed: the overloaded
-members and an `overloaded_count` per round. The
+its format. On the [performance page](../concepts/exact-fracture-performance.md) a sequential cascade over 10^4
+members gives a 452 MB summary result when one member is overloaded per round, and 4.24 GB when every member is
+overloaded every round. The `events` record writes only what changed: the overloaded members and an
+`overloaded_count` per round (2.1 MB for that second cascade). Through the command line a large summary costs
+far more memory than the result itself ([resource use](../concepts/resource-use.md#costs-that-grow-with-the-request)). The
 benchmark runs the sequential protocol only in `events` mode for this reason. In batch cascades, with only 5 to
 13 rounds, the three modes are close: at 100,000 members 0.0603 s (summary), 0.1106 s (full) and 0.0588 s
 (events). Choose `events` when you only need what broke and when.
@@ -195,11 +197,20 @@ file if you want to keep the committed tables.
   cascade at 1,000 members is 1.5x.
 - **Leaving out the slower rows.** If your workload is many tiny calls, the 0.01x row is the one that applies.
 - **Timing the first call only.** Cold calls are slower; time several and keep the best, as the scripts do.
-- **Passing the record mode as a plain string.** Use `samya.Record.EVENTS`. `LoadScenario(..., record="events")`
-  is refused when `solve_fracture` reads it: in 0.1.1 with `samya.ValidationError`, code `validation.field`, path
-  `/scenario` (SAMYA 0.1.0 raised a bare `AttributeError`).
 - **Using `full` records when you need only the breaks.** At 100,000 members `full` took 0.1106 s and
   `events` 0.0588 s.
+- **Misspelling the record mode.** `samya.Record.EVENTS` and the text `"events"` give the same result (since
+  0.1.1; SAMYA 0.1.0 raised a bare `AttributeError` for text). A text that is not a mode is refused with
+  `samya.ValidationError`
+  ([`examples/mechanics/record_as_text.py`](../../examples/mechanics/record_as_text.py)):
+
+<!-- include: examples/mechanics/expected/record_as_text.txt -->
+```text
+Record.EVENTS: state no_load_path, result 176eb184e5d6
+"events":      state no_load_path, result 176eb184e5d6
+same result:   True
+"event":       validation.field at /scenario/record: expected one of 'full', 'summary', 'events', found 'event'
+```
 
 ## Where this applies
 

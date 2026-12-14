@@ -224,7 +224,7 @@ The JSON document (Python: `EquilibriumResult`, `to_dict()` gives the JSON) of t
 | `potential_energy_J` | `potential_energy_J` | `-0.50179…` | Elastic energy minus the work of the loads: the `Π` that Newton minimises. |
 | `free_residual_inf_N` | `free_residual_inf_N` | `3.5385e-12` | The largest leftover force on any free node; compare it with `tolerance.threshold_N`. |
 | `reaction_sum_N`, `external_sum_N` | same names | `[0.0, 120.000…]`, `[0.0, -120.0]` | They cancel: the supports carry the whole load. |
-| `active_set` | `active_set` | `a`, `b` | Members whose working force exceeds the convergence threshold. |
+| `active_set` | `active_set` | `a`, `b` | Members whose law is engaged: a cable or strut whose working force exceeds the convergence threshold, and every spring. |
 | `tolerance` | in `to_dict()` | `threshold_N` `1.01e-07` and the rule as text | The convergence rule you declared, evaluated. |
 | `diagnostics` | `diagnostics` | `newton_iterations` 3, `linear_iterations` 3, `stop_reason` `residual_within_tolerance` | Also `line_search_halvings`, `max_displacement_m`, `divergence_limit_m`, `regularization`, and the lists `mechanism_nodes`, `floating_parts`, `unsupported_loaded_nodes`, `unbounded_nodes`. |
 | `input_sha256`, `result_sha256` | same names | | Digests. The JSON also has `model_sha256`, `scenario_sha256`, `arithmetic` (`binary64`), `assumptions`, `solver` and `units`. |

@@ -35,7 +35,7 @@ gives `occupancy_s`, the seconds one unit holds a slot. ([worker fleet](../appli
 `result.constraints` lists each with `used`, `capacity`, `slack` and `binding`. ([page 5](05-several-routes.md))
 
 **decided_by**: which check settled the answer: `zero_demand`, `ineligible`, `no_eligible_route`,
-`missing_measurement`, `capacity_bound`, `optimum` or `budget_exhausted`. ([page 3](03-reading-a-result.md))
+`missing_measurement`, `capacity_bound`, `optimum`, `proved_by_bounds` (since 0.1.1) or `budget_exhausted`. ([page 3](03-reading-a-result.md))
 
 **deadline**: in logistics, the latest arrival time that counts. Deadlines are inclusive, to the second.
 ([page 6](06-logistics.md))
@@ -76,8 +76,8 @@ facilities and arcs (`LogisticsModel`). On the mechanics side a model holds memb
 ([Mechanics words](../mechanics/glossary.md)). ([page 4](04-first-capacity-question.md))
 
 **node** (search node): one step of the multi-route search. `search.nodes` counts them; `max_search_nodes` caps
-them. Not the same as a node of a network, a point where members meet ([Mechanics words](../mechanics/glossary.md)).
-([page 7](07-when-not-ok.md))
+them per solve (two solves when an input is unknown). Not the same as a node of a network, a point where members
+meet ([Mechanics words](../mechanics/glossary.md)). ([page 7](07-when-not-ok.md))
 
 **occupancy_s**: for a concurrency resource, the seconds one unit of demand holds one slot.
 ([worker fleet](../applications/worker-fleet.md))

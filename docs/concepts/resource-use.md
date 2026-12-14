@@ -88,11 +88,15 @@ solve and iteration budgets.
 | Case | Measured | Grows with |
 |---|---|---|
 | Batch capacity with sealed rows | 10^6 rows: 1.27 GB peak memory with `seal=True` (the default; 3.73 GB before 0.1.1), 143 MB with `seal=False` | Rows × about 1.1 KB of sealed text, now held about once while crossing into Python. |
+| Fracture cascade, `summary` or `full` record | 10^4 members, every member overloaded every round: a 4.24 GB result, 7.27 GB peak memory in Python; 2.1 MB and 48.5 MB with `record: "events"` ([details](exact-fracture-performance.md)) | Members × rounds. |
+| The same cascade through `samya fracture` | 94 s, a 4.69 GB output and a **122 GB** peak memory; with `record: "events"` 0.2 s, 2.28 MB and 98 MB | The command line parses the whole result into Python objects and writes it again, indented. |
 
 Geometry vertex names no longer have a crafted worst case: the name index uses the standard library's randomly keyed
 hasher (before 0.1.1, 40,000 names chosen to collide took 2.8 s, against 0.04 s for ordinary names).
 
-What to do about it: pass `seal=False` for large batches you do not need to seal row by row. If you build geometry
+What to do about it: pass `seal=False` for large batches you do not need to seal row by row. For very large
+fracture cascades use `record="events"`, or call the Python API instead of `samya fracture`: the command line
+needs many times the memory of the result itself. If you build geometry
 from untrusted vertex names on a version before 0.1.1, rename vertices to your own IDs (`v0`, `v1`, …) first.
 
 ## What you learned

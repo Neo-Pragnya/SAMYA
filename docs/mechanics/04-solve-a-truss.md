@@ -203,7 +203,7 @@ prints and `r.to_dict()` returns.
 |---|---|---|
 | `status` | `converged` | The four statuses are [below](#the-four-statuses). |
 | `dimension` | `2` | From the model. |
-| `active_set` | `('a', 'b')` | Members engaged in carrying load. A slack cable or an inactive strut is left out. |
+| `active_set` | `('a', 'b')` | Members whose law is engaged: a cable in tension or a strut in compression beyond the threshold, and every spring (a spring resists both ways, even at zero force). A slack cable or an unloaded strut is left out. |
 | `total_energy_J` | 0.5036 | Elastic energy stored in all members. |
 | `potential_energy_J` | -0.5018 | Elastic energy minus the work the load did moving `T` (120 N × 0.0084 m = 1.0054 J). The solver finds the position that makes this as small as possible; that position is the equilibrium. |
 | `free_residual_inf_N` | 3.5e-12 | The largest leftover force on any free node. Converged means this is at most the threshold. |
@@ -218,7 +218,8 @@ The JSON document also has `arithmetic` (`binary64`, with the threshold 1.01e-07
 numbers you gave, the rule in words and `threshold_N`), `assumptions` (four sentences: static equilibrium of a
 pin-jointed network with large displacements and small strains; the three member laws; constrained nodes held
 in every axis; a member is engaged when its working force exceeds the threshold), `model_sha256`,
-`scenario_sha256`, `solver` (`samya.equilibrium.newton_cg` and the SAMYA version that ran) and `units`.
+`scenario_sha256`, `solver` (`samya.equilibrium.newton_cg` and the SAMYA version that ran) and `units`. The last
+assumption is about cables and struts: `active_set` lists every spring whatever its force.
 
 **Diagnostics** of the down case:
 

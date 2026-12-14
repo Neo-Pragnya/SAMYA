@@ -24,10 +24,10 @@ For example, `Measurement(None, observed_at="2026-03-02T11:45:00Z", note="expire
 
 | Status | When | `decided_by`, one route | `decided_by`, several routes |
 |---|---|---|---|
-| `complete` | all displaced demand fits (also when demand is zero) | `zero_demand` or `capacity_bound` | `zero_demand` or `optimum` |
-| `partial` | some or none of it fits; `unmet` > 0; `limiting` names the binding limit | `ineligible` or `capacity_bound` | `no_eligible_route` or `optimum` |
+| `complete` | all displaced demand fits (also when demand is zero) | `zero_demand` or `capacity_bound` | `zero_demand`, `optimum` or `proved_by_bounds` |
+| `partial` | some or none of it fits; `unmet` > 0; `limiting` names the binding limit | `ineligible` or `capacity_bound` | `no_eligible_route`, `optimum` or `proved_by_bounds` |
 | `unknown` | a measurement needed to decide is `null`; `missing_inputs` lists it | `missing_measurement` | `missing_measurement`, with `bounds` |
-| `resource_limited` | the search stopped at `max_search_nodes`; the best allocation found and `bounds` are reported | not produced | `budget_exhausted` |
+| `resource_limited` | the search stopped at `max_search_nodes` before its bounds met; the best allocation found and `bounds` are reported | not produced | `budget_exhausted` |
 
 Every leaf below is a real run, with the status and `decided_by` it returned:
 

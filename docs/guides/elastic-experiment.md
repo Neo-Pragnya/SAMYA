@@ -160,7 +160,7 @@ changes. Display settings are not part of the manifest.
 - **Mass**: `mass.retained + mass.discarded_mass + recovery.excluded_mass = 1`, and `mass.invalid_weights`
   counts tracers whose weights are outside `[0, 1]` or do not sum to 1.
   The masses are floating-point sums of `1/count`, so the identity holds up to rounding: the treatment run
-  above records `retained` `0.9999999999999897`, `discarded_mass` `0.0` and `excluded_mass` `-0.0`.
+  above records `retained` `0.9999999999999897`, `discarded_mass` `0.0` and `excluded_mass` `0.0`.
 - **Controls**: `controls.zero_crowding`, `controls.fracture_enabled`, seed and mesh size; `broken_bonds`,
   `connected_components`, `geometry.max_node_displacement_m` against `geometry_tolerance_m`.
 - **Status**: `valid`, `valid_with_recovery` or `invalid` with `invalid_reasons`. A run whose equilibrium did

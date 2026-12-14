@@ -87,7 +87,7 @@ samya capacity --model negative-model.json --scenario outage.json
 
 <!-- include: examples/cli/expected/refused.txt -->
 ```text
-{"error": {"code": "validation.negative_quantity", "message": "validation.negative_quantity: must be a nonnegative integer, found -50 (at /model/routes/0/capacity)", "path": "/model/routes/0/capacity"}}
+{"error": {"code": "validation.negative_quantity", "message": "must be a nonnegative integer, found -50", "path": "/model/routes/0/capacity"}}
 ```
 
 The command writes the error to standard error and exits with status **2**. A script can test for it:
@@ -104,8 +104,10 @@ fi
 | 0 | A result was printed. Its status may still be `partial`, `unknown` or `resource_limited`: read it. |
 | 2 | The input was refused, or a file could not be read (code `io`). One error object is on standard error. |
 
-The error's `message` on the command line starts with the code and ends with the path. In Python,
-`error.message` holds only the sentence; use `error.code` and `error.path` for the rest.
+The error's `message` is the sentence alone, on the command line and in Python (`error.message`); `code` and
+`path` are separate fields. A file that cannot be read gives code `io` and a message such as
+`cannot read 'no-such-file.json': No such file or directory`
+([troubleshooting](troubleshooting.md)). With `--indent N` the error object is indented like a result.
 
 ## Compare two results
 

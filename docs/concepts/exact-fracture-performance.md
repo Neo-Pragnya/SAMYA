@@ -58,8 +58,21 @@ answer out, fingerprinting it, and turning it into Python objects.
   *In plain words:* Python turns a round into objects only when your code looks at it. If you read only
   `state` and `removed_batches`, the rounds cost almost nothing.
 - **`record: "events"`.** Summary and full records list every active member every round, which is `O(N·R)` by
-  format (a sequential cascade over 10^4 members is about 300 MB in summary form). The events record keeps only
-  the removed members and an `overloaded_count` per round.
+  format. The events record keeps only the removed members and an `overloaded_count` per round. Measured with
+  the 0.1.1 wheel on macOS arm64, for sequential cascades over 10^4 equal parallel members (10^4 rounds), as the
+  size of the canonical result text the core returns and the peak memory of the process:
+
+  | Case | Result | Peak memory |
+  |---|---|---|
+  | one member overloaded per round, `summary` | 452 MB | 974 MB |
+  | every member overloaded every round, `summary` | 4.24 GB | 7.27 GB |
+  | every member overloaded every round, `events` | 2.1 MB | 48.5 MB |
+
+  The summary size depends on how many members are overloaded per round, because it lists each one with its
+  force. Each case calls the core's `solve_fracture` once on a generated request (stiffness 1, force control,
+  `sequential_largest_overload`; the strengths set how many members are overloaded per round), with peak memory
+  read from `/usr/bin/time -l`. The generator and measuring scripts are not in the repository. Through the command line the cost is far higher; see
+  [resource use](resource-use.md#costs-that-grow-with-the-request).
   *In plain words:* a record that lists every member in every round grows with members times rounds, however
   fast it is written. The events record lists only what broke, so it grows with the number of breaks.
 

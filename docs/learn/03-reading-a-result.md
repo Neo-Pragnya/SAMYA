@@ -127,7 +127,8 @@ SAMYA checks a capacity question in a fixed order, and `decided_by` names the ch
 | `missing_measurement` | a number the answer needs is `None` |
 | `capacity_bound` | one route: the smallest limit was applied (or everything fit) |
 | `optimum` | several routes: the search proved the best split |
-| `budget_exhausted` | several routes: the search ran out of nodes |
+| `proved_by_bounds` | several routes: the search ran out of nodes, but its bounds had already proved the best split (since 0.1.1) |
+| `budget_exhausted` | several routes: the search ran out of nodes before it could prove the best split |
 
 The same status can have different reasons. `partial` with `decided_by: ineligible` means *nothing was tried*,
 because you did not approve the route. `partial` with `capacity_bound` means the route was tried and is full.

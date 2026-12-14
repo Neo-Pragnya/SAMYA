@@ -79,7 +79,7 @@ samya capacity --model mirror-model.json --scenario mirror-model.json
 
 <!-- include: examples/cli/expected/swapped.txt -->
 ```text
-{"error": {"code": "validation.schema", "message": "validation.schema: expected `samya.outage-scenario/1`, found `samya.capacity-model/1` (at /scenario/schema)", "path": "/scenario/schema"}}
+{"error": {"code": "validation.schema", "message": "expected `samya.outage-scenario/1`, found `samya.capacity-model/1`", "path": "/scenario/schema"}}
 ```
 
 **`unsupported.schema_version`: a document from a newer SAMYA.**
@@ -94,11 +94,11 @@ samya capacity --model future-model.json --scenario outage.json
 
 <!-- include: examples/cli/expected/future.txt -->
 ```text
-{"error": {"code": "unsupported.schema_version", "message": "unsupported.schema_version: `samya.capacity-model/2` is not supported; this release reads major 1 (at /model/schema)", "path": "/model/schema"}}
+{"error": {"code": "unsupported.schema_version", "message": "`samya.capacity-model/2` is not supported; this release reads major 1", "path": "/model/schema"}}
 ```
 
 **`io`: a file could not be read.**
-The path is wrong, or relative to a different folder than you think. This error has no `path`:
+The path is wrong, or relative to a different folder than you think. The message names the file; `path` is empty:
 
 <!-- include: examples/cli/missing_file.cmd lines=2-2 -->
 ```bash
@@ -107,7 +107,7 @@ samya capacity --model no-such-file.json --scenario outage.json
 
 <!-- include: examples/cli/expected/missing_file.txt -->
 ```text
-{"error": {"code": "io", "message": "[Errno 2] No such file or directory: 'no-such-file.json'", "path": ""}}
+{"error": {"code": "io", "message": "cannot read 'no-such-file.json': No such file or directory", "path": ""}}
 ```
 
 ## Surprising answers
@@ -125,8 +125,9 @@ A shared resource binds. Look for a `shared_resource` entry in `limiting`, and a
 uses the resource more than once per unit fills it faster ([page 5](05-several-routes.md)).
 
 **`resource_limited`.**
-The multi-route search hit `max_search_nodes`. The allocation is valid. Raise the budget if you need the proved
-best ([page 7](07-when-not-ok.md#3-the-search-ran-out-of-budget)). From 0.1.1 a logistics result can be
+The multi-route search hit `max_search_nodes` before it could prove the best split. The allocation is valid.
+Raise the budget if you need the proved best (a search that ran out after proving it reports `partial` or
+`complete` with `decided_by: "proved_by_bounds"` instead) ([page 7](07-when-not-ok.md#3-the-search-ran-out-of-budget)). From 0.1.1 a logistics result can be
 `resource_limited` too (`decided_by: "work_budget"`): the plan fields are `null` and `budget` shows the work done
 against `max_flow_work`; raise it, or split the network ([page 7](07-when-not-ok.md#4-logistics-the-flow-work-budget-ran-out-from-011)).
 

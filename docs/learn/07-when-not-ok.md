@@ -119,7 +119,7 @@ for budget in (5, 1000):
    missing routes/mirror/used: expired, observed 2026-03-02T11:45:00Z, 900 s old
 3. budget 5: resource_limited (budget_exhausted); recovered 26
    bounds 26 to 29
-   search: 6 nodes, budget 5, exhausted True
+   search: 5 nodes, budget 5, exhausted True
 3. budget 1000: partial (optimum); recovered 29
    bounds 29 to 29
    search: 123 nodes, budget 1000, exhausted False
@@ -147,8 +147,47 @@ Multi-route questions are solved by an exact search, which counts the **nodes** 
 best is between 26 and 29. With a budget of 1000 the same input finishes after 123 nodes and proves 29 is the
 best: `partial`, `optimum`.
 
-`search.nodes` is one more than the budget when the budget runs out (6 for a budget of 5): the node that trips the
-limit is counted too.
+`max_search_nodes` is a budget per solve, and one solve never counts more nodes than the budget: here 5 nodes
+for a budget of 5. When an input is unknown SAMYA solves twice (once for each assumption) and `search.nodes` is
+the sum of both, so it can reach twice the budget.
+
+A search can also run out after it has already proved the best answer: its bounds meet, so nothing better exists.
+Since 0.1.1 that result keeps its decided status, with `decided_by: proved_by_bounds`, and `search.exhausted`
+stays `True`. Two routes with spare 14 and 10, demand 30:
+
+<!-- include: examples/proved_by_bounds.py lines=17-33 -->
+```python
+for budget in (2, 1000):
+    scenario = samya.OutageScenario(
+        scenario_id=f"budget-{budget}",
+        demand=30,
+        unit="jobs/min",
+        fallback_routes=("a", "b"),
+        eligibility={"a": True, "b": True},
+        max_search_nodes=budget,
+    )
+    r = samya.allocate_capacity(model, scenario)
+    if r.bounds is None or r.search is None:
+        raise SystemExit("a multi-route answer carries bounds and search")
+    print(f"budget {budget}: {r.status.value} ({r.decided_by}); recovered {r.recovered}")
+    print(f"   bounds {r.bounds.recovered_at_least} to {r.bounds.recovered_at_most}")
+    print(
+        f"   search: {r.search.nodes} nodes, budget {r.search.budget}, exhausted {r.search.exhausted}"
+    )
+```
+
+<!-- include: examples/expected/proved_by_bounds.txt -->
+```text
+budget 2: partial (proved_by_bounds); recovered 24
+   bounds 24 to 24
+   search: 2 nodes, budget 2, exhausted True
+budget 1000: partial (optimum); recovered 24
+   bounds 24 to 24
+   search: 3 nodes, budget 1000, exhausted False
+```
+
+With a budget of 2 the search stops early, yet 24 is proved: `partial`, `proved_by_bounds`, the same 24 as the
+full search. Only `resource_limited` means the answer is not proved.
 
 ### 4. Logistics: the flow work budget ran out
 

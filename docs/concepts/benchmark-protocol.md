@@ -13,7 +13,7 @@ every loss in the report. The written-down rules are the **manifest**; the measu
 
 ## In one picture
 
-![A terminal in examples/mechanics runs samya benchmark with incidents-manifest.json and incidents-observations.json. The report's adoption check min_aggregate_change has met false, observed -11, required 0, so the verdict is retain_baseline, with aggregate_change -11; the loss is kept, negative_results lists i10 with improvement -20. Then python benchmark_compare.py prints three cases: all known gives retain_baseline; when i10 abstains the verdict is adopt, with wins 9, losses 0, abstained 1, win_rate 1/1, coverage 9/10, aggregate_change 9; when i09 used a late feature it gives retain_baseline and lists the excluded feature queue_depth on i09, late by 300 s.](../assets/flows/mech-benchmark-cli.svg)
+![A terminal in examples/mechanics runs samya benchmark with incidents-manifest.json and incidents-observations.json. The report's adoption check min_aggregate_change has met false, observed -11, required 0, so the verdict is retain_baseline, with aggregate_change -11; the loss is kept, negative_results lists i10 with improvement -20. Then python benchmark_compare.py prints three cases: all known gives retain_baseline; when i10 abstains the verdict is still retain_baseline, with wins 9, losses 0, abstained 1, win_rate 1/1, coverage 9/10, aggregate_change 9 and an implied min_coverage check (declared False, observed 9/10, required 1/1, not met); when i09 used a late feature it gives retain_baseline and lists the excluded feature queue_depth on i09, late by 300 s.](../assets/flows/mech-benchmark-cli.svg)
 
 ## The manifest (`samya.benchmark-manifest/1`)
 
@@ -94,8 +94,12 @@ change is at least 0. The numbers are synthetic.
 2. Incident i10 has no candidate outcome (the candidate abstained).
 3. On incident i09 the candidate used a feature observed after the incident's cut-off (it saw the future).
 
+Then case 2 again under three adoption rules, to show what a declared min_coverage changes.
+
     python benchmark_compare.py
 """
+
+import dataclasses
 
 import samya
 
@@ -140,8 +144,21 @@ for label, units in cases.items():
         f"  win_rate {r.win_fraction}, coverage {r.coverage}, aggregate_change {r.aggregate_change}"
     )
     print(f"  negative_results: {[(n.unit, n.improvement) for n in r.negative_results]}")
+    for check in r.to_dict()["adoption"]["checks"]:
+        print(f"  check: {check}")
     for f in r.excluded_features:
         print(f"  excluded feature: {f['feature']} on {f['unit']}, late by {f['late_by_s']} s")
+
+print("case 2 under three adoption rules:")
+for rule in (
+    samya.AdoptionRule(min_aggregate_change="0"),
+    samya.AdoptionRule(min_aggregate_change="0", min_coverage="1/1"),
+    samya.AdoptionRule(min_aggregate_change="0", min_coverage="9/10"),
+):
+    variant = dataclasses.replace(manifest, adoption_rule=rule)
+    r = samya.evaluate_benchmark(variant, observe(cases["2. i10 abstains"]))
+    coverage = [c for c in r.to_dict()["adoption"]["checks"] if c["rule"] == "min_coverage"]
+    print(f"  min_coverage {rule.min_coverage}: verdict {r.verdict}, coverage check {coverage}")
 ```
 
 <!-- include: examples/mechanics/expected/benchmark_compare.txt -->
@@ -150,15 +167,24 @@ for label, units in cases.items():
   wins 9, losses 1, ties 0, abstained 0, missing 0 (population 10)
   win_rate 9/10, coverage 1/1, aggregate_change -11
   negative_results: [('i10', '-20')]
-2. i10 abstains: verdict adopt
+  check: {'met': False, 'observed': '-11', 'required': '0', 'rule': 'min_aggregate_change'}
+2. i10 abstains: verdict retain_baseline
   wins 9, losses 0, ties 0, abstained 1, missing 0 (population 10)
   win_rate 1/1, coverage 9/10, aggregate_change 9
   negative_results: []
+  check: {'met': True, 'observed': '9', 'required': '0', 'rule': 'min_aggregate_change'}
+  check: {'declared': False, 'met': False, 'observed': '9/10', 'required': '1/1', 'rule': 'min_coverage'}
 3. i09 saw the future: verdict retain_baseline
   wins 8, losses 1, ties 0, abstained 1, missing 0 (population 10)
   win_rate 8/9, coverage 9/10, aggregate_change -12
   negative_results: [('i10', '-20')]
+  check: {'met': False, 'observed': '-12', 'required': '0', 'rule': 'min_aggregate_change'}
+  check: {'declared': False, 'met': False, 'observed': '9/10', 'required': '1/1', 'rule': 'min_coverage'}
   excluded feature: queue_depth on i09, late by 300 s
+case 2 under three adoption rules:
+  min_coverage None: verdict retain_baseline, coverage check [{'declared': False, 'met': False, 'observed': '9/10', 'required': '1/1', 'rule': 'min_coverage'}]
+  min_coverage 1/1: verdict retain_baseline, coverage check [{'met': False, 'observed': '9/10', 'required': '1/1', 'rule': 'min_coverage'}]
+  min_coverage 9/10: verdict adopt, coverage check [{'met': True, 'observed': '9/10', 'required': '9/10', 'rule': 'min_coverage'}]
 ```
 
 Reading it:
@@ -166,20 +192,23 @@ Reading it:
 1. **All known**: 9 wins, 1 loss of 20, aggregate −11. The single check `min_aggregate_change` 0 is not met:
    `retain_baseline`. The loss is kept in `negative_results`.
 2. **i10 abstains**: the losing incident has no candidate value, so it is not compared. The aggregate is now
-   +9 and the verdict is `adopt`. The win rate reads `1/1` (9 of 9 compared) while coverage reads `9/10`.
+   +9, so `min_aggregate_change` is met. The win rate reads `1/1` (9 of 9 compared) while coverage reads `9/10`.
+   Because the rule declares no `min_coverage` and a unit abstained, the report adds an implied check
+   (`"declared": False`, required `1/1`, observed `9/10`, not met), and the verdict is `retain_baseline`.
 3. **i09 saw the future**: under `leakage_policy` `exclude`, i09 becomes an abstention and the late feature is
-   listed with `late_by_s` 300. The loss on i10 still decides: `retain_baseline`.
+   listed with `late_by_s` 300. The loss on i10 decides (aggregate −12), and the implied coverage check fails too:
+   `retain_baseline`.
 
-### An abstention can flip the verdict: declare `min_coverage`
+### Abstentions and `min_coverage`
 
-Case 2 is the trap. With only `min_aggregate_change` declared, one abstention on the unit the candidate would
-have lost removes that loss from the sum and flips the verdict to `adopt`. The report does not hide it
-(`abstained` 1, coverage 9/10), but the verdict alone does. Declare a coverage requirement as well. Runs done
-for this page on case 2's observations:
+Case 2 is the trap the implied check closes. Without it, one abstention on the unit the candidate would have
+lost removes that loss from the sum and would turn the verdict to `adopt`; SAMYA 0.1.0 did exactly that. Since
+0.1.1, under `missing_data_rule: abstain` a rule that declares no `min_coverage` needs every unit compared. To
+allow some abstentions, declare how many. The last lines of the output run case 2 under three rules:
 
 | `adoption_rule` | `min_coverage` check | Verdict |
 |---|---|---|
-| `min_aggregate_change="0"` | not declared | `adopt` |
+| `min_aggregate_change="0"` | implied (`declared: False`): observed `9/10`, required `1/1`, not met | `retain_baseline` |
 | `min_aggregate_change="0", min_coverage="1/1"` | observed `9/10`, required `1/1`, not met | `retain_baseline` |
 | `min_aggregate_change="0", min_coverage="9/10"` | observed `9/10`, required `9/10`, met | `adopt` |
 
@@ -191,7 +220,7 @@ for this page on case 2's observations:
 
 | Verdict | What to do |
 |---|---|
-| `adopt` | Every declared check is met and the candidate does not underperform. Still read `abstained`, `coverage` and `negative_results` before acting. |
+| `adopt` | Every check is met (the declared ones, and the implied `min_coverage` check under `abstain`) and the candidate does not underperform. Still read `abstained`, `coverage` and `negative_results` before acting. |
 | `retain_baseline` | At least one check failed (`adoption.checks` says which, with `observed` and `required`), or the aggregate change is negative. Keep the baseline; the report keeps the evidence. |
 
 A late feature under `leakage_policy` `reject` gives no verdict: the run fails with
