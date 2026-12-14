@@ -4,10 +4,14 @@ fracture, both left to their defaults
   input_sha256: 9d3f51c5f228d7b3...
   same cascade: True
 no-fracture control built in Python
-  run_id: 274067e869721e13...  broken bonds: 0
+  run_id: 49bb1ace5a545a05...  broken bonds: 0
 no-fracture control edited from crowding-50.json
-  run_id: 0b092110781b8285...  broken bonds: 0
+  run_id: 7cb75040b5193baa...  broken bonds: 0
 smallest load scenario, as written
   digest: e6ca568c17786d18226e909f1bf6e4c2ac0a710a9b2fc685b69c2870beefcd8e
 the same with "protocol": "batch" written out
   digest: a7cd6592a4949e2865daf3bbb382aef28a5941def439fb420fb14598269381d9
+both written out with their defaults
+  digest: 8ceaaa33e06aa17ef69e261de0b6af84c2130f4d6130c4f7f0e394e0cc8cd3d8
+  digest: 8ceaaa33e06aa17ef69e261de0b6af84c2130f4d6130c4f7f0e394e0cc8cd3d8
+  same input_sha256 when solved: True

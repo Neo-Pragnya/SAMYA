@@ -10,7 +10,8 @@ the search runs long or a measurement is missing. These are the choices 0.1 made
 
 Decisions:
 
-1. **Zero spare capacity gives `partial`, not `infeasible`.** The golden vectors fix this. `infeasible` and
+1. **Zero spare capacity gives `partial`, not `infeasible`.** The golden vectors fix this (confirmed on
+   2026-12-14, see [Decided](#decided-on-2026-12-14)). `infeasible` and
    `underdetermined` are never produced for allocation: allocating nothing is always feasible, because every
    constraint is an upper bound, and the tie rules make the optimum unique.
 2. **Several fallback routes are supported.** With one fallback and no multi-route feature (`uses`, `cost`,
@@ -40,13 +41,13 @@ Decisions:
 10. **A route already over capacity is a valid observation.** `used` above `capacity` gives spare 0, as the
     specification's formula `max(0, C − U)` and golden vector C09 (capacity 4, used 9: `partial`, 0 recovered)
     fix; it is not a validation error. The result's `assumptions` names the route and by how much it is over.
-11. **Logistics accounting is against the supply.** The goods in `supply` are the goods that need to arrive:
+11. **Logistics accounting is against the supply** (confirmed on 2026-12-14). The goods in `supply` are the goods that need to arrive:
     `on_time + unmet_by_cutoff = supply`, and `complete` means every unit of supply arrived on time, as in the
     specification's fixture (30 pallets needing a route: 20 on time, 10 unmet). A delivery's `quantity` caps
     what that delivery accepts; it is not a separate demand. Supply that no delivery can accept is unmet, so an
     order that is filled while stock stays in a warehouse is `partial` (`deliveries[].on_time` shows the order
     was filled, and `limiting` lists the cap as `delivery_quantity`).
-12. **Logistics unknowns that cannot change the on-time total** give a known result whose plan, `cost.total` and
+12. **Logistics unknowns that cannot change the on-time total** (confirmed on 2026-12-14) give a known result whose plan, `cost.total` and
     tie-rank sum come from the solve with every unknown capacity at 0: a plan that works whatever the unknown
     values are. Its cost can be higher than the least cost that the unknown capacity might allow.
 
@@ -71,7 +72,7 @@ Decisions:
 1. **Geometry distances are exact decimals**, and tied distances form one filtration level. Mechanical fields
    are validated and then ignored by the topology projection.
 2. **Benchmark leakage** checks only the feature timestamps the observations declare.
-3. **Benchmark win rate is on the compared units.** `win_rate` is `wins / compared` (9 wins and one abstention
+3. **Benchmark win rate is on the compared units** (confirmed on 2026-12-14). `win_rate` is `wins / compared` (9 wins and one abstention
    out of 10 is `1/1`), and `min_win_fraction` uses it; coverage is `compared / population`. The rate over the
    population is `counts.wins / counts.population`. Under `abstain` with no declared `min_coverage`, a missing
    or abstained unit fails an implied `min_coverage` of 1/1 (since 0.1.1), so an abstention cannot turn the
@@ -86,13 +87,13 @@ does not work well, mostly cascades on very large lattices after heavy breakage.
 
 Decisions:
 
-1. **"Largest overload" is absolute.** `sequential_largest_overload` removes the member with the largest
+1. **"Largest overload" is absolute** (confirmed on 2026-12-14). `sequential_largest_overload` removes the member with the largest
    `force − strength`, not the largest `force / strength`. Ties go to the smallest member ID. A ratio rule
    would change which member fails first when strengths differ.
 2. **`resource_limited` in the exact engine comes from an equilibrium-solve budget.** The exact backend solves
    in one step, so it has no iteration count to exhaust; `budget.max_equilibrium_solves` caps the rounds. The
    network cascade can also stop on its solver's own iteration limit, which is tested through the public API.
-3. **Floating-point threshold band.** A network member within `threshold_band_N` (default: the convergence
+3. **Floating-point threshold band** (confirmed on 2026-12-14). A network member within `threshold_band_N` (default: the convergence
    threshold) of its strength is treated as exactly at it: under the strict rule it survives, under the
    inclusive rule it breaks.
 4. **Pruning between cascade rounds** removes only members that equilibrium forces to zero force (dangling
@@ -140,26 +141,59 @@ Open:
   result is `resource_limited` (`docs/concepts/resource-use.md`). A solve that finishes inside them still costs
   more than linear time in the digits.
 
-## Questions for the specification owner
+## Decided on 2026-12-14
 
-In plain words: three of the choices above change answers, so they are put back to whoever owns the
-specification to confirm or change.
+In plain words: seven of the choices above had been put back to the owner of the specification, because a
+different answer would change results. The owner asked for sensible decisions to be taken. Each decision below
+confirms what 0.1 already does, so no result and no seal changes because of them.
 
-- Should "largest overload" be absolute or relative to strength?
-- Should a fallback route with zero spare capacity be `partial` (as the vectors say) or `infeasible`?
-- Is the threshold-band convention for floating-point network forces the intended one?
-- Should a digest be taken over a document as written, or after its defaults are filled in? Today it is as
-  written: `{"schema": "samya.load-scenario/1", "scenario_id": "s", "control": {"mode": "force", "value": "9",
-  "unit": "N"}}` has digest `e6ca568c…`, and the same object with the default `"protocol": "batch"` written out
-  has `a7cd6592…`, with identical results. Display files (only `bandwidths_m` against all four fields) and an
-  elastic manifest with extra keys in a disabled `fracture` block (which changes `run_id`) behave the same way.
-  The specification hashes the object as written and says nothing about defaults; changing it would change
-  digests, so it waits for a rule.
-- Should the benchmark win rate published in the report be over the population (the specification asks for
-  "aggregate change, incident win rate and abstention rate from the same held-out population") instead of over
-  the compared units (decision 3 under Geometry and benchmarking)? Both figures are derivable from `counts`.
-- Should a logistics delivery be able to state a demand (a requested quantity) with supply that may stay where
-  it is, so that `complete` means every order was filled? The specification's fixture has supply equal to
-  demand, so it does not decide the case; 0.1 compares with the supply (decision 11).
-- For logistics unknowns that cannot change the on-time total, should the reported plan be the one that works
-  whatever the unknowns are (0.1, decision 12), or the least cost if the unknown capacity is available?
+1. **"Largest overload" is absolute: `force − strength`.** Every sequential cascade computed so far follows it,
+   and a ratio rule would change which member fails first when strengths differ.
+2. **A fallback route with zero spare capacity is `partial`.** The golden vectors fix it (C09: capacity 4, used 9,
+   `partial` with 0 recovered), and allocating nothing is always feasible because every constraint is an upper
+   bound.
+3. **The threshold band for floating-point network forces stays.** A member within `threshold_band_N` of its
+   strength counts as exactly at it, so rounding noise cannot decide whether such a member breaks, and the strict
+   and inclusive rules keep their meaning.
+4. **A digest is taken over the document as written.** A digest names the document, not its meaning: two
+   documents that differ only in a written-out default have different digests and equal results. Filling
+   defaults in before hashing would change the digest and seal of every document already saved. A caller who
+   wants one digest per meaning writes the defaults out before hashing;
+   [`examples/mechanics/digests_as_written.py`](../examples/mechanics/digests_as_written.py) does it for the
+   smallest load scenario:
+
+<!-- include: examples/mechanics/expected/digests_as_written.txt lines=10-17 -->
+```text
+smallest load scenario, as written
+  digest: e6ca568c17786d18226e909f1bf6e4c2ac0a710a9b2fc685b69c2870beefcd8e
+the same with "protocol": "batch" written out
+  digest: a7cd6592a4949e2865daf3bbb382aef28a5941def439fb420fb14598269381d9
+both written out with their defaults
+  digest: 8ceaaa33e06aa17ef69e261de0b6af84c2130f4d6130c4f7f0e394e0cc8cd3d8
+  digest: 8ceaaa33e06aa17ef69e261de0b6af84c2130f4d6130c4f7f0e394e0cc8cd3d8
+  same input_sha256 when solved: True
+```
+
+5. **`win_rate` stays on the compared units.** `min_win_fraction` is defined on it, so another denominator
+   would change verdicts. The rate over the population is `counts.wins / counts.population`; the
+   [benchmark protocol](concepts/benchmark-protocol.md#rates-over-the-population) shows both, so a report can
+   publish the population figures the specification asks for.
+6. **Logistics accounting stays against the supply.** The specification's fixture has supply equal to demand and
+   does not ask for more. A delivery that states a demand of its own would be a new schema version; it is
+   listed under [future work](#future-work-for-the-next-schema-major), not as an open question.
+7. **For logistics unknowns that cannot change the on-time total, the reported plan stays the one that works
+   whatever the unknowns are.** A plan that relies on capacity nobody has measured could fail when it is carried
+   out; its cost can be higher than the least cost the unknown capacity might allow (decision 12 above).
+
+## Future work for the next schema major
+
+These change schemas, seals or the Python API, so they wait for the next major version. They are not open
+questions.
+
+- **A delivery with a demand of its own** (`samya.shipment-scenario/2`): a requested quantity per delivery, with
+  supply that may stay where it is, so that `complete` can mean every order was filled.
+- **One spelling for unit suffixes.** The wire format writes every unit as its SI symbol (`reaction_N`,
+  `total_energy_J`), and so do most Python names, but the exact-engine and member-check classes spell force and
+  energy in lower case (`reaction_n`, `total_energy_j`). The
+  [Python API reference](reference/python-api.md#field-names) lists every such name and the name it would
+  take.

@@ -106,5 +106,5 @@ that SAMYA prints. The words of the capacity and logistics side (routes, demand,
 | **valid, valid_with_recovery, invalid** | The statuses of an elastic run: usable; usable with some tracers left out; not to be read. | [page 6](06-elastic-experiment.md#statuses-and-what-each-asks-you-to-do) |
 | **warm call** | A repeated call in a benchmark; the best of several is kept. | [page 8](08-how-fast.md) |
 | **warm start** | Each cascade round's solve starts from the previous round's positions. | [network fracture](../concepts/network-fracture.md) |
-| **win rate** | In a benchmark report, wins divided by the units compared. | [benchmark protocol](../concepts/benchmark-protocol.md) |
+| **win rate** | In a benchmark report, wins divided by the units compared. The rate over the whole population is `counts.wins / counts.population`. | [benchmark protocol](../concepts/benchmark-protocol.md) |
 | **working force** | The force compared with strength in a network cascade: `T` for cables, `−T` for struts, and the size of `T` (ignoring its sign) for springs. | [page 5](05-network-fracture.md) |

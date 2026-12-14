@@ -55,8 +55,9 @@ or `"21/2"`. Floats are refused where the value must be exact. Each input has `t
 - `CapacityBatch` (from `allocate_capacity_many`) and `LogisticsResult`: see the
   [discrete solvers reference](discrete.md).
 - `FractureResult`: `state`, `removed_batches`, `reaction_n`, `extension_m`, `surviving`, `rounds`
-  (`FractureRound` with `MemberForce`), `ledger` and `diagnostics`; exact values are `Fraction`. Python attribute
-  names are lower case (`reaction_n`, `force_n`); the JSON keys keep the unit suffix (`reaction_N`, `force_N`).
+  (`FractureRound` with `MemberForce`), `ledger` and `diagnostics`; exact values are `Fraction`. These attribute
+  names spell the unit in lower case (`reaction_n`, `force_n`); the JSON keys write the SI symbol (`reaction_N`,
+  `force_N`). See [field names](#field-names).
 - `MemberReport`: `status`, `members` (`MemberState`), `nodes` (`NodeState`), `member(id)`, `node(id)`.
 - `Comparison`: `kind`, both digests, `same_model`, `same_scenario`, `same_solver`, `changed`, `fields`,
   `deltas`.
@@ -111,3 +112,28 @@ approximate digit count.
   (see `docs/guides/elastic-experiment.md`).
 - `Record.EVENTS` (exact engine and network cascade): rounds list only the members removed, plus
   `overloaded_count`. `FractureResult.rounds` decodes rounds lazily on access.
+
+## Field names
+
+The convention: a name that carries a unit ends with the unit's SI symbol, written as the symbol is written:
+`_N` (newtons), `_J` (joules), `_m` (metres), `_s` (seconds), `_ms` (milliseconds). Every key of every JSON
+document follows it (`reaction_N`, `total_energy_J`, `spacing_m`, `occupancy_s`, `deadline_ms`), and so do the
+Python names of the network, lattice and elastic-experiment classes (`EquilibriumResult.reactions_N`,
+`NetworkScenario.threshold_band_N`, `ElasticExperiment.crowding_pressure_N`).
+
+The exact-engine and member-check classes depart from it: they spell newtons and joules in lower case. These are
+all the public Python names that do, with the JSON key each one reads or writes:
+
+| Class | Python name | JSON key |
+|---|---|---|
+| `FractureResult` | `reaction_n` | `reaction_N` |
+| `FractureRound` | `reaction_n` | `reaction_N` |
+| `MemberForce` | `force_n`, `strength_n` | `force_N`, `strength_N` |
+| `MemberReport` | `external_sum_n`, `free_residual_inf_n`, `reaction_sum_n`, `threshold_n`, `total_energy_j` | `external_sum_N`, `free_residual_inf_N`, `reaction_sum_N`, `threshold_N`, `total_energy_J` |
+| `MemberState` | `energy_j`, `signed_force_n` | `energy_J`, `signed_force_N` |
+| `NodeState` | `external_force_n`, `internal_force_n`, `reaction_n`, `residual_n` | `external_force_N`, `internal_force_N`, `reaction_N`, `residual_N` |
+| `Tolerance` | `absolute_n`, `reference_force_n` | `absolute_N`, `reference_force_N` |
+
+So `NetworkScenario.threshold_band_N` and `Tolerance.absolute_n` sit side by side in one solve. 0.1 keeps both
+spellings: renaming a public name breaks callers. The rename to the JSON key's spelling is recorded as work for
+the next major version ([open questions](../open-questions.md#future-work-for-the-next-schema-major)).

@@ -33,8 +33,8 @@ def test_cascade_ac01_batch_removes_simultaneous_overloads_together() -> None:
 def test_cascade_ac02_sequential_largest_overload_alphabetical_ties() -> None:
     """SAM-CASCADE-AC02: sequential largest-overload, alphabetical tie break, removes A, B, C in three rounds.
 
-    Not proven: that absolute overload (T - T_max) is the intended measure rather than a ratio
-    (docs/open-questions.md).
+    Not proven: cascades under a ratio rule (T / T_max); absolute overload (T - T_max) is the decided measure
+    (docs/open-questions.md, decided on 2026-12-14).
     """
     r = samya.solve_fracture(
         three_cables((3, 3, 8)), load(Control.force("9.6"), Protocol.SEQUENTIAL_LARGEST_OVERLOAD)
