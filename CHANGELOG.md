@@ -81,6 +81,13 @@ and existing tests pass unchanged, except the deliberate changes listed under Ch
   there are two, and `nodes` is their sum (at most twice the budget). Only results whose search ran out change
   (`resource_limited`, and the results above that are now proved by bounds): `search.nodes` is one lower per
   exhausted solve. Which nodes run, and every other field, are unchanged.
+- **The command-line error object follows its documented shape.** Before: `message` repeated the code and the
+  path (`"validation.negative_quantity: must be a nonnegative integer, found -50 (at /model/routes/0/capacity)"`),
+  an unreadable file's message was the operating system's text with its errno (`"[Errno 2] No such file or
+  directory: 'x.json'"`), and `--indent` was ignored. After: `message` is the same sentence as the Python
+  exception's `message` (`"must be a nonnegative integer, found -50"`), an unreadable file gives
+  `"cannot read 'x.json': No such file or directory"` (code `io`, empty `path`), and `--indent` applies to the
+  error object too. `code`, `path` and the exit status 2 are unchanged.
 
 ### Fixed
 

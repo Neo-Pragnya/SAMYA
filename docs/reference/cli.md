@@ -16,9 +16,11 @@ samya [--version] {capacity,fracture,members,compare,capacity-many,logistics,com
 `FILE` may be `-` for stdin. `--indent N` pretty-prints; the default is compact JSON.
 
 Exit codes: 0 on success; 2 on a SAMYA error (validation, unsupported version or feature, invalid JSON, an
-unreadable file), with `{"error": {"code", "message", "path"}}` printed on stderr; an unreadable file has code
-`io`. Input files are parsed as strictly as the core parses: non-UTF-8 bytes, `NaN`/`Infinity`, repeated keys
-and nesting deeper than the core's limit are `validation.invalid_json`. `python -m samya` is the same program.
+unreadable file), with `{"error": {"code", "message", "path"}}` printed on stderr (indented when `--indent` is
+given). `message` is the same sentence as the Python exception's `message`, and `path` is the JSON Pointer of the
+offending value. An unreadable file has code `io`, a message naming the file and the reason, and an empty `path`.
+Input files are parsed as strictly as the core parses: non-UTF-8 bytes, `NaN`/`Infinity`, repeated keys and
+nesting deeper than the core's limit are `validation.invalid_json`. `python -m samya` is the same program.
 
 ## Discrete solvers
 
