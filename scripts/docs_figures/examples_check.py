@@ -13,8 +13,8 @@ Examples:
 
 Quoting in Markdown (docs/**/*.md and README.md): put ``<!-- include: examples/first_run.py -->`` on the line
 before a fenced code block; the block must equal that file (``lines=3-10`` after the path quotes a range).
-In docs/learn/ and docs/applications/ every python, text, console or json block needs an include marker, or a
-``<!-- not-run: why -->`` marker for a block that is not a runnable claim (for example a signature).
+In docs/learn/, docs/mechanics/ and docs/applications/ every python, text, console or json block needs an include
+marker, or a ``<!-- not-run: why -->`` marker for a block that is not a runnable claim (for example a signature).
 """
 
 from __future__ import annotations
@@ -36,7 +36,7 @@ INCLUDE = re.compile(
 )
 NOT_RUN = re.compile(r"^<!--\s*not-run:\s*\S.*-->\s*$")
 FENCE = re.compile(r"^(?P<fence>```+|~~~+)\s*(?P<lang>[\w+-]*)")
-STRICT_DIRS = ("docs/learn/", "docs/applications/")
+STRICT_DIRS = ("docs/learn/", "docs/mechanics/", "docs/applications/")
 STRICT_LANGS = {"python", "text", "console", "json", "bash", "sh", "shell"}
 
 

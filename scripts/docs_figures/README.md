@@ -172,7 +172,7 @@ Quote them in a page so the check keeps the page honest:
 ```
 ````
 
-`lines=2-2` after the path quotes a line range. In `docs/learn/` and `docs/applications/` every python, text,
+`lines=2-2` after the path quotes a line range. In `docs/learn/`, `docs/mechanics/` and `docs/applications/` every python, text,
 console, json or shell block needs an include marker, or `<!-- not-run: why -->` for a block that is not a
 runnable claim.
 
