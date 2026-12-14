@@ -3,7 +3,9 @@
 Every figure is one self-contained SVG: no <script>, no event attributes, no external references. The static
 attributes of each element are its *final* state; keyframes describe the way there. With
 ``prefers-reduced-motion: reduce`` the animation is switched off, so a reader sees the finished picture, which
-must tell the whole story on its own.
+must tell the whole story on its own. Loaded as ``x.svg#static`` (the site does this under ``?motion=static``)
+it shows the finished picture too: the empty ``<g id="static">`` becomes the target, and the rule stops every
+element after it.
 
 Typical use (see README.md in this folder):
 
@@ -25,6 +27,10 @@ import itertools
 from collections.abc import Iterator
 from contextlib import contextmanager
 from fractions import Fraction
+
+#: With ``x.svg#static`` the marker is the :target, and every element after it stops animating (the finished frame).
+STATIC_MARK = '<g id="static"/>'
+STATIC_RULE = "#static:target~*,#static:target~* *{animation:none!important}"
 
 __all__ = [
     "FONT_MONO",
@@ -561,12 +567,14 @@ class Figure:
             "".join(self._styles)
             + self.tl.css()
             + "@media (prefers-reduced-motion: reduce){*{animation:none!important}}"
+            + STATIC_RULE
         )
         return (
             f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {self.width} {self.height}" '
             f'width="{self.width}" height="{self.height}" role="img" aria-labelledby="t d">'
             f'<title id="t">{esc(self.title)}</title><desc id="d">{esc(self.desc)}</desc>'
             f"<style>{css}</style>"
+            f"{STATIC_MARK}"
             f'<rect width="{self.width}" height="{self.height}" rx="16" fill="{PALETTE["bg"]}" '
             f'stroke="{PALETTE["line"]}"/>' + "".join(self._body) + "</svg>\n"
         )

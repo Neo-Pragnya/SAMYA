@@ -10,7 +10,8 @@ that every command still prints what the spec shows.
 The left panel is a terminal that types each command and prints its (real) output. The right panel is a rail of
 numbered steps that light up in sync and tick off as each command finishes. Everything is CSS keyframes inside one
 self-contained SVG, so it animates on GitHub (in an <img>), in docs sites and in slides. With prefers-reduced-motion
-the viewer sees the finished session (the resting state *is* the final frame).
+the viewer sees the finished session (the resting state *is* the final frame); so does an <img> loaded as
+x.svg#static, which the SAMYA site uses under ?motion=static.
 
     python term_flow.py spec.json --out docs/assets/flows/          # one or many specs (a list) per file
     python term_flow.py specs.py  --out site/public/flows/          # a Python file defining SPECS = [...]
@@ -428,13 +429,15 @@ def render(spec: dict[str, Any]) -> str:
         "<style>"
         + "".join(tl.rules)
         + "@media (prefers-reduced-motion: reduce){*{animation:none!important}}"
+        # loaded as x.svg#static, the empty <g id="static"> is the target and everything after it stops animating
+        + "#static:target~*,#static:target~* *{animation:none!important}"
         "</style>"
     )
     desc = html.escape(" ".join(f"$ {e['cmd']}" for e in session if e["cmd"]))
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" '
         f'aria-labelledby="t d"><title id="t">{html.escape(spec["title"])}</title><desc id="d">{desc}</desc>'
-        f'<rect width="{W}" height="{H}" rx="16" fill="{theme["bg"]}"/>{style}{head}{"".join(body)}</svg>'
+        f'<rect width="{W}" height="{H}" rx="16" fill="{theme["bg"]}"/>{style}<g id="static"/>{head}{"".join(body)}</svg>'
     )
 
 

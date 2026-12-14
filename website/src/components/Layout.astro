@@ -80,6 +80,21 @@ const href = (h: string) => (/^https?:/.test(h) ? h : `${base}${h.replace(/^\//,
           localStorage.setItem("site-theme", dark ? "dark" : "light");
         } catch {}
       });
+      // Generated figures and walkthroughs animate with CSS inside the SVG. Under ?motion=static show their
+      // finished frame: each SVG stops animating when loaded with the #static fragment. A fragment alone is not
+      // enough: on reload the browser reuses its cached SVG document for the same URL, and that document ignores
+      // the fragment and animates. The added query is new on every page load, so the URL differs and a fresh
+      // document is loaded with the fragment applied. ?motion=static is for screenshots and tests, so the few
+      // extra kilobytes it fetches do not matter.
+      if (new URLSearchParams(location.search).get("motion") === "static") {
+        for (const img of document.querySelectorAll<HTMLImageElement>('img[src*="/docs/assets/"]')) {
+          const url = new URL(img.src);
+          if (!url.pathname.endsWith(".svg")) continue;
+          url.searchParams.set("motion", `static-${Date.now()}`);
+          url.hash = "static";
+          img.src = url.href;
+        }
+      }
       for (const pre of document.querySelectorAll<HTMLPreElement>("pre")) {
         if (pre.matches(".mermaid-src") || pre.closest(".mermaid-diagram")) continue;
         const btn = document.createElement("button");
