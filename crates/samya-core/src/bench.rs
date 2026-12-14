@@ -12,6 +12,11 @@
 //! and the worst loss. A result where the candidate underperforms the baseline is reported in full, with the
 //! verdict to retain the baseline: negative results are part of the artifact, never dropped.
 //!
+//! Under the `abstain` missing-data rule a unit without a candidate outcome has no decision. An adoption rule that
+//! declares no `min_coverage` therefore needs every unit compared: while one abstains or is missing, an implied
+//! `min_coverage` check of 1/1 (`declared: false`) is added and fails, so the verdict is to retain the baseline.
+//! Under `fall_back_to_baseline` the baseline decides those units (improvement 0) and the declared checks stand.
+//!
 //! Temporal leakage: a feature observed after its unit's cut-off was not available when the decision had to be
 //! made. Under the `reject` policy the whole evaluation is refused (`validation.temporal_leakage`). Under
 //! `exclude` the leaked features are listed and the unit's candidate outcome, which used them, is treated as an
@@ -509,6 +514,19 @@ pub fn evaluate(m: &Manifest, obs: &Value) -> Result<Map<String, Value>> {
         checks.push(json!({
             "rule": "min_coverage", "required": reduced(f.0, f.1), "observed": format!("{compared}/{population}"),
             "met": cmp_frac((compared, population), f).is_ge(),
+        }));
+    }
+    // Under `abstain` an abstained or missing unit has no decision. Without a declared `min_coverage` the rule asks
+    // for a decision on the whole frozen population, so it cannot be met while a unit has none: otherwise an
+    // abstention on a losing unit would lift the aggregate and turn the verdict to adopt. Under
+    // `fall_back_to_baseline` the baseline decides such a unit (improvement 0) and the declared checks stand.
+    if m.missing == MissingRule::Abstain
+        && m.adoption.min_coverage.is_none()
+        && compared < population
+    {
+        checks.push(json!({
+            "rule": "min_coverage", "required": reduced(1, 1), "observed": format!("{compared}/{population}"),
+            "met": false, "declared": false,
         }));
     }
     let all_met = checks.iter().all(|c| c["met"] == true);

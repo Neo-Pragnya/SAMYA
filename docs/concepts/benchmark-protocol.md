@@ -39,13 +39,20 @@ detected.
 
 - `counts`: population, compared, wins, losses, ties, abstained, missing.
 - `win_rate` and `coverage` as reduced fractions with their numerators and denominators. Abstentions stay
-  in the denominator, so 5 abstentions out of 10 give coverage 5/10.
+  in the coverage denominator, so 5 abstentions out of 10 give coverage 5/10. The win rate is
+  `wins / compared`, the rate on the compared units: 9 wins with one abstention out of 10 give 9/9, written
+  `1/1`. `min_win_fraction` uses the same rate. The rate over the whole population is `counts.wins` over
+  `counts.population`.
 - `aggregate_change` (the sum of improvements) and the worst and best unit changes.
 - `units`: every unit's outcome. `negative_results`: every loss, kept in full. A candidate that loses is never
   dropped from the artifact.
 - `adoption`: each declared check with `required`, `observed` and `met`, and the `verdict`. The verdict is
   `adopt` only when every check is met and the candidate does not underperform; otherwise it is
-  `retain_baseline`. A check needs at least one compared unit to be met.
+  `retain_baseline`. A check needs at least one compared unit to be met. Under `missing_data_rule: abstain`, a
+  rule that declares no `min_coverage` needs every unit compared: while a unit abstains or is missing, the
+  report adds an implied check `{"rule": "min_coverage", "required": "1/1", "declared": false, "met": false}`, so
+  an abstention on a losing unit cannot turn the verdict to `adopt` (since 0.1.1). Declare `min_coverage` to
+  allow abstentions, or use `fall_back_to_baseline`, where the baseline decides an abstained unit (improvement 0).
 - `candidate_underperforms_baseline`: true when at least one unit was compared and the aggregate change is
   negative.
 

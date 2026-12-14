@@ -88,6 +88,15 @@ and existing tests pass unchanged, except the deliberate changes listed under Ch
   exception's `message` (`"must be a nonnegative integer, found -50"`), an unreadable file gives
   `"cannot read 'x.json': No such file or directory"` (code `io`, empty `path`), and `--indent` applies to the
   error object too. `code`, `path` and the exit status 2 are unchanged.
+- **A benchmark abstention cannot turn the verdict to `adopt` by itself.** Before: under the default
+  `missing_data_rule: abstain` with no `min_coverage`, the checks were judged on the compared units only, so a
+  candidate that abstained on its one losing unit (nine gains of 1, the tenth abstained instead of losing 20)
+  was adopted (aggregate 9), while the same candidate with the loss was not (aggregate −11). After: such a rule
+  needs every unit compared; while a unit abstains or is missing, `adoption.checks` ends with an implied
+  `{"rule": "min_coverage", "required": "1/1", "observed": "9/10", "met": false, "declared": false}` and the
+  verdict is `retain_baseline`. Only reports with abstained or missing units, under `abstain`, without a
+  declared `min_coverage` change. A declared `min_coverage`, and `fall_back_to_baseline` (abstained units count
+  as improvement 0), behave as before.
 
 ### Fixed
 
