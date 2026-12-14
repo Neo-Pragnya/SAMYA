@@ -2,7 +2,7 @@ import { defineConfig } from "astro/config";
 import { unified } from "@astrojs/markdown-remark";
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import process from "node:process";
-import { cpSync, existsSync, rmSync } from "node:fs";
+import { cpSync, existsSync, readFileSync, rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { remarkDocLinks } from "./src/lib/remark-doc-links";
 import { remarkCallouts } from "./src/lib/remark-callouts";
@@ -11,6 +11,12 @@ import { remarkExplainers } from "./src/lib/remark-explainers";
 import { rehypeClassNames } from "./src/lib/rehype-class-names";
 
 const site = "https://neo-pragnya.github.io";
+
+// The package version has one source, [workspace.package] version in Cargo.toml (maturin reads it too). The site
+// shows it through import.meta.env.SAMYA_VERSION; `make docs-check` checks the built landing page shows it.
+const cargo = readFileSync(fileURLToPath(new URL("../Cargo.toml", import.meta.url)), "utf8");
+const samyaVersion = /^\[workspace\.package\][^[]*?^version = "([^"]+)"/m.exec(cargo)?.[1];
+if (!samyaVersion) throw new Error("no [workspace.package] version in ../Cargo.toml");
 const base = process.env.SITE_BASE ?? "/";
 
 // Inline styles are allowed only in the shape Shiki writes (colour custom properties and a few typography
@@ -61,6 +67,7 @@ export default defineConfig({
   base,
   trailingSlash: "always",
   integrations: [docsAssets],
+  vite: { define: { "import.meta.env.SAMYA_VERSION": JSON.stringify(samyaVersion) } },
   markdown: {
     // Light and dark code themes; global.css switches between them with the site theme.
     shikiConfig: { themes: { light: "github-light", dark: "github-dark" }, defaultColor: false },

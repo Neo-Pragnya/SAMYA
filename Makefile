@@ -191,6 +191,9 @@ docs-site:
 	cd website && npm ci && $(if $(SITE_BASE),SITE_BASE=$(SITE_BASE) )npm run build
 docs-check: docs-site
 	python3 website/scripts/check_site.py website/dist --base $(or $(SITE_BASE),/)
+	@grep -q "· $(VERSION)</p>" website/dist/index.html \
+	  && echo "landing page shows samya $(VERSION) (from Cargo.toml)" \
+	  || { echo "website/dist/index.html does not show samya $(VERSION)"; exit 1; }
 
 # ── Documentation figures, walkthroughs and examples (scripts/docs_figures/README.md) ─────────────────────────
 # Every figure, terminal walkthrough, explainer data file and example output is generated from real runs of the
