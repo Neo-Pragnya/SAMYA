@@ -1,7 +1,7 @@
 {
   "id": "statuses",
   "title": "Step through each status",
-  "intro": "Pick a status, then step from the input to what your code can do with the answer. Every number is from a real run of samya.allocate_capacity (0.1.1).",
+  "intro": "Pick a status, then step from the input to what your code can do with the answer. Every number is from a real run of samya.allocate_capacity (0.1.2).",
   "source": "scripts/docs_figures/data_statuses.py",
   "scenarios": [
     {
@@ -125,7 +125,7 @@
             ],
             [
               "result_sha256",
-              "c75374c97e96adb4020ad5e185141d8f92a8af4b1be3dafcef5520ac3de25241"
+              "7585d5e76ec2bbdb034b6984c28178709d1d69f1f7eb7fcbab2c5b8dd90511cf"
             ]
           ],
           "verdict": {
@@ -270,7 +270,7 @@
             ],
             [
               "result_sha256",
-              "76e600937e0386fa874739da8c9196f330d0a62e190be9387c24c831f3d2804e"
+              "0a254a7c27f39d3465b30afe0bcbae6436aebc710a1ae0ccd7281faf96ce833c"
             ]
           ],
           "verdict": {
@@ -397,7 +397,7 @@
             ],
             [
               "result_sha256",
-              "2637716bb046c74fd6f8a6b6f63a2e3060cc4953836723c08dc912354759e5fd"
+              "789f52082c0870480afdff877429be0320555a093e2d97889e0e0e544ab1b4f0"
             ]
           ],
           "verdict": {
@@ -550,7 +550,7 @@
             ],
             [
               "result_sha256",
-              "a55e5dd6d659dabfdedee21153d7132273f2ed38fce5a44e98a9c27e81f0009c"
+              "9c93273ec6f28b5f56c2361de33f8eddc232748cb80da993b082759d0c4a5e60"
             ]
           ],
           "verdict": {
@@ -726,7 +726,7 @@
             ],
             [
               "result_sha256",
-              "09a97eb252ffe230a7628ad60b80ede3930aa2d813c24cebdecab4d897ef6654"
+              "8aaf68066f6fd997e8519d8d8698a36f022b8e2fc34c0ff05ce718d9b7994d2c"
             ]
           ],
           "verdict": {

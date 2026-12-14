@@ -206,8 +206,8 @@ file if you want to keep the committed tables.
 
 <!-- include: examples/mechanics/expected/record_as_text.txt -->
 ```text
-Record.EVENTS: state no_load_path, result 176eb184e5d6
-"events":      state no_load_path, result 176eb184e5d6
+Record.EVENTS: state no_load_path, result 3a64cb1efcd3
+"events":      state no_load_path, result 3a64cb1efcd3
 same result:   True
 "event":       validation.field at /scenario/record: expected one of 'full', 'summary', 'events', found 'event'
 ```

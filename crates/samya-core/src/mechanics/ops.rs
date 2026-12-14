@@ -1,7 +1,7 @@
 //! JSON-text mechanics operations, and the split-result entry point.
 //!
 //! [`execute_parts`] behaves like [`crate::api::execute`] but, for results that carry a large record, returns
-//! that record separately as one canonical JSON text per element: the envelope's `result` then lacks that one
+//! that record separately as canonical JSON texts of its elements: the envelope's `result` then lacks that one
 //! member and the caller re-attaches it on demand. The result's `result_sha256` covers the whole result as if
 //! the record were inside it, exactly as `execute` returns it.
 
@@ -143,9 +143,21 @@ fn texts(parts: Vec<Vec<u8>>) -> Vec<String> {
         .collect()
 }
 
-/// Split execution: `(envelope_json, detached)`. When `detached` is `Some`, the envelope's result lacks its
-/// `rounds` member and `detached` holds one canonical JSON text per round, in order.
+/// Split execution: `(envelope_json, detached)`. When `detached` is `Some`, the envelope's result lacks one
+/// array member and `"[" + detached.join(",") + "]"` is that member as canonical JSON: `rounds` of the exact
+/// engine's `solve_fracture` (one text per round), or `results` of a sealed `allocate_capacity_many` (each text
+/// holds whole sealed rows joined by commas; see [`crate::batch::allocate_json_parts`]).
 pub fn execute_parts(operation: &str, request_json: &str) -> (String, Option<Vec<String>>) {
+    if operation == "allocate_capacity_many" {
+        let request = match parse_strict(request_json) {
+            Ok(r) => r,
+            Err(e) => return (error_envelope(&e), None),
+        };
+        return match crate::batch::allocate_json_parts(&request) {
+            Ok((head, rows)) => (envelope_with(&head), rows),
+            Err(e) => (error_envelope(&e), None),
+        };
+    }
     if operation != "solve_fracture" && operation != "solve_equilibrium" {
         return (crate::api::execute_text(operation, request_json), None);
     }
@@ -213,6 +225,44 @@ mod tests {
         assert_eq!(head, whole);
         let (sha, ok) = crate::canonical::verify_seal(&head["result"]);
         assert!(ok, "{sha}");
+    }
+
+    #[test]
+    fn batch_rows_reassemble_to_the_execute_result() {
+        let request = |seal: bool| {
+            json!({
+                "columns": {"demand": [30, 30, 5], "capacity": [50, null, 9], "used": [35, 1, 9],
+                            "eligible": [true, true, false], "shared_headroom": [6, 2, null]},
+                "options": {"unit": "reads/min", "seal": seal},
+            })
+            .to_string()
+        };
+        let whole: Value = serde_json::from_str(&crate::api::execute(
+            "allocate_capacity_many",
+            &request(true),
+        ))
+        .unwrap();
+        let (head, rows) = execute_parts("allocate_capacity_many", &request(true));
+        let mut head: Value = serde_json::from_str(&head).unwrap();
+        assert!(head["result"].get("results").is_none());
+        let rows: Value = serde_json::from_str(&format!("[{}]", rows.unwrap().join(","))).unwrap();
+        assert_eq!(rows.as_array().map(Vec::len), Some(3));
+        head["result"]["results"] = rows;
+        assert_eq!(head, whole);
+
+        let whole: Value = serde_json::from_str(&crate::api::execute(
+            "allocate_capacity_many",
+            &request(false),
+        ))
+        .unwrap();
+        let (head, rows) = execute_parts("allocate_capacity_many", &request(false));
+        assert!(rows.is_none());
+        assert_eq!(serde_json::from_str::<Value>(&head).unwrap(), whole);
+
+        let (e, rows) = execute_parts("allocate_capacity_many", r#"{"columns": {}}"#);
+        assert!(rows.is_none() && e.contains("validation.field"));
+        let (e, rows) = execute_parts("allocate_capacity_many", "{");
+        assert!(rows.is_none() && e.contains("validation.invalid_json"));
     }
 
     #[test]

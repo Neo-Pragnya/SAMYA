@@ -1,7 +1,7 @@
 {
   "id": "capacity",
   "title": "Step through a capacity allocation",
-  "intro": "Pick an input, then step through the checks in the order SAMYA applies them. Every number is from a real run of samya.allocate_capacity (0.1.1) on the guide-mirror model.",
+  "intro": "Pick an input, then step through the checks in the order SAMYA applies them. Every number is from a real run of samya.allocate_capacity (0.1.2) on the guide-mirror model.",
   "source": "scripts/docs_figures/data_capacity.py",
   "scenarios": [
     {
@@ -183,7 +183,7 @@
             ],
             [
               "result_sha256",
-              "c75374c97e96adb4020ad5e185141d8f92a8af4b1be3dafcef5520ac3de25241"
+              "7585d5e76ec2bbdb034b6984c28178709d1d69f1f7eb7fcbab2c5b8dd90511cf"
             ]
           ],
           "verdict": {
@@ -384,7 +384,7 @@
             ],
             [
               "result_sha256",
-              "76e600937e0386fa874739da8c9196f330d0a62e190be9387c24c831f3d2804e"
+              "0a254a7c27f39d3465b30afe0bcbae6436aebc710a1ae0ccd7281faf96ce833c"
             ]
           ],
           "verdict": {
@@ -633,7 +633,7 @@
             ],
             [
               "result_sha256",
-              "aecc19cd5b7375b1bff725a0ab7d16cb78fd6ee4e58b8f008ef61b8844a74cd4"
+              "e321aee782250bf50a9c92bf4dcfabbaa3575341a7d9539883073a7438deca1b"
             ]
           ],
           "verdict": {
@@ -794,7 +794,7 @@
             ],
             [
               "result_sha256",
-              "2637716bb046c74fd6f8a6b6f63a2e3060cc4953836723c08dc912354759e5fd"
+              "789f52082c0870480afdff877429be0320555a093e2d97889e0e0e544ab1b4f0"
             ]
           ],
           "verdict": {
@@ -937,7 +937,7 @@
             ],
             [
               "result_sha256",
-              "79823947e700effe32ac1e5642e645c3ee354e66beabba657bb45a519280f3b4"
+              "616cfa91e3a3f0aad5884dda6a3f816c72928dd8ebb24c6a732e7f6adec79a2b"
             ]
           ],
           "verdict": {

@@ -9,7 +9,7 @@ The files used here are in [`examples/cli/`](../../examples/cli/). Run the comma
 
 ## Ask the capacity question
 
-![A terminal in examples/cli runs samya capacity --model mirror-model.json --scenario outage.json --indent 2. The JSON result shows decided_by capacity_bound, demand 30, limiting route_capacity mirror with 15 available, recovered 15, result_sha256 76e60093…804e, status partial, unit reads/min, unmet 15.](../assets/flows/cli-capacity.svg)
+![A terminal in examples/cli runs samya capacity --model mirror-model.json --scenario outage.json --indent 2. The JSON result shows decided_by capacity_bound, demand 30, limiting route_capacity mirror with 15 available, recovered 15, result_sha256 0a254a7c…833c, status partial, unit reads/min, unmet 15.](../assets/flows/cli-capacity.svg)
 
 The two input files are the model and the scenario from [page 4](04-first-capacity-question.md#the-same-model-as-json).
 The command, from [`examples/cli/capacity.cmd`](../../examples/cli/capacity.cmd):
@@ -52,13 +52,13 @@ The full output:
   "model_id": "guide-mirror",
   "model_sha256": "d5aa7ba6a439a987c698b30e4d24473bd9148efddf1e276c2a0280afa1b3d400",
   "recovered": 15,
-  "result_sha256": "76e600937e0386fa874739da8c9196f330d0a62e190be9387c24c831f3d2804e",
+  "result_sha256": "0a254a7c27f39d3465b30afe0bcbae6436aebc710a1ae0ccd7281faf96ce833c",
   "scenario_id": "primary-lost",
   "scenario_sha256": "1c5769907e6ee8a708c0adcbfe677b23dd23118ef1ceaa62136a5daa29ac81a7",
   "schema": "samya.allocation-result/1",
   "solver": {
     "name": "samya.capacity.single-route",
-    "version": "0.1.1"
+    "version": "0.1.2"
   },
   "status": "partial",
   "unit": "reads/min",
@@ -125,8 +125,8 @@ samya compare --baseline expected/capacity.txt --candidate expected/capacity_ind
 <!-- include: examples/cli/expected/compare.txt -->
 ```json
 {
-  "baseline_sha256": "76e600937e0386fa874739da8c9196f330d0a62e190be9387c24c831f3d2804e",
-  "candidate_sha256": "aecc19cd5b7375b1bff725a0ab7d16cb78fd6ee4e58b8f008ef61b8844a74cd4",
+  "baseline_sha256": "0a254a7c27f39d3465b30afe0bcbae6436aebc710a1ae0ccd7281faf96ce833c",
+  "candidate_sha256": "e321aee782250bf50a9c92bf4dcfabbaa3575341a7d9539883073a7438deca1b",
   "changed": [
     "recovered",
     "unmet",
@@ -177,7 +177,7 @@ samya compare --baseline expected/capacity.txt --candidate expected/capacity_ind
   },
   "kind": "allocation-result",
   "note": "deltas are candidate minus baseline; null when either side is unknown",
-  "result_sha256": "7e91fcceee989d89a83e88aeefa7e3b874d029c39689c4a12c596a5e77e9504f",
+  "result_sha256": "57d70aa6f27aca41215d503cc347871d5e5c15a23c936fde77149b94a74266ab",
   "same_model": false,
   "same_scenario": true,
   "same_solver": true,

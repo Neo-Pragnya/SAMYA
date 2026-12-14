@@ -5,6 +5,11 @@ with `unsupported.schema_version` before any other field is read. From 0.1.1 the
 `samya.<kind>/<major>` is read; forms such as `/1.4`, `/1.x` or `/01` are `validation.schema`, and any other
 major is `unsupported.schema_version`. Unknown fields are refused.
 
+Field names are lower-case words joined by `_` (a map keyed by your own IDs, such as `eligibility`, keeps your
+IDs). A field name that carries a unit ends with the unit's SI symbol as it is written: `reaction_N`,
+`total_energy_J`, `spacing_m`, `deadline_ms`. Some Python attribute names spell the symbol in lower case; the
+[Python API reference](python-api.md#field-names) lists them.
+
 | Schema | Role |
 |---|---|
 | `samya.capacity-model/1` | `model_id`, `unit`, routes (`id`, `capacity`, `used`, optional `resources`, `uses`, `cost`, `latency_ms`), shared `resources` (`id`, `headroom`, optional `unit`, `kind`), optional `window`, `sources`, `cost_unit` |

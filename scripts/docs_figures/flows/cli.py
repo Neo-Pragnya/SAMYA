@@ -48,7 +48,7 @@ SPECS = [
                     "…",
                     '  "recovered": 15,',
                     {
-                        "text": '  "result_sha256": "76e600937e0386fa874739da8c9196f330d0a62e190be9387c24c831f3d2804e",',
+                        "text": '  "result_sha256": "0a254a7c27f39d3465b30afe0bcbae6436aebc710a1ae0ccd7281faf96ce833c",',
                         "tone": "accent",
                     },
                     "…",
@@ -146,8 +146,8 @@ SPECS = [
                 "step": 1,
                 "out": [
                     "{",
-                    '  "baseline_sha256": "76e600937e0386fa874739da8c9196f330d0a62e190be9387c24c831f3d2804e",',
-                    '  "candidate_sha256": "aecc19cd5b7375b1bff725a0ab7d16cb78fd6ee4e58b8f008ef61b8844a74cd4",',
+                    '  "baseline_sha256": "0a254a7c27f39d3465b30afe0bcbae6436aebc710a1ae0ccd7281faf96ce833c",',
+                    '  "candidate_sha256": "e321aee782250bf50a9c92bf4dcfabbaa3575341a7d9539883073a7438deca1b",',
                     {"text": '  "changed": [', "tone": "accent"},
                     '    "recovered",',
                     '    "unmet",',

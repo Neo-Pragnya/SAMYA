@@ -16,4 +16,4 @@ surviving:       ()
 reaction_n:      0
 ledger:          applied 21/2 N, carried 0 N, unmet 21/2 N
 input_sha256:    08dd22ffad6dc9458f5e1a6ee50d304e587f696c33bf77c5f1b9e5d19f1c82e7
-result_sha256:   e5e999297f3f8bf0c0925e296720e753c760423dee9ca3b4a2a4042b8dae60a8
+result_sha256:   1f647dab5c70567533990362bacb9c6e2f37d4f7f9f4aed3ddcd790fbf73a60e

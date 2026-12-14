@@ -39,7 +39,7 @@ SPECS = [
                 "note": "--quiet: no output means it worked",
                 "pause": 0.8,
             },
-            {"cmd": "samya --version", "step": 1, "out": ["samya 0.1.1"]},
+            {"cmd": "samya --version", "step": 1, "out": ["samya 0.1.2"]},
             {"cmd": "cd examples", "step": 2},
             {
                 "cmd": "python first_run.py",
@@ -51,7 +51,7 @@ SPECS = [
                     "unmet:      15 reads/min",
                     {"text": "limited by: route_capacity 'mirror', 15 available", "tone": "accent"},
                     "input:      82c8a001772b5c8adbd6ab747074fd2730cba1838ce27bdebca14e48e6e9eeda",
-                    "result:     76e600937e0386fa874739da8c9196f330d0a62e190be9387c24c831f3d2804e",
+                    "result:     0a254a7c27f39d3465b30afe0bcbae6436aebc710a1ae0ccd7281faf96ce833c",
                 ],
                 "pause": 1.6,
             },

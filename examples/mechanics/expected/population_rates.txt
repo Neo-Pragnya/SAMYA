@@ -1,0 +1,10 @@
+all known: counts {'abstained': 0, 'compared': 10, 'losses': 1, 'missing': 0, 'population': 10, 'ties': 0, 'wins': 9}
+  win_rate, wins / compared:              9/10
+  coverage, supported / population:       1/1
+  wins / population:                      9/10
+  abstained / population:                 0
+i10 abstains: counts {'abstained': 1, 'compared': 9, 'losses': 0, 'missing': 0, 'population': 10, 'ties': 0, 'wins': 9}
+  win_rate, wins / compared:              1/1
+  coverage, supported / population:       9/10
+  wins / population:                      9/10
+  abstained / population:                 1/10

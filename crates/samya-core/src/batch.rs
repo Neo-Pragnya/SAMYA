@@ -477,9 +477,31 @@ fn bool_column(v: &Value, name: &str) -> Result<Vec<u8>> {
         .collect()
 }
 
-/// JSON form (for the CLI and non-Python hosts): `{"columns": {...}, "options": {...}}` →
-/// `{header..., "status": [...], "recovered": [...], "unmet": [...], "results": [...]?}`.
-pub fn allocate_json(request: &Value) -> Result<Value> {
+/// The columns of a JSON request, owned.
+struct ColumnData {
+    demand: Vec<i64>,
+    capacity: Vec<i64>,
+    used: Vec<i64>,
+    eligible: Vec<u8>,
+    headroom: Option<Vec<i64>>,
+    modeled: Option<Vec<u8>>,
+}
+
+impl ColumnData {
+    fn columns(&self) -> Columns<'_> {
+        Columns {
+            demand: &self.demand,
+            capacity: &self.capacity,
+            used: &self.used,
+            eligible: &self.eligible,
+            headroom: self.headroom.as_deref(),
+            modeled: self.modeled.as_deref(),
+        }
+    }
+}
+
+/// Read `{"columns": {...}, "options": {...}}`.
+fn parse_request(request: &Value) -> Result<(ColumnData, Options)> {
     let o = as_object(request, "")?;
     check_keys(o, &["columns", "options"], "")?;
     let options = parse_options(o.get("options"))?;
@@ -496,28 +518,29 @@ pub fn allocate_json(request: &Value) -> Result<Value> {
         ],
         "/columns",
     )?;
-    let demand = int_column(required(c, "demand", "/columns")?, "demand")?;
-    let capacity = int_column(required(c, "capacity", "/columns")?, "capacity")?;
-    let used = int_column(required(c, "used", "/columns")?, "used")?;
-    let eligible = bool_column(required(c, "eligible", "/columns")?, "eligible")?;
-    let headroom = c
-        .get("shared_headroom")
-        .map(|v| int_column(v, "shared_headroom"))
-        .transpose()?;
-    let modeled = c
-        .get("shared_modeled")
-        .map(|v| bool_column(v, "shared_modeled"))
-        .transpose()?;
-    let cols = Columns {
-        demand: &demand,
-        capacity: &capacity,
-        used: &used,
-        eligible: &eligible,
-        headroom: headroom.as_deref(),
-        modeled: modeled.as_deref(),
+    let data = ColumnData {
+        demand: int_column(required(c, "demand", "/columns")?, "demand")?,
+        capacity: int_column(required(c, "capacity", "/columns")?, "capacity")?,
+        used: int_column(required(c, "used", "/columns")?, "used")?,
+        eligible: bool_column(required(c, "eligible", "/columns")?, "eligible")?,
+        headroom: c
+            .get("shared_headroom")
+            .map(|v| int_column(v, "shared_headroom"))
+            .transpose()?,
+        modeled: c
+            .get("shared_modeled")
+            .map(|v| bool_column(v, "shared_modeled"))
+            .transpose()?,
     };
-    let out = allocate_columns(&cols, &options)?;
-    let mut h = header(demand.len(), &options);
+    Ok((data, options))
+}
+
+/// JSON form (for the CLI and non-Python hosts): `{"columns": {...}, "options": {...}}` →
+/// `{header..., "status": [...], "recovered": [...], "unmet": [...], "results": [...]?}`.
+pub fn allocate_json(request: &Value) -> Result<Value> {
+    let (data, options) = parse_request(request)?;
+    let out = allocate_columns(&data.columns(), &options)?;
+    let mut h = header(data.demand.len(), &options);
     let nullable = |v: &[i64]| -> Value {
         Value::Array(
             v.iter()
@@ -534,7 +557,7 @@ pub fn allocate_json(request: &Value) -> Result<Value> {
     h["recovered"] = nullable(&out.recovered);
     h["unmet"] = nullable(&out.unmet);
     if let (Some(blob), Some(offsets)) = (&out.sealed, &out.offsets) {
-        let mut results = Vec::with_capacity(demand.len());
+        let mut results = Vec::with_capacity(data.demand.len());
         for w in offsets.windows(2) {
             let text = std::str::from_utf8(&blob[w[0] as usize..w[1] as usize]).unwrap_or("null");
             results.push(crate::json::parse_strict(text)?);
@@ -542,6 +565,76 @@ pub fn allocate_json(request: &Value) -> Result<Value> {
         h["results"] = Value::Array(results);
     }
     Ok(h)
+}
+
+/// `[x, null, ...]`: a column with [`NULL`] written as `null`.
+fn nullable_array(values: &[i64]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(values.len() * 4 + 2);
+    out.push(b'[');
+    for (i, &v) in values.iter().enumerate() {
+        if i > 0 {
+            out.push(b',');
+        }
+        if v == NULL {
+            out.extend_from_slice(b"null");
+        } else {
+            crate::canon::write_i64(&mut out, v);
+        }
+    }
+    out.push(b']');
+    out
+}
+
+/// [`allocate_json`] split for a caller that writes the result out: the result without `results` as canonical
+/// text, and, with `seal`, the sealed rows as a few texts of whole rows joined by commas, in row order (one text
+/// per piece of [`SEALED_PIECE_ROWS`] rows). The rows are the solver's own sealed documents, copied once and never
+/// parsed again, so the result is never held as a tree. `"[" + texts.join(",") + "]"` is the `results` member;
+/// put back in its sorted place, the parts parse to the value [`allocate_json`] returns.
+pub fn allocate_json_parts(request: &Value) -> Result<(Vec<u8>, Option<Vec<String>>)> {
+    let (data, options) = parse_request(request)?;
+    let n = data.demand.len();
+    let out = allocate_columns_chunked(&data.columns(), &options)?;
+    drop(data);
+    let mut fields = std::collections::BTreeMap::new();
+    if let Value::Object(map) = header(n, &options) {
+        for (k, v) in map {
+            fields.insert(k, crate::canon::bytes(&v));
+        }
+    }
+    fields.insert(
+        "status".to_owned(),
+        crate::canon::str_array(out.status.iter().map(|&s| STATUS_CODES[s as usize])),
+    );
+    fields.insert("recovered".to_owned(), nullable_array(&out.recovered));
+    fields.insert("unmet".to_owned(), nullable_array(&out.unmet));
+    let head = crate::canon::object(&fields);
+    let rows = match (out.sealed, out.offsets) {
+        (Some(pieces), Some(offsets)) => {
+            let mut texts = Vec::with_capacity(pieces.len());
+            let (mut row, mut base) = (0usize, 0u64);
+            for piece in pieces {
+                let end = base + piece.len() as u64;
+                let mut text = Vec::with_capacity(piece.len() + SEALED_PIECE_ROWS);
+                while row < n && offsets[row + 1] <= end {
+                    if !text.is_empty() {
+                        text.push(b',');
+                    }
+                    let (a, b) = (
+                        (offsets[row] - base) as usize,
+                        (offsets[row + 1] - base) as usize,
+                    );
+                    text.extend_from_slice(&piece[a..b]);
+                    row += 1;
+                }
+                base = end;
+                // Sealed text written by this crate is ASCII.
+                texts.push(String::from_utf8(text).unwrap_or_default());
+            }
+            Some(texts)
+        }
+        _ => None,
+    };
+    Ok((head, rows))
 }
 
 #[cfg(test)]
@@ -595,6 +688,27 @@ mod tests {
                 prop_assert_eq!(text, crate::canonical::canonical_json(&single));
             }
         }
+    }
+
+    #[test]
+    fn json_parts_split_rows_across_pieces() {
+        let n = 2 * SEALED_PIECE_ROWS + 5;
+        let request = json!({
+            "columns": {
+                "demand": (0..n).map(|i| 30 + i % 7).collect::<Vec<_>>(),
+                "capacity": vec![50; n],
+                "used": (0..n).map(|i| 35 + i % 11).collect::<Vec<_>>(),
+                "eligible": vec![true; n],
+            },
+        });
+        let whole = allocate_json(&request).unwrap();
+        let (head, rows) = allocate_json_parts(&request).unwrap();
+        let rows = rows.unwrap();
+        assert_eq!(rows.len(), 3);
+        let mut joined: Value = serde_json::from_slice(&head).unwrap();
+        joined["results"] = serde_json::from_str(&format!("[{}]", rows.join(","))).unwrap();
+        assert_eq!(joined["results"].as_array().map(Vec::len), Some(n));
+        assert_eq!(joined, whole);
     }
 
     #[test]

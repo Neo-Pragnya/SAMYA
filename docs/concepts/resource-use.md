@@ -89,15 +89,69 @@ solve and iteration budgets.
 |---|---|---|
 | Batch capacity with sealed rows | 10^6 rows: 1.27 GB peak memory with `seal=True` (the default; 3.73 GB before 0.1.1), 143 MB with `seal=False` | Rows × about 1.1 KB of sealed text, now held about once while crossing into Python. |
 | Fracture cascade, `summary` or `full` record | 10^4 members, every member overloaded every round: a 4.24 GB result, 7.27 GB peak memory in Python; 2.1 MB and 48.5 MB with `record: "events"` ([details](exact-fracture-performance.md)) | Members × rounds. |
-| The same cascade through `samya fracture` | 94 s, a 4.69 GB output and a **122 GB** peak memory; with `record: "events"` 0.2 s, 2.28 MB and 98 MB | The command line parses the whole result into Python objects and writes it again, indented. |
+| The same kind of cascade through `samya fracture` | 3,250 members: a 520 MB output, 0.84 GB peak memory in 0.1.2 (13.2 GB in 0.1.1); [measured below](#the-command-line-on-large-results) | Members × rounds. Since 0.1.2 the command line holds about one copy of the output. |
 
 Geometry vertex names no longer have a crafted worst case: the name index uses the standard library's randomly keyed
 hasher (before 0.1.1, 40,000 names chosen to collide took 2.8 s, against 0.04 s for ordinary names).
 
 What to do about it: pass `seal=False` for large batches you do not need to seal row by row. For very large
-fracture cascades use `record="events"`, or call the Python API instead of `samya fracture`: the command line
-needs many times the memory of the result itself. If you build geometry
-from untrusted vertex names on a version before 0.1.1, rename vertices to your own IDs (`v0`, `v1`, …) first.
+fracture cascades use `record="events"`. Before 0.1.2, keep very large results away from the command line (it
+needed many times the memory of its output); from 0.1.2 `samya fracture` and `samya capacity-many` need one to
+two times the size of their output. If you build geometry from untrusted vertex names on a version before 0.1.1,
+rename vertices to your own IDs (`v0`, `v1`, …) first.
+
+## The command line on large results
+
+Every `samya` subcommand prints its result as indented or one-line JSON. Up to 0.1.1 it parsed the whole result
+into Python objects and wrote it again, which took 15 to 30 times the size of the output. From 0.1.2 it writes the
+core's own text a piece at a time, and the core hands over the exact engine's rounds and a sealed batch's rows
+without parsing them again. The printed bytes are the same: tests compare every subcommand, with and without
+`--indent`, against what 0.1.1 printed.
+
+Peak resident memory of the whole `samya` process against the size of what it printed (`/usr/bin/time -l`, same
+machine, release wheels, Python 3.12). Times are wall-clock medians of three runs, taken in turns with 0.1.1. The inputs are synthetic: a fracture cascade over N parallel members of
+stiffness 1 and strengths 1 to N under a force of N² N, `sequential_largest_overload` and `record: "summary"` (every
+member is overloaded in every round, so the output grows with N²); `capacity-many` with R sealed rows; and
+`samya lattice` on a K × K triangulated lattice.
+
+| Command and input | Output | Peak memory, 0.1.1 | Peak memory, 0.1.2 | Time, 0.1.1 → 0.1.2 |
+|---|---|---|---|---|
+| `samya fracture`, N = 460 | 10.1 MB | 297 MB | 50 MB | 0.23 s → 0.15 s |
+| `samya fracture`, N = 1,450 | 102 MB | 2.77 GB | 209 MB | 1.77 s → 0.90 s |
+| `samya fracture`, N = 1,450, `--indent 2` | 172 MB | 3.64 GB | 222 MB | 3.83 s → 2.29 s |
+| `samya fracture`, N = 3,250 | 520 MB | 13.2 GB | 836 MB | 8.68 s → 4.24 s |
+| `samya capacity-many`, R = 8,700 | 10.0 MB | 210 MB | 91 MB | 0.20 s → 0.14 s |
+| `samya capacity-many`, R = 87,000 | 99.9 MB | 1.72 GB | 211 MB | 1.50 s → 0.74 s |
+| `samya capacity-many`, R = 435,000 | 500 MB | 8.38 GB | 1.08 GB | 7.41 s → 3.50 s |
+| `samya lattice`, K = 130 | 9.9 MB | 224 MB | 197 MB | 0.30 s → 0.28 s |
+| `samya lattice`, K = 230 | 31.2 MB | 619 MB | 493 MB | 0.82 s → 0.73 s |
+| `samya lattice`, K = 420 | 104 MB | 1.99 GB | 1.49 GB | 2.58 s → 2.20 s |
+
+Reading it: an idle interpreter with SAMYA loaded takes about 25 MB. Past that, for outputs of 100 MB and more,
+`samya fracture` and `samya capacity-many` now need 1.2 to 2.1 bytes of memory per byte printed (about one copy
+of the result as the core wrote it, plus the core's working memory), where 0.1.1 needed 17 to 27. At 10 MB the
+fixed costs weigh more (2.5 and 6.6 bytes per byte, against 27 and 19). `samya lattice` still needs about 14
+(19 in 0.1.1): the command line itself adds one copy, but the core builds the lattice's network as a JSON
+tree before writing it (the "2.6 KB per bond" under [limits](#limits-enforced-by-the-core)), and the bond cap bounds
+it. `samya elastic`, `samya elastic-display`, `samya members` and `samya compare` take the same tree path in the
+core; they were not measured here. The measuring scripts are in the review workbench, not in `benchmarks/`.
+
+Most runs print far less. On outputs of about 1 kB, 100 kB and 1 MB, 0.1.2 takes as long as 0.1.1: medians of
+30 runs each, taken in turns, in milliseconds of wall-clock time for the whole process (about 65 ms of which is
+starting Python and loading SAMYA).
+
+| Command | Output | 0.1.1 | 0.1.2 |
+|---|---|---|---|
+| `samya capacity` | 1.1 kB | 69.3 ms | 70.6 ms |
+| `samya fracture` | 105 kB | 69.8 ms | 70.1 ms |
+| `samya fracture` | 1.0 MB | 89.0 ms | 80.9 ms |
+| `samya fracture`, `--indent 2` | 1.7 MB | 105.6 ms | 91.9 ms |
+| `samya capacity-many` | 100 kB | 70.9 ms | 69.9 ms |
+| `samya capacity-many` | 1.0 MB | 86.1 ms | 80.1 ms |
+| `samya lattice` | 92 kB | 68.4 ms | 69.3 ms |
+| `samya lattice` | 968 kB | 86.9 ms | 86.7 ms |
+
+Differences of 1 to 2 ms are inside the spread between runs (the middle half of the runs spans 4 to 6 ms).
 
 ## What you learned
 

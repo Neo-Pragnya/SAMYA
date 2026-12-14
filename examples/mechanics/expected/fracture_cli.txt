@@ -44,7 +44,7 @@
       "C"
     ]
   ],
-  "result_sha256": "e5e999297f3f8bf0c0925e296720e753c760423dee9ca3b4a2a4042b8dae60a8",
+  "result_sha256": "1f647dab5c70567533990362bacb9c6e2f37d4f7f9f4aed3ddcd790fbf73a60e",
   "rounds": [
     {
       "active": [
@@ -130,7 +130,7 @@
   "schema": "samya.fracture-result/1",
   "solver": {
     "name": "samya.fracture.parallel",
-    "version": "0.1.1"
+    "version": "0.1.2"
   },
   "state": "no_load_path",
   "surviving": [],

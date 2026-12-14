@@ -216,6 +216,84 @@ allow some abstentions, declare how many. The last lines of the output run case 
 `validation.invalid_number`. The `fall_back_to_baseline` missing-data rule is the other guard: it also reports
 `aggregate_under_fallback`, which scores abstentions as the baseline.
 
+### Rates over the population
+
+`win_rate` stays on the compared units (decided on 2026-12-14, [open questions](../open-questions.md#decided-on-2026-12-14)),
+because `min_win_fraction` is defined on it. The specification asks a report to publish its aggregate change, win
+rate and abstention rate over the same held-out population, and those rates come from `counts`: the win rate
+over the population is `counts.wins / counts.population`, and the abstention rate is
+`counts.abstained / counts.population`. Publish both win rates and say which is which.
+[`examples/mechanics/population_rates.py`](../../examples/mechanics/population_rates.py) prints them for case 1 and
+case 2:
+
+<!-- include: examples/mechanics/population_rates.py -->
+```python
+"""Two win rates from one benchmark report: over the units compared, and over the whole population.
+
+`win_rate` (and the adoption rule `min_win_fraction`) count only the units that were compared. A report that
+publishes its figures over the same held-out population also needs the rates over the population. They come
+from `counts`: the win rate over the population is counts.wins / counts.population, the abstention rate is
+counts.abstained / counts.population. The numbers are synthetic: the ten incidents of benchmark_compare.py, once
+with every outcome known and once with incident i10 abstaining.
+
+    python population_rates.py
+"""
+
+from fractions import Fraction
+
+import samya
+
+manifest = samya.BenchmarkManifest(
+    benchmark_id="recovery-2026q1",
+    frozen_at="2026-01-01T00:00:00Z",
+    population=tuple(f"i{n:02d}" for n in range(1, 11)),
+    cutoff="2026-02-01T00:00:00Z",
+    baseline_id="eligible-spare-headroom",
+    candidate_id="multi-route",
+    metric="eligible_completions",
+    metric_unit="requests",
+    leakage_policy="exclude",
+    adoption_rule=samya.AdoptionRule(min_aggregate_change="0"),
+)
+gains = [samya.UnitObservation(f"i{n:02d}", 100, 101) for n in range(1, 10)]
+cases = {
+    "all known": [*gains, samya.UnitObservation("i10", 100, 80)],
+    "i10 abstains": [*gains, samya.UnitObservation("i10", 100, None, abstain_reason="timeout")],
+}
+
+for label, units in cases.items():
+    report = samya.evaluate_benchmark(
+        manifest, samya.BenchmarkObservations(benchmark_id="recovery-2026q1", units=tuple(units))
+    )
+    counts = report.to_dict()["counts"]
+    print(f"{label}: counts {counts}")
+    print(f"  win_rate, wins / compared:              {report.win_fraction}")
+    print(f"  coverage, supported / population:       {report.coverage}")
+    print(
+        f"  wins / population:                      {Fraction(counts['wins'], counts['population'])}"
+    )
+    print(
+        f"  abstained / population:                 {Fraction(counts['abstained'], counts['population'])}"
+    )
+```
+
+<!-- include: examples/mechanics/expected/population_rates.txt -->
+```text
+all known: counts {'abstained': 0, 'compared': 10, 'losses': 1, 'missing': 0, 'population': 10, 'ties': 0, 'wins': 9}
+  win_rate, wins / compared:              9/10
+  coverage, supported / population:       1/1
+  wins / population:                      9/10
+  abstained / population:                 0
+i10 abstains: counts {'abstained': 1, 'compared': 9, 'losses': 0, 'missing': 0, 'population': 10, 'ties': 0, 'wins': 9}
+  win_rate, wins / compared:              1/1
+  coverage, supported / population:       9/10
+  wins / population:                      9/10
+  abstained / population:                 1/10
+```
+
+With every outcome known, both win rates are `9/10`. When i10 abstains, `win_rate` reads `1/1` (9 wins out of 9
+compared) while the rate over the population stays `9/10`, and the abstention rate is `1/10`.
+
 ## Verdicts and what each asks you to do
 
 | Verdict | What to do |
@@ -230,7 +308,8 @@ A late feature under `leakage_policy` `reject` gives no verdict: the run fails w
 
 - **Declaring only `min_aggregate_change`.** Abstentions can then remove losses from the sum; add
   `min_coverage`.
-- **Reading `win_rate` as wins out of the population.** It is wins out of compared units.
+- **Reading `win_rate` as wins out of the population.** It is wins out of compared units; the rate over the
+  population is `counts.wins / counts.population` ([rates over the population](#rates-over-the-population)).
 - **Writing `min_coverage="1"`.** Rates are fraction text: `"1/1"`.
 - **Expecting leakage checks on undeclared features.** Only features listed with `observed_at` are checked.
 - **Reading the aggregate as significant.** There is no interval; with ten units, one unit can decide.
@@ -246,7 +325,7 @@ the record.
 - The manifest fixes the population, metric, missing-data rule, leakage policy and adoption checks in advance.
 - The report gives paired counts, the aggregate change, every loss and a verdict.
 - `win_rate` divides by compared units, `coverage` by the population; declare `min_coverage` so abstentions
-  cannot flip the verdict.
+  cannot flip the verdict. The win rate over the population is `counts.wins / counts.population`.
 
 ## Next
 

@@ -10,11 +10,15 @@ Three pairs of inputs that ask the same question, written two ways:
    `protocol` and `overload_rule` left in. Nothing breaks in either; the `run_id`s differ.
 3. The smallest case, the one docs/open-questions.md quotes: a load-scenario document with and without the
    default `"protocol": "batch"` written out, hashed with samya.digest.
+4. One digest per meaning: write the defaults out before hashing. A small function fills in every scenario
+   default the two documents leave out (`protocol` batch, `overload_rule` strict, `record` full), and both
+   documents then have the same digest, and the same `input_sha256` when solved.
 
     python digests_as_written.py
 """
 
 import json
+from collections.abc import Mapping
 from pathlib import Path
 
 import samya
@@ -82,3 +86,21 @@ print("smallest load scenario, as written")
 print(f"  digest: {samya.digest(minimal)}")
 print('the same with "protocol": "batch" written out')
 print(f"  digest: {samya.digest({**minimal, 'protocol': 'batch'})}")
+
+
+DEFAULTS = {"protocol": "batch", "overload_rule": "strict", "record": "full"}
+
+
+def with_defaults(scenario: Mapping[str, object]) -> dict[str, object]:
+    """The scenario with every default it leaves out written in: one document per meaning."""
+    return {**DEFAULTS, **scenario}
+
+
+print("both written out with their defaults")
+print(f"  digest: {samya.digest(with_defaults(minimal))}")
+print(f"  digest: {samya.digest(with_defaults({**minimal, 'protocol': 'batch'}))}")
+solved = [
+    samya.solve_fracture(rope, samya.LoadScenario.from_dict(with_defaults(doc)))
+    for doc in (minimal, {**minimal, "protocol": "batch"})
+]
+print(f"  same input_sha256 when solved: {solved[0].input_sha256 == solved[1].input_sha256}")

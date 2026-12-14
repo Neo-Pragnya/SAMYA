@@ -42,6 +42,17 @@ they ship with tests and, where speed is involved, committed measurements.
   (the crate's public surface was shaped for the Python binding), semver rules for the crate separate from the Python
   package, and documentation examples that compile.
 
+## Next schema major
+
+Changes that alter schemas, seals or public Python names, held for the next major version
+([open questions](docs/open-questions.md#future-work-for-the-next-schema-major)):
+
+- A logistics delivery that states a demand of its own (a new `samya.shipment-scenario` major), so that
+  `complete` can mean every order was filled while some supply stays where it is.
+- One spelling for unit suffixes: the Python names that spell newtons and joules in lower case (`reaction_n`,
+  `total_energy_j`, ...) take the JSON keys' SI spelling (`reaction_N`, `total_energy_J`). The full list is in
+  [the Python API reference](docs/reference/python-api.md#field-names).
+
 ## Known limits carried forward
 
 - Network cascades on large lattices that tear apart often end `resource_limited`: pruning removes members
