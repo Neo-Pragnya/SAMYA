@@ -1,0 +1,9 @@
+default budgets:            no_load_path
+  equilibrium solves:       3
+max_denominator_digits=30:  resource_limited
+  limit:                    max_denominator_digits
+  denominator digits:       {'stiffness': 41, 'strength': 1}
+  equilibrium solves:       0
+  pending_active:           ['A', 'B', 'C']
+  reason:                   exact digit budget exceeded before the first equilibrium solve
+  surviving: None, reaction_n: None

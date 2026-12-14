@@ -1,0 +1,3 @@
+max_linear_iterations=1: converged (residual_within_tolerance), 67 Newton steps, 67 linear steps
+max_linear_iterations=3: converged (residual_within_tolerance), 14 Newton steps, 39 linear steps
+max_linear_iterations=20000: converged (residual_within_tolerance), 6 Newton steps, 34 linear steps

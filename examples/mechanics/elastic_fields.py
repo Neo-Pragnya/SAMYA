@@ -1,8 +1,9 @@
 """Every field of the elastic treatment run, as quoted in the field table of mechanics page 6.
 
 The run is the treatment of elastic_experiment.py (crowding-50.json). The page's table shortens each digest to
-its first 8 and last 4 hex digits. Floating-point values are rounded as stated on each line, because network solves are
-not promised bit-identical across processor types; the mass sums are compared with 1 instead of printed.
+its first 8 and last 4 hex digits. Floating-point values are rounded as stated on each line, because network
+solves are not promised bit-identical across processor types; the mass sums are compared with 1 instead of
+printed.
 
     python elastic_fields.py
 """
@@ -11,7 +12,6 @@ import json
 from pathlib import Path
 
 import samya
-
 
 run = samya.run_elastic_experiment(json.loads(Path("crowding-50.json").read_text(encoding="utf-8")))
 doc = run.to_dict()

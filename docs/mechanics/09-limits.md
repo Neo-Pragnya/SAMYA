@@ -32,8 +32,8 @@ only the budget did.
 | Where | Budget | Default | When it runs out |
 |---|---|---|---|
 | Exact fracture (`solve_fracture` with a `LoadScenario`) | `max_equilibrium_solves` | none: no limit | state `resource_limited`; `surviving` and `reaction_n` are `None`; `diagnostics["pending_active"]` lists the members still in play |
-| Exact fracture, from 0.1.1 | `max_denominator_digits` | 20,000 decimal digits per common denominator | state `resource_limited` before the first solve; `diagnostics["digit_budget"]` names the budget and the digits reached |
-| Exact fracture, from 0.1.1 | `max_scaled_digits` | 10^8 (members × digits of stiffness and strength denominators) | as above |
+| Exact fracture, since 0.1.1 | `max_denominator_digits` | 20,000 decimal digits per common denominator | state `resource_limited` before the first solve; `diagnostics["digit_budget"]` names the budget and the digits reached |
+| Exact fracture, since 0.1.1 | `max_scaled_digits` | 10^8 (members × digits of stiffness and strength denominators) | as above |
 | Network equilibrium (`solve_equilibrium`) | `SolverSettings(max_iterations=...)` | 200 Newton iterations | status `resource_limited`, stop reason `iteration_budget_exhausted` |
 | Network equilibrium | `SolverSettings(max_linear_iterations=...)` | 20,000 inner (conjugate-gradient) steps per Newton iteration | not a stop by itself: each Newton step is less exact, so more Newton steps are needed |
 | Network equilibrium | the line search | built in | status `resource_limited`, stop reason `line_search_stalled`: no step along the Newton direction lowered the energy or the residual |
@@ -42,10 +42,10 @@ only the budget did.
 | Multi-route capacity search | `max_search_nodes` | 1,000,000 | status `resource_limited`, with the best allocation found and bounds ([multi-route allocation](../concepts/multi-route-allocation.md)) |
 
 The exact engine solves each round in one step with exact fractions, so it has no iteration count to run out.
-In 0.1.0 its only budget is the number of rounds (equilibrium solves). Every round with an overload removes at
-least one member, so even with no budget an exact cascade ends; but each round can be slow when the numbers carry
-thousands of digits. From 0.1.1 the two digit budgets bound that cost (see [digit budgets](#digit-budgets-from-011)
-below).
+Its budgets are the number of rounds (equilibrium solves) and, since 0.1.1, two digit budgets. Every round with an
+overload removes at least one member, so even with no round budget an exact cascade ends; but each round can be
+slow when the numbers carry thousands of digits, and the digit budgets bound that cost (see
+[digit budgets](#digit-budgets-since-011) below).
 
 ## The example
 
@@ -197,14 +197,14 @@ starting positions and does not search for far-away configurations. When no step
 reports `resource_limited`, rather than claiming either "no answer" or an answer it did not reach. To solve the
 hanging case, start the model with T below the supports.
 
-## Digit budgets (from 0.1.1)
+## Digit budgets (since 0.1.1)
 
 Exact fractions can grow long. Three strengths written with three digits each are cheap; fifty stiffnesses whose
 denominators have 4000 digits each are not, because the common denominator of a round grows with the number of
-members times the digits per member. SAMYA 0.1.0 has no limit on this: on one machine, 50 members with 4000-digit
+members times the digits per member. SAMYA 0.1.0 had no limit on this: on one machine, 50 members with 4000-digit
 denominators took 115 s ([resource use](../concepts/resource-use.md#work-budgets)).
 
-From 0.1.1, a `LoadScenario` takes two more budgets:
+Since 0.1.1, a `LoadScenario` takes two more budgets:
 
 - **`max_denominator_digits`** (default 20,000): the most decimal digits a common denominator may have.
 - **`max_scaled_digits`** (default 100,000,000): members × (digits of the stiffness and strength denominators).
@@ -216,7 +216,76 @@ them. A run that would pass either stops `resource_limited` before its first equ
 for either budget is refused with `validation.domain`. Measured on one machine: the 50-member case above stops in
 0.05 s in 0.1.1.
 
-<!-- TODO(0.1.1): checked example of a digit-budget stop -->
+[`examples/mechanics/digit_budget.py`](../../examples/mechanics/digit_budget.py) writes the three-strand rope's
+stiffnesses with 40 decimal places and sets a deliberately small `max_denominator_digits`:
+
+<!-- include: examples/mechanics/digit_budget.py -->
+```python
+"""A digit-budget stop of the exact engine: long fractions, a deliberately small budget, resource_limited.
+
+The three-strand rope of first_fracture.py at 10.5 N, but each stiffness is written with 40 decimal places
+("10.0000000000000000000000000000000000000001" N/m). Exact fractions keep every digit, so the common denominator
+has 41 digits, more than 128-bit integers hold. With the default budgets the cascade runs as usual. With
+max_denominator_digits=30 SAMYA stops before its first equilibrium solve and says which budget stopped it.
+
+    python digit_budget.py
+"""
+
+import samya
+
+PLACES = "0" * 39
+rope = samya.ElasticModel.parallel(
+    "long-digits",
+    (
+        samya.Member(id="A", stiffness=f"10.{PLACES}1", strength=3),
+        samya.Member(id="B", stiffness=f"10.{PLACES}3", strength=5),
+        samya.Member(id="C", stiffness=f"10.{PLACES}7", strength=8),
+    ),
+)
+
+default = samya.solve_fracture(
+    rope, samya.LoadScenario("force-10.5", control=samya.Control.force("10.5"))
+)
+print(f"default budgets:            {default.state.value}")
+print(f"  equilibrium solves:       {default.diagnostics['equilibrium_solves']}")
+
+small = samya.solve_fracture(
+    rope,
+    samya.LoadScenario(
+        "force-10.5", control=samya.Control.force("10.5"), max_denominator_digits=30
+    ),
+)
+diag = small.diagnostics
+budget = diag["digit_budget"]
+print(f"max_denominator_digits=30:  {small.state.value}")
+print(f"  limit:                    {budget['limit']}")
+print(f"  denominator digits:       {budget['reached']['denominator_digits']}")
+print(f"  equilibrium solves:       {diag['equilibrium_solves']}")
+print(f"  pending_active:           {diag['pending_active']}")
+print(f"  reason:                   {diag['reason']}")
+print(f"  surviving: {small.surviving}, reaction_n: {small.reaction_n}")
+```
+
+It prints:
+
+<!-- include: examples/mechanics/expected/digit_budget.txt -->
+```text
+default budgets:            no_load_path
+  equilibrium solves:       3
+max_denominator_digits=30:  resource_limited
+  limit:                    max_denominator_digits
+  denominator digits:       {'stiffness': 41, 'strength': 1}
+  equilibrium solves:       0
+  pending_active:           ['A', 'B', 'C']
+  reason:                   exact digit budget exceeded before the first equilibrium solve
+  surviving: None, reaction_n: None
+```
+
+With the default budgets the 41-digit denominators are allowed and the cascade runs its three rounds to
+`no_load_path`, as on [page 2](02-first-fracture.md). With `max_denominator_digits=30` the run stops before any
+round: `limit` names the budget that stopped it, `denominator digits` gives what was reached (41 for the
+stiffnesses, 1 for the strengths), no equilibrium solve ran, all three members are still pending, and
+`surviving` and `reaction_n` are `None`: not decided, not zero.
 
 What to do: write strengths and stiffnesses with the digits you measured (`"10.5"`, not a fraction with
 thousands of digits). Raise a digit budget only for inputs that really need the digits, and under a time limit.
@@ -224,20 +293,33 @@ thousands of digits). Raise a digit budget only for inputs that really need the 
 ## The inner linear budget
 
 `max_linear_iterations` bounds the inner steps used to compute each Newton direction. A small value does not end
-the solve; it makes each Newton step rougher. This run is not one of the checked examples; its output was
-captured once with SAMYA 0.1.0. A 20 by 20 lattice held on its edge is pushed down at its middle node:
+the solve; it makes each Newton step rougher. In
+[`examples/mechanics/linear_budget.py`](../../examples/mechanics/linear_budget.py) a 20 by 20 lattice held on its
+edge is pushed down at its middle node:
 
-<!-- not-run: captured once with samya 0.1.0; this script is not one of the checked examples -->
+<!-- include: examples/mechanics/linear_budget.py -->
 ```python
+"""The inner linear budget of a network solve: a small max_linear_iterations does not stop the solve, it makes
+each Newton step rougher, so more Newton steps are needed.
+
+A 20 by 20 triangulated lattice held on its edge, pushed down at its middle node with 5 N.
+
+    python linear_budget.py
+"""
+
 import samya
 
 mesh = samya.build_lattice(
-    samya.Lattice("mesh-20", samya.LatticeKind.TRIANGULATED, 20, 20, stiffness=100.0, supports="perimeter")
+    samya.Lattice(
+        "mesh-20", samya.LatticeKind.TRIANGULATED, 20, 20, stiffness=100.0, supports="perimeter"
+    )
 )
 push = (samya.NetworkLoad("n00010_00010", (0.0, -5.0)),)
 for limit in (1, 3, 20000):
     scenario = samya.NetworkScenario(
-        "push", samya.Tolerance(1e-9, 1e-9, 1.0), loads=push,
+        "push",
+        samya.Tolerance(1e-9, 1e-9, 1.0),
+        loads=push,
         solver=samya.SolverSettings(max_linear_iterations=limit),
     )
     e = samya.solve_equilibrium(mesh, scenario)
@@ -248,7 +330,9 @@ for limit in (1, 3, 20000):
     )
 ```
 
-<!-- not-run: the captured output of the script above -->
+It prints:
+
+<!-- include: examples/mechanics/expected/linear_budget.txt -->
 ```text
 max_linear_iterations=1: converged (residual_within_tolerance), 67 Newton steps, 67 linear steps
 max_linear_iterations=3: converged (residual_within_tolerance), 14 Newton steps, 39 linear steps
@@ -271,13 +355,22 @@ These limits are checked before any work starts. From [resource use](../concepts
 | JSON nesting | 128 levels | The parser's own limit. |
 | Logistics quantities | each quantity and the total supply at most 2^53 − 1; supply × the sum of arc costs below 2^120 | The flow arithmetic stays exact. |
 
-A lattice over the cap is refused at once. This was captured once with SAMYA 0.1.0:
+A lattice over the cap is refused at once ([`examples/mechanics/lattice_cap.py`](../../examples/mechanics/lattice_cap.py)):
 
-<!-- not-run: captured once with samya 0.1.0; this script is not one of the checked examples -->
+<!-- include: examples/mechanics/lattice_cap.py -->
 ```python
+"""A generated lattice over the size cap is refused before any work starts.
+
+500 by 500 triangulated cells would expand to far more than 580,400 bonds (about 2 GiB of working memory).
+
+    python lattice_cap.py
+"""
+
 import samya
 
-big = samya.Lattice("too-big", samya.LatticeKind.TRIANGULATED, 500, 500, stiffness=100.0, supports="perimeter")
+big = samya.Lattice(
+    "too-big", samya.LatticeKind.TRIANGULATED, 500, 500, stiffness=100.0, supports="perimeter"
+)
 try:
     samya.build_lattice(big)
 except samya.ValidationError as err:
@@ -285,7 +378,9 @@ except samya.ValidationError as err:
     print(err.message)
 ```
 
-<!-- not-run: the captured output of the script above -->
+It prints:
+
+<!-- include: examples/mechanics/expected/lattice_cap.txt -->
 ```text
 validation.domain /model
 the lattice would exceed 580400 bonds (about 2 GiB of working memory at 3700 bytes per bond)
@@ -310,7 +405,7 @@ and limits on the number of members and the digits you accept.
 | What you see | What it asks you to do |
 |---|---|
 | Exact cascade `resource_limited`, `pending_active` listed | Raise `max_equilibrium_solves`, or leave it unset. The rounds already recorded stay valid. |
-| Exact cascade `resource_limited` with `digit_budget` in the diagnostics (from 0.1.1) | Shorten the inputs to the digits you measured; raise `max_denominator_digits` or `max_scaled_digits` only under a time limit. |
+| Exact cascade `resource_limited` with `digit_budget` in the diagnostics (since 0.1.1) | Shorten the inputs to the digits you measured; raise `max_denominator_digits` or `max_scaled_digits` only under a time limit. |
 | `iteration_budget_exhausted` with a falling residual | Raise `max_iterations`. Look at `free_residual_inf_N` first: if it is falling steadily, more iterations will likely finish. |
 | `iteration_budget_exhausted` in a cascade round after heavy breakage | The network is nearly loose (pieces hanging by thin chains, nodes that can swing). More iterations often do not help; this is an open question ([open questions](../open-questions.md)). Report the cascade as stopped at that round. |
 | `line_search_stalled` | The solver cannot move downhill from where it is. Check whether cables are being pushed, or whether the balanced shape is far from the starting one; start the model closer to it. |
@@ -339,7 +434,7 @@ reached.
 ## What you learned
 
 - `resource_limited` is a status: a budget ran out, and nothing past the stop is claimed.
-- The exact engine has `max_equilibrium_solves` (no default) and, from 0.1.1, the digit budgets
+- The exact engine has `max_equilibrium_solves` (no default) and, since 0.1.1, the digit budgets
   `max_denominator_digits` (20,000) and `max_scaled_digits` (10^8); the network solver has
   `max_iterations` (200) and `max_linear_iterations` (20,000), and stops with `iteration_budget_exhausted`,
   `line_search_stalled` or `non_finite_values`.

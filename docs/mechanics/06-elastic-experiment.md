@@ -402,25 +402,49 @@ with `bandwidths.json` holding `{"bandwidths_m": [0.15, 0.6, 2.0]}`. A display a
 | `valid_with_recovery` | Some triangles inverted, the manifest chose `exclude_tracers`, and everything else is fine. | Use the run, and report `recovery.excluded_tracers` and `recovery.excluded_mass` with it: part of the data was left out. |
 | `invalid` | The final equilibrium did not finish (for example the lattice tore into a loaded piece with no support: `no_load_path`), or triangles inverted under `invalidate`. | Do not read the tracers. Read `invalid_reasons`, lower the load or change the lattice, and report the invalid run alongside the valid ones. |
 
-These three runs show each status. They use the treatment's lattice and samples with a larger push; the script
-is not in `examples/`, and its output was captured from one run with SAMYA 0.1.0:
+These three runs show each status. They use the treatment's lattice and samples with a larger push;
+[`examples/mechanics/elastic_statuses.py`](../../examples/mechanics/elastic_statuses.py) is checked like the
+other examples:
 
-<!-- not-run: captured once with samya 0.1.0; this script is not one of the checked examples -->
+<!-- include: examples/mechanics/elastic_statuses.py -->
 ```python
+"""The three statuses of an elastic run: valid is in elastic_experiment.py; here invalid twice and
+valid_with_recovery once.
+
+The treatment's lattice and samples with a larger push. At 70 N the lattice tears into a loaded piece with no
+support (no_load_path), so the run is invalid. At 4000 N without fracture, triangles turn inside out: invalid
+under the rule "invalidate", valid_with_recovery under "exclude_tracers", which leaves their tracers out and
+says how many. The numbers are synthetic.
+
+    python elastic_statuses.py
+"""
+
 import samya
 
 lattice = samya.Lattice(
-    "mesh-10", samya.LatticeKind.TRIANGULATED, 10, 10,
-    stiffness=100.0, strength=(1.0, 8.0, 11), supports="perimeter",
+    "mesh-10",
+    samya.LatticeKind.TRIANGULATED,
+    10,
+    10,
+    stiffness=100.0,
+    strength=(1.0, 8.0, 11),
+    supports="perimeter",
 )
 
 
 def run(pressure: float, fracture: bool, rule: str) -> None:
     r = samya.run_elastic_experiment(
         samya.ElasticExperiment(
-            experiment_id="crowding-50", lattice=lattice, sample_count=400, seed=5,
-            mean_m=(4.5, 4.5), std_m=(1.2, 1.0), tolerance=samya.Tolerance(1e-9, 1e-9, 1.0),
-            crowding_pressure_N=pressure, fracture=fracture, inverted_triangle_rule=rule,
+            experiment_id="crowding-50",
+            lattice=lattice,
+            sample_count=400,
+            seed=5,
+            mean_m=(4.5, 4.5),
+            std_m=(1.2, 1.0),
+            tolerance=samya.Tolerance(1e-9, 1e-9, 1.0),
+            crowding_pressure_N=pressure,
+            fracture=fracture,
+            inverted_triangle_rule=rule,
         )
     )
     print(f"{pressure} N, fracture={fracture}, {rule}: {r.status}")
@@ -436,7 +460,9 @@ run(4000.0, False, "invalidate")
 run(4000.0, False, "exclude_tracers")
 ```
 
-<!-- not-run: the captured output of the script above -->
+It prints:
+
+<!-- include: examples/mechanics/expected/elastic_statuses.txt -->
 ```text
 70.0 N, fracture=True, invalidate: invalid
   invalid_reasons:    ['equilibrium did not finish: no_load_path', '2 inverted triangle(s)']

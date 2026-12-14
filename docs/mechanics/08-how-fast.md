@@ -195,9 +195,9 @@ file if you want to keep the committed tables.
   cascade at 1,000 members is 1.5x.
 - **Leaving out the slower rows.** If your workload is many tiny calls, the 0.01x row is the one that applies.
 - **Timing the first call only.** Cold calls are slower; time several and keep the best, as the scripts do.
-- **Passing the record mode as a plain string.** Use `samya.Record.EVENTS`; in SAMYA 0.1.0,
-  `LoadScenario(..., record="events")` fails inside `solve_fracture` with an `AttributeError` instead of a
-  validation error. From 0.1.1, an argument of the wrong type raises `samya.ValidationError` instead.
+- **Passing the record mode as a plain string.** Use `samya.Record.EVENTS`. `LoadScenario(..., record="events")`
+  is refused when `solve_fracture` reads it: in 0.1.1 with `samya.ValidationError`, code `validation.field`, path
+  `/scenario` (SAMYA 0.1.0 raised a bare `AttributeError`).
 - **Using `full` records when you need only the breaks.** At 100,000 members `full` took 0.1106 s and
   `events` 0.0588 s.
 

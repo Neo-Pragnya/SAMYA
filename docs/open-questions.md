@@ -1,4 +1,4 @@
-# Open questions and assumptions (0.1.0)
+# Open questions and assumptions
 
 Each item is a decision 0.1 makes where the specification leaves room, or a gap that is known.
 

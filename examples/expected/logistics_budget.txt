@@ -1,0 +1,7 @@
+status:     resource_limited
+decided by: work_budget
+budget:     {'max_flow_work': 20, 'work_done': 22}
+bounds:     {'on_time_at_least': 8, 'on_time_at_most': 30}
+on_time: None, cost: None
+flows: [('early-flight', None), ('ground', None), ('late-flight', None)]
+default budget: partial, 20 of 30 on time

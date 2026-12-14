@@ -84,7 +84,23 @@ The flow solves count the arcs their shortest-path searches examine. The scenari
 the total supply (at most), `budget` gives `max_flow_work` and `work_done`, and the plan fields (`on_time`,
 `flows`, `cost.total`) are `null`. Unknown inputs are then listed in `missing_inputs`.
 
-<!-- TODO(0.1.1): checked example of a resource_limited logistics run -->
+[`examples/logistics_budget.py`](../../examples/logistics_budget.py) runs the cancelled-flight network of the
+example below with `max_flow_work=20`:
+
+<!-- include: examples/expected/logistics_budget.txt -->
+```text
+status:     resource_limited
+decided by: work_budget
+budget:     {'max_flow_work': 20, 'work_done': 22}
+bounds:     {'on_time_at_least': 8, 'on_time_at_most': 30}
+on_time: None, cost: None
+flows: [('early-flight', None), ('ground', None), ('late-flight', None)]
+default budget: partial, 20 of 30 on time
+```
+
+The first search examined 22 arcs, passing the budget of 20, so no second search started; `bounds` keeps the 8
+pallets that search routed and the supply of 30. `work_done` can exceed `max_flow_work` by the work of the one
+search that crossed it.
 
 ## Example
 
