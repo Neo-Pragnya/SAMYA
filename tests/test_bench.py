@@ -131,3 +131,32 @@ def test_lower_is_better_and_adoption() -> None:
     units = [UnitObservation(i, "10.5", "9.25") for i in IDS]
     r = samya.evaluate_benchmark(m, observe(units))
     assert (r.wins, r.aggregate_change, r.verdict) == (10, "12.5", "adopt")
+
+
+def test_an_abstention_cannot_turn_the_verdict_to_adopt_without_a_declared_coverage() -> None:
+    """Under the ``abstain`` rule an abstained or missing unit has no decision. A rule that declares no
+    ``min_coverage`` asks for a decision on the whole frozen population, so it is not met while units abstain:
+    the losing unit's abstention must not turn ``retain_baseline`` into ``adopt``. An implied ``min_coverage``
+    check (``declared: false``) says why. Under ``fall_back_to_baseline`` the baseline decides the abstained unit
+    (improvement 0) and the rule is judged on that, as declared."""
+    units = [*nine_up_one_down()[:9], UnitObservation("i10", 100, None, abstain_reason="timeout")]
+    r = samya.evaluate_benchmark(manifest(), observe(units))
+    assert (r.wins, r.abstained, r.aggregate_change) == (9, 1, "9")
+    assert r.verdict == "retain_baseline"
+    checks = r.to_dict()["adoption"]["checks"]
+    assert checks[-1] == {
+        "rule": "min_coverage",
+        "required": "1/1",
+        "observed": "9/10",
+        "met": False,
+        "declared": False,
+    }
+    allowed = samya.evaluate_benchmark(manifest(min_coverage="9/10"), observe(units))
+    assert allowed.verdict == "adopt"
+    fallback = dataclasses.replace(manifest(), missing_data_rule="fall_back_to_baseline")
+    r = samya.evaluate_benchmark(fallback, observe(units))
+    assert r.verdict == "adopt"
+    assert [c["rule"] for c in r.to_dict()["adoption"]["checks"]] == ["min_aggregate_change"]
+    # Full coverage: no implied check, the report is as before.
+    full = samya.evaluate_benchmark(manifest(), observe(nine_up_one_down()))
+    assert [c["rule"] for c in full.to_dict()["adoption"]["checks"]] == ["min_aggregate_change"]

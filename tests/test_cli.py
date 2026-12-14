@@ -68,6 +68,44 @@ def test_invalid_input_exits_2_with_json_error(
     assert main(["capacity", "--request", str(tmp_path / "bad.json")]) == 2
 
 
+def test_cli_error_object_has_the_documented_shape(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The error object is ``{"error": {"code", "message", "path"}}``: ``message`` is the same sentence as the
+    Python exception's ``message`` (the code and the path are not repeated in it), and ``--indent`` applies."""
+    model = guide_model(capacity=-1)
+    with pytest.raises(samya.ValidationError) as exc:
+        samya.allocate_capacity(model, outage())
+    m = _write(tmp_path, "m.json", model.to_dict())
+    s = _write(tmp_path, "s.json", outage().to_dict())
+    assert main(["capacity", "--model", m, "--scenario", s]) == 2
+    text = capsys.readouterr().err
+    error = {"code": exc.value.code, "message": exc.value.message, "path": exc.value.path}
+    assert text == json.dumps({"error": error}) + "\n"
+    assert text.count(exc.value.code) == 1
+    assert main(["capacity", "--model", m, "--scenario", s, "--indent", "2"]) == 2
+    assert capsys.readouterr().err == json.dumps({"error": error}, indent=2) + "\n"
+    assert main(["lattice", "--model", m, "--indent", "2"]) == 2
+    assert capsys.readouterr().err.startswith('{\n  "error": {\n')
+
+
+def test_cli_unreadable_file_is_an_io_error_naming_the_file(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """An unreadable file has code ``io``, a message naming the file and the reason (no errno prefix), and an
+    empty ``path`` (``path`` points into a document, and none was read)."""
+    missing = tmp_path / "no-such-file.json"
+    assert main(["capacity", "--request", str(missing)]) == 2
+    err = json.loads(capsys.readouterr().err)["error"]
+    assert err == {
+        "code": "io",
+        "message": f"cannot read {str(missing)!r}: No such file or directory",
+        "path": "",
+    }
+    assert main(["lattice", "--model", str(missing), "--indent", "1"]) == 2
+    assert json.loads(capsys.readouterr().err)["error"]["code"] == "io"
+
+
 def test_version(capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit) as exc:
         main(["--version"])

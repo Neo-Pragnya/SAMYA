@@ -51,7 +51,7 @@ What to do when you hit one:
 
 | Solver | Budget (scenario field, default) | When it runs out |
 |---|---|---|
-| Multi-route search | `max_search_nodes`, 10^6 search nodes | `resource_limited` with the incumbent and `bounds`; `search` gives the nodes used |
+| Multi-route search | `max_search_nodes`, 10^6 search nodes per solve (two solves when an input is unknown) | `resource_limited` with the incumbent and `bounds`; `search` gives the nodes used (at most the budget per solve) |
 | Exact parallel fracture, when a number outgrows 128-bit integers | `budget.max_denominator_digits`, 20,000 decimal digits per common denominator; `budget.max_scaled_digits`, 10^8 = members × (stiffness + strength denominator digits) | `resource_limited` before the first solve; `diagnostics.digit_budget` names the budget and the digits reached |
 | Logistics (both flow solves together) | `max_flow_work`, 10^8 arcs examined by the shortest-path searches | `resource_limited` with `bounds` (the flow reached, and the supply); `budget` gives the work done |
 | Network equilibrium and cascades | iteration, line-search and solve limits | `resource_limited` |

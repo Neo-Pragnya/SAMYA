@@ -39,14 +39,18 @@ Evaluation order: zero demand, eligibility, missing measurements, then bounds (r
 shared-resource headroom; the smallest binds). An ineligible fallback gives
 `partial` with nothing recovered, whatever its measurements say.
 
+A route whose `used` is above its `capacity` is a valid observation, not an error: its spare is 0
+(`max(0, capacity − used)`), so it recovers nothing, and `assumptions` says by how much it is over capacity.
+
 ## Logistics status
 
 `solve_logistics` returns `complete` (every unit of supply arrives on time), `partial` or `unknown` (a `null`
 capacity changes the on-time total; `bounds` holds both totals). `decided_by` is `optimum` or
-`missing_measurement`. From 0.1.1 it can also return `resource_limited` with `decided_by: "work_budget"` when the
+`missing_measurement`. Since 0.1.1 it can also return `resource_limited` with `decided_by: "work_budget"` when the
 flow work budget `max_flow_work` runs out: the plan fields are `null`, `bounds` brackets the on-time total and
-`budget` gives the work done ([logistics](logistics.md#statuses)). `complete` compares with the whole supply, not with a delivery's `quantity`: see
-[stock before a deadline](../applications/stock-before-deadline.md).
+`budget` gives the work done ([logistics](logistics.md#statuses)). `complete` compares with the whole supply, not
+with a delivery's `quantity`: to see whether an order was filled, compare `deliveries[].on_time` with its
+`quantity` (see [stock before a deadline](../applications/stock-before-deadline.md)).
 
 ## Fracture state
 

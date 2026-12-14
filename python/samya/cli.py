@@ -27,6 +27,23 @@ def _load(path: str) -> Any:
     return loads_strict(data)
 
 
+def _error(exc: SamyaError | OSError, indent: int | None) -> int:
+    """Write the documented error object ``{"error": {"code", "message", "path"}}`` to stderr; return 2.
+
+    ``message`` is the same sentence as the Python exception's ``message`` (code and path are separate fields).
+    An unreadable file has code ``io``, a message naming the file and the reason, and an empty ``path``.
+    """
+    if isinstance(exc, SamyaError):
+        payload = {"code": exc.code, "message": exc.message, "path": exc.path}
+    else:
+        reason = exc.strerror or str(exc)
+        name = exc.filename
+        message = reason if name is None else f"cannot read {str(name)!r}: {reason}"
+        payload = {"code": "io", "message": message, "path": ""}
+    sys.stderr.write(json.dumps({"error": payload}, indent=indent) + "\n")
+    return 2
+
+
 def _pair(args: argparse.Namespace, first: str, second: str) -> dict[str, Any]:
     if args.request is not None:
         request = _load(args.request)
@@ -111,10 +128,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         result = call(operation, _pair(args, first, second))
     except (SamyaError, OSError) as exc:
-        code = getattr(exc, "code", "io")
-        payload = {"code": code, "message": str(exc), "path": getattr(exc, "path", "")}
-        sys.stderr.write(json.dumps({"error": payload}) + "\n")
-        return 2
+        return _error(exc, args.indent)
     sys.stdout.write(json.dumps(result, indent=args.indent, sort_keys=True) + "\n")
     return 0
 
@@ -177,10 +191,7 @@ def main(argv: Sequence[str] | None = None) -> int:  # type: ignore[no-redef]
     try:
         result = call(operation, {doc: _load(args.a)})
     except (SamyaError, OSError) as exc:
-        code = getattr(exc, "code", "io")
-        payload = {"code": code, "message": str(exc), "path": getattr(exc, "path", "")}
-        sys.stderr.write(json.dumps({"error": payload}) + "\n")
-        return 2
+        return _error(exc, args.indent)
     sys.stdout.write(json.dumps(result, indent=args.indent, sort_keys=True) + "\n")
     return 0
 

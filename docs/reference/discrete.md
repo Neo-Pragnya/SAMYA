@@ -53,13 +53,14 @@ single-route path the three tuples are empty (`()`) and `bounds`, `search`, `cos
 - `Bounds(recovered_at_least, recovered_at_most)`, and `SearchStats(nodes, budget, exhausted)`.
 
 The solver name is `samya.capacity.multi-route`, and `decided_by` is one of `zero_demand`, `no_eligible_route`,
-`missing_measurement`, `budget_exhausted` or `optimum`.
+`missing_measurement`, `budget_exhausted`, `optimum` or `proved_by_bounds` (the budget ran out after the search
+reached an allocation its bounds prove optimal; since 0.1.1).
 
 ## Statuses
 
 | Status | Produced by | Meaning |
 |---|---|---|
-| `complete` | all | everything recovered or delivered on time |
+| `complete` | all | everything recovered (capacity), or every unit of supply delivered on time (logistics) |
 | `partial` | all | a known part; the rest is unmet, and `limiting` says why |
 | `unknown` | capacity, logistics | the answer depends on a missing input; `bounds` brackets it (multi-route capacity and logistics; a single-route result has no `bounds`) |
 | `resource_limited` | capacity (multi-route), logistics | the search or flow work budget ran out before optimality was proved; `bounds` brackets the answer |

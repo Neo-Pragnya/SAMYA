@@ -49,3 +49,21 @@ def call_text(operation: str, request: JSONDict) -> JSONDict:
             raise SamyaError("internal", "the core returned a non-object result")
         return result
     raise error_from_payload(envelope.get("error") or {})
+
+
+_OK_TEXT = '{"ok":true,"result":'
+
+
+def call_sealed_text(operation: str, request: JSONDict) -> str:
+    """The sealed result of ``operation`` as the core's own canonical JSON text, or raise the typed error.
+
+    The core's text path places the sealed text in its envelope unchanged, so it is cut out rather than parsed and
+    written again: no Python serialiser is involved.
+    """
+    envelope_text, _detached = _native.execute_parts(operation, encode_json(request))
+    if envelope_text.startswith(_OK_TEXT) and envelope_text.endswith("}"):
+        return envelope_text[len(_OK_TEXT) : -1]
+    envelope = json.loads(envelope_text)
+    if envelope.get("ok") is True:  # pragma: no cover - only text-path operations are passed here
+        raise SamyaError("internal", f"{operation} has no canonical text path")
+    raise error_from_payload(envelope.get("error") or {})

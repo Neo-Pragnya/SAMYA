@@ -74,9 +74,19 @@ solved with every unknown at 0 and with every unknown unlimited. Equal on-time t
 lists the unknowns in `unresolved_inputs`. Different totals give status `unknown`, with the two totals in
 `bounds` and the unknowns in `missing_inputs`.
 
+In a known answer with unresolved inputs, the plan (`flows`, `holdovers`), `cost.total` and the tie-rank sum
+come from the solve with every unknown at 0, so the plan works whatever the unknown values are. Its cost is the
+cost of that plan, not the least cost: if an unknown arc is cheaper, using it could cost less, but only if its
+capacity turns out to be there. `assumptions` then says the plan uses known capacity only.
+
 ## Statuses
 
-`complete` (everything on time), `partial`, `unknown`, `resource_limited` (since 0.1.1).
+`complete`, `partial`, `unknown`, `resource_limited` (since 0.1.1). `complete` means every unit of supply arrives on time
+(`on_time` equals `supply`); `partial` means some supply does not. The supply is what has to arrive: a
+delivery's `quantity` only caps what that delivery accepts, it is not a demand. So a delivery that receives its
+whole `quantity` while other supply stays at its origin is still `partial`, with that supply in
+`unmet_by_cutoff`. To ask whether an order was filled, compare `deliveries[].on_time` with its `quantity`; when
+the cap is what stops more arriving, `limiting` lists it as `delivery_quantity`.
 
 The flow solves count the arcs their shortest-path searches examine. The scenario's `max_flow_work` (default
 10^8) caps that count over both solves; once it is passed no new search starts, and the result is

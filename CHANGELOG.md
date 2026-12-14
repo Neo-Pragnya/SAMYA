@@ -64,6 +64,39 @@ and existing tests pass unchanged, except the deliberate changes listed under Ch
   so the published metadata listed `Provides-Extra: dev` and its `Requires-Dist` lines. After:
   `[dependency-groups] dev`, so the wheel and sdist metadata list no extra and no `Requires-Dist`.
   `make install` runs `uv sync`, which installs the group.
+- **A multi-route search whose bounds prove its answer is decided.** Before: whenever `max_search_nodes` ran
+  out the status was `resource_limited`, even when the search had already reached an allocation whose total
+  equalled the upper bound (for example two routes with spare 14 and 10, demand 30, budget 2: bounds 24 to 24).
+  After: if the search itself reached the incumbent, its total equals the root upper bound, and its cost equals
+  the least cost of that total within the routes' own limits, the incumbent is the optimum, ties included, and
+  the status is `complete` or `partial` with `decided_by: "proved_by_bounds"` (a new value) and
+  `search.exhausted: true`. With unknown inputs, the optimistic solve then counts as finished when its own total
+  equals its bound, so such a result can be `unknown` instead of `resource_limited`. Equal bounds alone do not
+  qualify: they prove the total, not the cost or the route order. Only results that were `resource_limited` can
+  change. A brute-force comparison found no difference in 48,000 budget-limited runs (2,779 of them proved by
+  bounds), nor against the full-budget answer for budgets 1 to 6 on 4,000 random cases with unknown inputs.
+- **`search.nodes` stops at the budget.** Before: the node that found the budget spent was counted, so an
+  exhausted search reported `max_search_nodes + 1` nodes for that solve. After: the search stops before that
+  node and reports at most `max_search_nodes` per solve. The budget applies to each solve: with an unknown input
+  there are two, and `nodes` is their sum (at most twice the budget). Only results whose search ran out change
+  (`resource_limited`, and the results above that are now proved by bounds): `search.nodes` is one lower per
+  exhausted solve. Which nodes run, and every other field, are unchanged.
+- **The command-line error object follows its documented shape.** Before: `message` repeated the code and the
+  path (`"validation.negative_quantity: must be a nonnegative integer, found -50 (at /model/routes/0/capacity)"`),
+  an unreadable file's message was the operating system's text with its errno (`"[Errno 2] No such file or
+  directory: 'x.json'"`), and `--indent` was ignored. After: `message` is the same sentence as the Python
+  exception's `message` (`"must be a nonnegative integer, found -50"`), an unreadable file gives
+  `"cannot read 'x.json': No such file or directory"` (code `io`, empty `path`), and `--indent` applies to the
+  error object too. `code`, `path` and the exit status 2 are unchanged.
+- **A benchmark abstention cannot turn the verdict to `adopt` by itself.** Before: under the default
+  `missing_data_rule: abstain` with no `min_coverage`, the checks were judged on the compared units only, so a
+  candidate that abstained on its one losing unit (nine gains of 1, the tenth abstained instead of losing 20)
+  was adopted (aggregate 9), while the same candidate with the loss was not (aggregate −11). After: such a rule
+  needs every unit compared; while a unit abstains or is missing, `adoption.checks` ends with an implied
+  `{"rule": "min_coverage", "required": "1/1", "observed": "9/10", "met": false, "declared": false}` and the
+  verdict is `retain_baseline`. Only reports with abstained or missing units, under `abstain`, without a
+  declared `min_coverage` change. A declared `min_coverage`, and `fall_back_to_baseline` (abstained units count
+  as improvement 0), behave as before.
 
 ### Fixed
 
@@ -73,6 +106,32 @@ and existing tests pass unchanged, except the deliberate changes listed under Ch
 - **Elastic experiment.** A sample point far outside the mesh overflowed an integer in the cell lookup, which
   panicked in a debug build. Such a point is now discarded like any other point outside the mesh. Output is
   unchanged for every point 0.1.0 handled.
+- **`CapacityBatch.sealed_json` on an unsealed batch** wrote the row with Python's `json.dumps`. It now returns
+  the core's canonical text, the same writer as a sealed batch and `allocate_capacity`, so the two cannot drift
+  apart. The bytes are the same as before (capacity results hold no floats).
+- **Documentation of three behaviours that read as wrong** (behaviour unchanged, now pinned by tests):
+  logistics `complete` means every unit of supply arrived on time, and a delivery's `quantity` is a cap, not a
+  demand, so a filled order with stock left at its origin is `partial`; a logistics result with unresolved
+  unknowns reports the plan and cost that work with every unknown at 0, not the least cost; a route with `used`
+  above `capacity` has spare 0 and an assumption saying so. See `docs/concepts/logistics.md`,
+  `docs/concepts/results-and-statuses.md` and `docs/open-questions.md` (decisions 10 to 12, and two questions
+  for the specification owner).
+- **Elastic run: `recovery.excluded_mass` is `0.0`, not `-0.0`, when nothing is excluded.** The empty
+  floating-point sum is `-0.0`, which the sealed text spelled with its sign. Changed bytes: every elastic run
+  that excludes no tracer (`"excluded_mass":-0.0` → `"excluded_mass":0.0`; its `result_sha256` changes, and so
+  does `run_result_sha256` in a display of it; `run_id` does not). Runs saved by 0.1.0 still verify (the canonical writer is unchanged), and no golden
+  vector holds a float. Other float fields can still be `-0.0` where arithmetic gives it (for example the
+  reaction at an unloaded support); it equals 0.
+- **Exact-engine enum fields written as text.** `LoadScenario(record="events")` (and a text `protocol`,
+  `overload_rule`, control `mode`, member `law` or model `topology`) raised a bare `AttributeError` from
+  `to_dict()`; solving already raised `ValidationError` in 0.1.1. These fields now accept their wire text like
+  the enum member, as the network classes already did, and an unknown text raises `ValidationError`
+  (`validation.field`, path such as `/scenario/record`), as `docs/reference/python-api.md` states.
+- **`docs/open-questions.md` records the mechanics and benchmark behaviours that surprised readers**: the
+  benchmark win rate's denominator, floating-point mass sums and `-0.0`, what `active_set` means, the two
+  engines' different `state` types and `unmet` signs, an `underdetermined` round inside an `equilibrium`
+  cascade, the missing `ElasticExperiment.from_dict`, cables pressed against their supports, and digests of
+  documents with defaults written out (a question for the specification owner).
 - **Release downloads.** The release workflows downloaded every artifact of the run into `dist/`, acceptance
   and scan reports included. They now download only the `wheels-*` artifacts.
 

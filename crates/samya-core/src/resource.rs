@@ -18,8 +18,10 @@
 //! lexicographically largest one. A branch `x_k ≤ v` is cut when the relaxation bound (per-resource fractional
 //! knapsack, demand and route caps) is below the incumbent total, or equal to it while a greedy cost lower bound
 //! is no better than the incumbent cost. Both bounds are monotone in `v`, so a cut ends the loop over `v`. Each
-//! value tried counts as one search node against the budget; an exhausted budget gives `resource_limited` with
-//! the best feasible allocation found and an upper bound.
+//! value tried counts as one search node against the budget of the solve; the search stops before a node past
+//! the budget, so `nodes` never exceeds it. An exhausted budget gives `resource_limited` with the best feasible
+//! allocation found and an upper bound, unless the search had already reached an allocation that the bounds
+//! prove optimal (see [`Solution::proved`]): the status is then decided, with `decided_by: proved_by_bounds`.
 //!
 //! Unknown measurements: the optimum is monotone in every input (more spare or headroom never lowers it; a larger
 //! coefficient never raises it). The solver evaluates a pessimistic instance (unknown capacity and headroom 0,
@@ -90,6 +92,11 @@ pub struct Solution {
     pub exhausted: bool,
     /// Upper bound on the total (equal to `total` when not exhausted).
     pub upper_bound: u64,
+    /// True when the budget ran out but the allocation is still proved to be the lexicographic optimum: the
+    /// search itself reached it (so every allocation the declared order prefers was examined or cut), its total
+    /// equals the root upper bound, and its cost equals the least cost of that total within the routes' own
+    /// limits. Always true when not exhausted.
+    pub proved: bool,
 }
 
 struct Search<'a> {
@@ -116,6 +123,8 @@ struct Search<'a> {
     dominators: Vec<Vec<usize>>,
     /// A total known to be achievable (from a greedy allocation): branches that cannot reach it are cut.
     floor_total: u64,
+    /// The individual caps at the root, kept for the least-cost check of an exhausted search.
+    root_caps: Vec<u64>,
 }
 
 impl<'a> Search<'a> {
@@ -150,6 +159,7 @@ impl<'a> Search<'a> {
             duals: vec![None; n + 1],
             dominators: dominators(p),
             floor_total: 0,
+            root_caps: Vec::new(),
         }
     }
 
@@ -306,11 +316,11 @@ impl<'a> Search<'a> {
         let hi = if dominated { 0 } else { self.ind_cap(k, drem) };
         let mut v = hi;
         loop {
-            self.nodes += 1;
-            if self.nodes > self.p.budget {
+            if self.nodes >= self.p.budget {
                 self.exhausted = true;
                 return;
             }
+            self.nodes += 1;
             // Bound for the remaining branches x_k ∈ [0, v].
             self.fill_caps(k, v, drem);
             let mut rest = self.relax_bound(k, drem);
@@ -362,6 +372,7 @@ pub fn solve(p: &Problem) -> Solution {
         0
     } else {
         s.fill_caps(0, u64::MAX, p.demand);
+        s.root_caps.clone_from(&s.caps);
         let r = s.relax_bound(0, p.demand);
         s.duals[0] = root_dual(p);
         s.dual_bound(0, p.demand).map_or(r, |d| r.min(d))
@@ -371,8 +382,15 @@ pub fn solve(p: &Problem) -> Solution {
         s.dfs(0, 0, 0);
     }
     let exhausted = s.exhausted;
+    let mut proved = !exhausted;
+    if exhausted && s.best_total == root_ub {
+        // The search's own incumbent: every allocation the declared order prefers came earlier in the search and
+        // was examined or cut, the total cannot be raised, and no allocation of that total costs less.
+        s.caps.clone_from(&s.root_caps);
+        proved = s.cost_bound(0, s.best_total) == Some(s.best_cost);
+    }
     let (mut x, mut total, mut cost) = (s.best_x, s.best_total, s.best_cost);
-    if exhausted && (greedy.1 > total || (greedy.1 == total && greedy.2 < cost)) {
+    if exhausted && !proved && (greedy.1 > total || (greedy.1 == total && greedy.2 < cost)) {
         (x, total, cost) = greedy;
     }
     Solution {
@@ -381,6 +399,7 @@ pub fn solve(p: &Problem) -> Solution {
         nodes: s.nodes,
         exhausted,
         upper_bound: if exhausted { root_ub.max(total) } else { total },
+        proved,
         x,
     }
 }
@@ -973,12 +992,15 @@ pub fn solve_body(model: &CapacityModel, scenario: &OutageScenario) -> Map<Strin
             (o, n)
         };
         let exhausted = pess.exhausted || opt.exhausted;
+        // A budget that ran out still decides the answer when the bounds prove it: the reported (pessimistic)
+        // allocation must be the proved optimum, and the optimistic solve is used only for its total.
+        let settled = pess.proved && (!opt.exhausted || opt.total == opt.upper_bound);
         search = json!({"nodes": nodes, "budget": budget, "exhausted": exhausted});
         for (v, &ri) in pvars.iter().enumerate() {
             x_route[ri] = Some(pess.x[v]);
         }
         cost_total = Some(pess.cost);
-        if exhausted {
+        if !settled {
             status = AllocationStatus::ResourceLimited;
             decided_by = "budget_exhausted";
             bounds = json!({
@@ -1001,7 +1023,11 @@ pub fn solve_body(model: &CapacityModel, scenario: &OutageScenario) -> Map<Strin
             } else {
                 AllocationStatus::Partial
             };
-            decided_by = "optimum";
+            decided_by = if exhausted {
+                "proved_by_bounds"
+            } else {
+                "optimum"
+            };
             bounds = json!({"recovered_at_least": pess.total, "recovered_at_most": pess.total});
         }
     }
@@ -1451,6 +1477,59 @@ mod tests {
                 prop_assert!(row.terms.iter().map(|&(v, a)| a * s.x[v] as u128).sum::<u128>() <= row.capacity);
             }
         }
+
+        /// A search stopped by its budget never counts a node past it, and an answer it claims as proved by its
+        /// bounds is the enumerated optimum, ties included (wide problems: cost ties and repeated routes).
+        #[test]
+        fn proved_answers_under_a_small_budget_equal_enumeration(p in arb_wide_problem(), budget in 1u64..8) {
+            let s = solve(&Problem { budget, ..p.clone() });
+            prop_assert!(s.nodes <= budget);
+            prop_assert!(s.proved || s.exhausted);
+            if s.proved {
+                prop_assert_eq!((s.x, s.total, s.cost), brute_force(&p));
+            }
+        }
+
+        /// As above, on problems with distinct costs.
+        #[test]
+        fn proved_answers_with_costs_equal_enumeration(p in arb_problem(), budget in 1u64..6) {
+            let s = solve(&Problem { budget, ..p.clone() });
+            prop_assert!(s.nodes <= budget);
+            if s.proved {
+                prop_assert_eq!((s.x, s.total, s.cost), brute_force(&p));
+            }
+        }
+    }
+
+    #[test]
+    fn equal_bounds_reached_by_the_search_are_proved() {
+        // Two routes with spare 14 and 10, demand 30, no costs: the second node reaches 14 + 10 = 24, the root
+        // bound. A budget of 2 stops before the node that would close the search, but the answer is proved.
+        let p = Problem {
+            demand: 30,
+            caps: vec![14, 10],
+            costs: vec![0, 0],
+            rows: vec![],
+            budget: 2,
+        };
+        let s = solve(&p);
+        assert!(s.exhausted && s.proved);
+        assert_eq!(
+            (s.x.clone(), s.total, s.nodes, s.upper_bound),
+            (vec![14, 10], 24, 2, 24)
+        );
+        assert_eq!((s.x, s.total, s.cost), brute_force(&p));
+        // With costs that the search has not yet minimized, equal totals do not prove the answer.
+        let costed = Problem {
+            demand: 1000,
+            caps: vec![1000, 1000],
+            costs: vec![2, 1],
+            rows: vec![],
+            budget: 10,
+        };
+        let s = solve(&costed);
+        assert!(s.exhausted && !s.proved);
+        assert_eq!((s.total, s.upper_bound, s.nodes), (1000, 1000, 10));
     }
 
     #[test]

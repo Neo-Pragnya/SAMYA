@@ -81,9 +81,15 @@ order, largest value first, so the first optimum found is the one the tie rule p
   later route gets units only once the earlier one is at its capacity;
 - a greedy lower bound on the cost of the units still needed, once the best total is reached.
 
-`max_search_nodes` (default 1,000,000) caps the search. When the cap is reached first the status is
+`max_search_nodes` (default 1,000,000) caps each solve of the search; `search.nodes` never exceeds it in one
+solve, and is the sum of both solves when an input is unknown (see below), so it can then reach twice the budget.
+When the cap is reached first the status is
 `resource_limited`: the result carries the best allocation found (the search's or the greedy one, whichever is
-better) and `bounds` (`recovered_at_least`, `recovered_at_most`), and does not claim optimality. Property
+better) and `bounds` (`recovered_at_least`, `recovered_at_most`), and does not claim optimality. Equal bounds
+prove the total only; the cost and the route order may still be improvable. The exception (since 0.1.1): when
+the search itself has already reached an allocation whose total equals the upper bound and whose cost equals the
+least cost of that total, the allocation is proved optimal, ties included, and the status is decided
+(`complete` or `partial`) with `decided_by: "proved_by_bounds"` and `search.exhausted: true`. Property
 tests check the optimum, ties included, against brute-force enumeration.
 
 The search is exact but not polynomial. On random instances (`benchmarks/search-results.md`), every seed up to

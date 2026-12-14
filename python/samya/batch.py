@@ -21,6 +21,7 @@ from collections.abc import Sequence
 from typing import Any, TypeAlias
 
 from samya import _native
+from samya._bridge import call_sealed_text
 from samya._common import converted, encode_json
 from samya.capacity import (
     AllocationResult,
@@ -186,8 +187,10 @@ class CapacityBatch:
             k = bisect.bisect_right(self._starts, start) - 1
             base = self._starts[k]
             return self._sealed[k][start - base : end - base].decode("ascii")
-        r = self.result(i)
-        return json.dumps(r.to_dict(), sort_keys=True, separators=(",", ":"))
+        model, scenario = self.documents(i)
+        return call_sealed_text(
+            "allocate_capacity", {"model": model.to_dict(), "scenario": scenario.to_dict()}
+        )
 
     def result(self, i: int) -> AllocationResult:
         """Row ``i`` as a full :class:`~samya.AllocationResult`."""
