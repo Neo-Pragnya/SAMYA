@@ -28,6 +28,7 @@ export const site = {
 } as const;
 
 export const NAV: { label: string; href: string }[] = [
+  { label: "Learn", href: "docs/learn/01-what-samya-is/" },
   { label: "Docs", href: "docs/" },
   { label: "Python API", href: "docs/reference/python-api/" },
   { label: "PyPI ↗", href: "https://pypi.org/project/samya/" },
@@ -40,7 +41,34 @@ export const NAV: { label: string; href: string }[] = [
  * Tints come from src/styles/samya.css: verdigris carmine indigo saffron graphite.
  */
 export const DOC_NAV: { section: string; items: string[]; shapes: string; tint: string }[] = [
+  {
+    section: "Learn",
+    items: [
+      "learn/01-what-samya-is",
+      "learn/02-first-run",
+      "learn/03-reading-a-result",
+      "learn/04-first-capacity-question",
+      "learn/05-several-routes",
+      "learn/06-logistics",
+      "learn/07-when-not-ok",
+      "learn/08-checking-a-seal",
+      "learn/09-command-line",
+      "learn/10-scripts-and-services",
+      "learn/11-where-next",
+      "learn/glossary",
+      "learn/faq",
+      "learn/troubleshooting",
+    ],
+    shapes: "triangle>diamond",
+    tint: "verdigris",
+  },
   { section: "Overview", items: ["index"], shapes: "triangle>hex", tint: "verdigris" },
+  {
+    section: "Where this applies",
+    items: ["applications/shared-rate-limit", "applications/worker-fleet", "applications/stock-before-deadline"],
+    shapes: "hex>diamond",
+    tint: "saffron",
+  },
   {
     section: "Guides",
     items: ["guides/getting-started", "guides/elastic-experiment", "guides/release", "guides/security-findings"],
@@ -80,6 +108,23 @@ export const DOC_NAV: { section: string; items: string[]; shapes: string; tint: 
 /** Titles for the sidebar (the first heading, shortened where it is long). */
 export const DOC_TITLES: Record<string, string> = {
   index: "Overview",
+  "learn/01-what-samya-is": "1. What SAMYA is",
+  "learn/02-first-run": "2. Install and first run",
+  "learn/03-reading-a-result": "3. Reading a result",
+  "learn/04-first-capacity-question": "4. Your first capacity question",
+  "learn/05-several-routes": "5. Several routes",
+  "learn/06-logistics": "6. Moving things over time",
+  "learn/07-when-not-ok": "7. When the answer is not \"ok\"",
+  "learn/08-checking-a-seal": "8. Checking a seal yourself",
+  "learn/09-command-line": "9. The command line",
+  "learn/10-scripts-and-services": "10. From a script or a service",
+  "learn/11-where-next": "11. Where to go next",
+  "learn/glossary": "Glossary",
+  "learn/faq": "FAQ",
+  "learn/troubleshooting": "Troubleshooting",
+  "applications/shared-rate-limit": "Sharing a rate-limited service",
+  "applications/worker-fleet": "A worker fleet with a concurrency limit",
+  "applications/stock-before-deadline": "Stock that must arrive by a deadline",
   "adr/0001-rust-core": "ADR 0001: Rust core",
   "adr/0002-network-solver": "ADR 0002: network solver",
   "concepts/architecture": "Architecture",

@@ -15,7 +15,18 @@ const basePrefix = siteBase === "/" ? "" : `/${siteBase.replace(/^\/+|\/+$/g, ""
 interface LinkNode {
   type: string;
   url?: string;
+  alt?: string | null;
   children?: unknown[];
+}
+
+const assetsRoot = path.join(docsRoot, "assets");
+
+// An image under docs/assets/ is served from <base>docs/assets/ (astro.config.mjs copies the folder into public/).
+// It is wrapped in a link to the full-size file, so a reader on a phone can open and zoom an animated figure.
+export function assetRoute(filePath: string): string | undefined {
+  const relative = path.relative(assetsRoot, filePath);
+  if (!relative || relative.startsWith("..") || path.isAbsolute(relative)) return undefined;
+  return `${basePrefix}/docs/assets/${relative.replace(/\\/g, "/")}`;
 }
 
 export function docRoute(filePath: string): string | undefined {
@@ -41,7 +52,16 @@ export const remarkDocLinks: Plugin<[], Root> = () => (tree, file) => {
 
   const walk = (node: LinkNode) => {
     if (!Array.isArray(node.children)) return;
-    for (const child of node.children as LinkNode[]) {
+    const children = node.children as LinkNode[];
+    for (const [index, child] of children.entries()) {
+      if (child.type === "image" && typeof child.url === "string" && !/^(?:[a-z][a-z\d+.-]*:|\/|#)/i.test(child.url)) {
+        const route = assetRoute(path.resolve(path.dirname(source), child.url));
+        if (route) {
+          child.url = route;
+          if (node.type !== "link") children[index] = { type: "link", url: route, children: [child] };
+        }
+        continue;
+      }
       if (
         (child.type === "link" || child.type === "definition") &&
         typeof child.url === "string" &&

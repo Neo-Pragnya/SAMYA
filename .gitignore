@@ -49,3 +49,5 @@ benchmarks/.inputs/
 website/node_modules/
 website/dist/
 website/.astro/
+# docs/assets/ copied in by astro.config.mjs before every build
+website/public/docs/
