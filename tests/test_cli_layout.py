@@ -305,3 +305,39 @@ def test_array_of_texts_matches_json_dumps() -> None:
         out = []
         _layout.write_texts([], out.append, _layout.Layout(indent))
         assert "".join(out) == "[]"
+
+
+class _CountingPattern:
+    """Stands in for the number pattern and counts how often the writer runs it."""
+
+    def __init__(self, pattern: Any) -> None:
+        self.pattern = pattern
+        self.calls = 0
+
+    def sub(self, repl: Any, text: str) -> str:
+        self.calls += 1
+        return str(self.pattern.sub(repl, text))
+
+
+def test_numbers_that_merely_contain_four_zeros_are_not_searched(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A lattice's coordinates (``100.00000000000003``) contain ``0.0000`` without starting with it: before the fix
+    every 1 MiB piece of such a result was searched for numbers to respell, which found none and made `samya
+    lattice` printing 1 MB about 16 % slower than 0.1.1."""
+    counting = _CountingPattern(_layout._NUMBER_RESPELL)
+    monkeypatch.setattr(_layout, "_NUMBER_RESPELL", counting)
+    value = {"x_m": [100.00000000000003, -20.00001, 10.00000000000041], "k": 0.0001}
+    compact = json.dumps(value, sort_keys=True, separators=(",", ":"))
+    for indent in INDENTS:
+        assert layout(compact, indent, 7) == json.dumps(value, sort_keys=True, indent=indent)
+    assert counting.calls == 0
+
+
+@pytest.mark.parametrize(
+    "text", ["0.00001", "-0.00001", "[1,0.00001]", "[-0.00002]", '{"a":0.00003}']
+)
+def test_a_number_that_starts_a_piece_is_still_respelled(text: str) -> None:
+    for indent in INDENTS:
+        for chunk in (1, 2, 3, 40):
+            assert layout(text, indent, chunk) == json.dumps(json.loads(text), indent=indent)

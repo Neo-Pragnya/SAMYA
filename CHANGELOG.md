@@ -18,7 +18,7 @@ same input; `input_sha256` and the other input digests do not.
   (`samya fracture` printing 520 MB took 13.2 GB; `samya capacity-many` printing 500 MB took 8.4 GB). After: the
   command line writes the core's own text a piece at a time, and the core hands over the exact engine's rounds and
   a sealed batch's rows without parsing them again: 0.84 GB and 1.08 GB for the same two runs, and faster
-  (5.3 s instead of 9.3 s, 4.8 s instead of 7.6 s). The printed bytes are the same, with and without `--indent`.
+  (4.2 s instead of 8.7 s, 3.5 s instead of 7.4 s); ordinary outputs of 1 kB to 1 MB take as long as before or less. The printed bytes are the same, with and without `--indent`.
   `samya lattice`, `elastic`, `elastic-display`, `members` and `compare` gain less: the core still builds those
   results as a JSON tree (`samya lattice` printing 104 MB: 1.99 GB before, 1.49 GB after). Measurements:
   `docs/concepts/resource-use.md`.

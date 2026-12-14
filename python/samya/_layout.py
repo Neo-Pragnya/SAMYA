@@ -30,6 +30,8 @@ CHUNK = 1 << 20
 
 _STRING = re.compile(r'("[^"\\]*(?:\\.[^"\\]*)*")')
 _NUMBER_RESPELL = re.compile(r"(?<![-.\d])(?:-?\d+(?:\.\d+)?[eE][+-]?\d+|-?0\.0000\d*)")
+# How "0.0000" can start a number in compact JSON outside strings (at the start of the text, or after these).
+_SMALL_STARTS = (":0.0000", ",0.0000", "[0.0000", "-0.0000")
 _STRUCTURE = re.compile(r"(\[\]|\{\}|[\[\]{},:])")
 # Marks the place of a string in the text outside strings; it cannot occur there in valid compact JSON.
 _MARK = "\x00"
@@ -60,11 +62,14 @@ class Layout:
 
     def outside(self, text: str) -> str:
         """Lay out text that lies outside strings (strings replaced by the mark)."""
-        # Outside strings an "e" is part of true, false or an exponent; "E" only of an exponent.
+        # Outside strings an "e" is part of true, false or an exponent; "E" only of an exponent. A number starts
+        # the text or follows ":", ",", "[" or "-": only those spellings of "0.0000" can start one, never the
+        # digits of 100.00000000000003, which would send every piece of a lattice through the search.
         if (
             "E" in text
-            or "0.0000" in text
             or text.count("e") > text.count("true") + text.count("false")
+            or text.startswith("0.0000")
+            or ("0.0000" in text and any(start in text for start in _SMALL_STARTS))
         ):
             text = _NUMBER_RESPELL.sub(_respell_number, text)
         if self.unit is None:
