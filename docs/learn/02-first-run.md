@@ -156,7 +156,8 @@ missing:    routes/mirror/used (unknown)
 
 SAMYA does not treat the missing number as zero, which would have claimed 50 reads/min of spare. It does not
 guess either. The status is `unknown`, `recovered` and `unmet` are `None`, and `missing_inputs` names the exact
-field, `routes/mirror/used`, so you know what to measure. Page 3 explains why **unknown is not zero** in detail.
+field, `routes/mirror/used`, so you know what to measure. [Page 3](03-reading-a-result.md#unknown-is-not-zero)
+explains why **unknown is not zero** in detail.
 
 ## Common mistakes
 
@@ -196,6 +197,5 @@ eligibility left out
 
 ## Next
 
-3. Reading a result: every field of the `AllocationResult`, the units, the assumptions, and why unknown is not
-zero. Until that page is written, the [results and statuses concept page](../concepts/results-and-statuses.md)
-covers the same ground in reference form.
+[3. Reading a result](03-reading-a-result.md): every field of the `AllocationResult`, the units, the
+assumptions, and why unknown is not zero.

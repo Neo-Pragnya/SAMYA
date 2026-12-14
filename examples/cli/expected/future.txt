@@ -1,0 +1,1 @@
+{"error": {"code": "unsupported.schema_version", "message": "unsupported.schema_version: `samya.capacity-model/2` is not supported; this release reads major 1 (at /model/schema)", "path": "/model/schema"}}

@@ -4,7 +4,8 @@ SAMYA is a Python package that answers one kind of question: when part of a syst
 much can the rest carry, and which limit decides the answer? This page explains that question in plain words,
 shows one real answer, and helps you decide whether SAMYA fits your problem. It takes about ten minutes.
 
-You need no background for this page. Words in **bold** are defined where they first appear.
+You need no background for this page. Words in **bold** are defined where they first appear and again in the
+[glossary](glossary.md).
 
 ## In one picture
 
@@ -102,9 +103,9 @@ flowchart LR
 - The **scenario** describes the event: the demand that lost its route, and which fallbacks the caller has
   approved (the **eligibility**).
 - The **result** is a document. Its **status** says what kind of answer it is (`complete`, `partial`,
-  `unknown` and a few more, each covered in [results and statuses](../concepts/results-and-statuses.md)). It also lists the **assumptions**
+  `unknown` and a few more, each covered in [page 7](07-when-not-ok.md)). It also lists the **assumptions**
   SAMYA made and two **digests**, fingerprints that let anyone check later that the result belongs to exactly
-  these inputs ([digests](../concepts/architecture.md#digests)).
+  these inputs ([page 8](08-checking-a-seal.md)).
 - A bad input, such as a negative load or two different units, never produces a result. It raises an error
   with a stable code and the path of the field that is wrong.
 
@@ -114,10 +115,10 @@ The capacity question above is one of several. All of them share the model → s
 
 | Question | Function | Beginner page |
 |---|---|---|
-| How much displaced demand can one fallback take? | `allocate_capacity` | [2. Install and first run](02-first-run.md) |
-| How should demand split across several fallbacks that share a limit? | `allocate_capacity` (several routes) | [Several routes, shared resources](../concepts/multi-route-allocation.md) |
-| The same capacity question for many rows at once | `allocate_capacity_many` | [Discrete solvers reference](../reference/discrete.md#allocate_capacity_many) |
-| How many goods reach their destination by a deadline? | `solve_logistics` | [Time-expanded logistics](../concepts/logistics.md) |
+| How much displaced demand can one fallback take? | `allocate_capacity` | [4. Your first capacity question](04-first-capacity-question.md) |
+| How should demand split across several fallbacks that share a limit? | `allocate_capacity` (several routes) | [5. Several routes](05-several-routes.md) |
+| The same capacity question for many rows at once | `allocate_capacity_many` | [10. From a script or a service](10-scripts-and-services.md) |
+| How many goods reach their destination by a deadline? | `solve_logistics` | [6. Moving things over time](06-logistics.md) |
 | How many clusters does a set of points form at each distance? | `component_counts` | [Component counts](../concepts/component-counts.md) |
 | Did a candidate beat a baseline on the same frozen population? | `evaluate_benchmark` | [Paired benchmark comparison](../concepts/benchmark-protocol.md) |
 | What happens to the rest when parallel members fail one after another? | `solve_fracture`, `solve_equilibrium` | [Mechanics concepts](../concepts/network-equilibrium.md) |
@@ -143,7 +144,7 @@ It is the wrong tool when:
 - **You want an observation.** A result is computed from the model as given, under the assumptions it lists. It
   is not a measurement of a running system.
 - **Your inputs are guesses you want it to fill in.** SAMYA does not guess. A missing number gives the status
-  `unknown` and names the missing input ([results and statuses](../concepts/results-and-statuses.md)).
+  `unknown` and names the missing input ([page 3](03-reading-a-result.md)).
 
 ## Three ideas you will meet on every page
 

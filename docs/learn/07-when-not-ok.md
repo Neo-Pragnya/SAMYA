@@ -1,0 +1,255 @@
+# 7. When the answer is not "ok"
+
+A tool that always returns a number is easy to use and easy to misuse. SAMYA returns a number only when it can
+stand behind it. Otherwise it says why not, in a form your code can act on. This page covers every way an answer
+can fall short of a plain `complete`: a partial answer, an unknown input, an expired measurement, a search that
+ran out of budget, and an input that is refused outright. It takes about twenty minutes.
+
+## Every status on one map
+
+The checks run in a fixed order. Each leaf of this map is a real run, with the status and `decided_by` it
+returned:
+
+![The capacity decision map. Five questions in order: is demand zero, is the fallback approved, is every needed number measured, did the search finish within its budget, does all the demand fit. Six leaves, each a real run: demand 0 gives complete, zero_demand; mirror not approved gives partial, ineligible; used null gives unknown, missing_measurement; eight routes with a budget of 5 nodes give resource_limited, budget_exhausted, bounds 26 to 29; demand 10 gives complete, capacity_bound; demand 30 gives partial, capacity_bound.](../assets/figures/status-map.svg)
+
+## Step through each status
+
+Pick a status, then step from the input to what your code can do with it. Every value is from a real run.
+
+<!-- explainer: statuses -->
+
+## Unknown, expired and resource_limited in code
+
+[`examples/when_not_ok.py`](../../examples/when_not_ok.py) runs the three harder cases:
+
+<!-- include: examples/when_not_ok.py -->
+```python
+"""Answers that are not a plain yes: unknown, expired, and resource_limited.
+
+Three cases with synthetic numbers; the third runs twice. Each run prints the status and the field that tells
+your code what to do next.
+
+    python when_not_ok.py
+"""
+
+import samya
+
+outage = samya.OutageScenario(
+    scenario_id="primary-lost",
+    lost_route="primary",
+    demand=30,
+    unit="reads/min",
+    fallback_routes=("mirror",),
+    eligibility={"mirror": True},
+)
+
+
+def mirror(used: int | samya.Measurement | None) -> samya.CapacityModel:
+    return samya.CapacityModel(
+        model_id="guide-mirror",
+        unit="reads/min",
+        routes=(samya.Route(id="mirror", capacity=50, used=used),),
+    )
+
+
+# 1. Not measured: used is None.
+r = samya.allocate_capacity(mirror(None), outage)
+print(f"1. {r.status.value} ({r.decided_by}); recovered {r.recovered}")
+for m in r.missing_inputs:
+    print(f"   missing {m.input}: {m.reason}")
+
+# 2. Measured, but the reading has expired. Keep its time with Measurement, and give the scenario's as_of time.
+stale = samya.Measurement(None, observed_at="2026-03-02T11:45:00Z", note="expired")
+at_noon = samya.OutageScenario(
+    scenario_id="primary-lost",
+    lost_route="primary",
+    demand=30,
+    unit="reads/min",
+    fallback_routes=("mirror",),
+    eligibility={"mirror": True},
+    as_of="2026-03-02T12:00:00Z",
+)
+r = samya.allocate_capacity(mirror(stale), at_noon)
+print(f"2. {r.status.value} ({r.decided_by}); recovered {r.recovered}")
+for m in r.missing_inputs:
+    print(f"   missing {m.input}: {m.reason}, observed {m.observed_at}, {m.age_s} s old")
+
+# 3. A search that stops at its budget. Eight routes share three resources; max_search_nodes is 5.
+routes = tuple(
+    samya.Route(
+        id=f"r{i}",
+        capacity=7 + (i * 5) % 11,
+        used=0,
+        uses=tuple(
+            samya.Use(f"res{j}", amount=1 + (i + j) % 3) for j in range(3) if (i + j) % 2 == 0
+        ),
+    )
+    for i in range(8)
+)
+pool = samya.CapacityModel(
+    model_id="pool",
+    unit="jobs/min",
+    routes=routes,
+    resources=tuple(samya.Resource(f"res{j}", 20 + 3 * j, unit="calls/min") for j in range(3)),
+)
+for budget in (5, 1000):
+    scenario = samya.OutageScenario(
+        scenario_id=f"budget-{budget}",
+        demand=200,
+        unit="jobs/min",
+        fallback_routes=tuple(route.id for route in routes),
+        eligibility={route.id: True for route in routes},
+        max_search_nodes=budget,
+    )
+    r = samya.allocate_capacity(pool, scenario)
+    if r.bounds is None or r.search is None:
+        raise SystemExit("a multi-route answer carries bounds and search")
+    print(f"3. budget {budget}: {r.status.value} ({r.decided_by}); recovered {r.recovered}")
+    print(f"   bounds {r.bounds.recovered_at_least} to {r.bounds.recovered_at_most}")
+    print(
+        f"   search: {r.search.nodes} nodes, budget {r.search.budget}, exhausted {r.search.exhausted}"
+    )
+```
+
+<!-- include: examples/expected/when_not_ok.txt -->
+```text
+1. unknown (missing_measurement); recovered None
+   missing routes/mirror/used: unknown
+2. unknown (missing_measurement); recovered None
+   missing routes/mirror/used: expired, observed 2026-03-02T11:45:00Z, 900 s old
+3. budget 5: resource_limited (budget_exhausted); recovered 26
+   bounds 26 to 29
+   search: 6 nodes, budget 5, exhausted True
+3. budget 1000: partial (optimum); recovered 29
+   bounds 29 to 29
+   search: 123 nodes, budget 1000, exhausted False
+```
+
+### 1. Not measured
+
+`used=None` gives `unknown` with `decided_by: missing_measurement`, and `missing_inputs` names
+`routes/mirror/used` with reason `unknown`. `recovered` and `unmet` are `None`: SAMYA does not report a number it
+cannot stand behind.
+
+### 2. Measured, but too old
+
+A measurement can carry the time it was taken: `samya.Measurement(value, observed_at=..., note=...)`. When a
+reading is too old to trust, keep its time and set the value to `None` with `note="expired"`. Give the scenario
+an `as_of` time and the result reports how old the reading was: here reason `expired`, observed at 11:45:00,
+900 s before the scenario's 12:00:00. SAMYA does not decide when a reading expires; your code does, and SAMYA
+records the decision.
+
+### 3. The search ran out of budget
+
+Multi-route questions are solved by an exact search, which counts the **nodes** it explores. With
+`max_search_nodes=5` the search stops early: status `resource_limited`, `decided_by: budget_exhausted`.
+`recovered 26` is the best allocation found, and it is a valid allocation you can use. `bounds` says the true
+best is between 26 and 29. With a budget of 1000 the same input finishes after 123 nodes and proves 29 is the
+best: `partial`, `optimum`.
+
+`search.nodes` is one more than the budget when the budget runs out (6 for a budget of 5): the node that trips the
+limit is counted too.
+
+## Refused inputs
+
+Errors are not statuses. An input that breaks a rule never gets a result: SAMYA raises `samya.ValidationError`
+before solving. [`examples/errors.py`](../../examples/errors.py) makes three mistakes:
+
+<!-- include: examples/errors.py -->
+```python
+"""Inputs that SAMYA refuses, and how to read the error.
+
+A refused input raises samya.ValidationError (a samya.SamyaError) before any solving. The error has a stable
+``code`` for programs, a ``message`` for people and a ``path`` to the field. The numbers are synthetic.
+
+    python errors.py
+"""
+
+import samya
+
+outage = samya.OutageScenario(
+    scenario_id="primary-lost",
+    lost_route="primary",
+    demand=30,
+    unit="reads/min",
+    fallback_routes=("mirror",),
+    eligibility={"mirror": True},
+)
+
+bad_models = {
+    "negative capacity": samya.CapacityModel(
+        model_id="m", unit="reads/min", routes=(samya.Route(id="mirror", capacity=-50, used=35),)
+    ),
+    "units differ": samya.CapacityModel(
+        model_id="m", unit="reads/s", routes=(samya.Route(id="mirror", capacity=50, used=35),)
+    ),
+    "fallback route not in the model": samya.CapacityModel(
+        model_id="m", unit="reads/min", routes=(samya.Route(id="replica", capacity=50, used=35),)
+    ),
+}
+
+for name, model in bad_models.items():
+    try:
+        samya.allocate_capacity(model, outage)
+    except samya.ValidationError as error:
+        print(name)
+        print("  code:   ", error.code)
+        print("  path:   ", error.path)
+        print("  message:", error.message)
+```
+
+<!-- include: examples/expected/errors.txt -->
+```text
+negative capacity
+  code:    validation.negative_quantity
+  path:    /model/routes/0/capacity
+  message: must be a nonnegative integer, found -50
+units differ
+  code:    validation.units
+  path:    /scenario/unit
+  message: demand is in `reads/min` but the model is in `reads/s`; convert before allocating
+fallback route not in the model
+  code:    validation.unknown_reference
+  path:    /scenario/fallback_routes/0
+  message: fallback route `mirror` is not in the model
+```
+
+Every error has:
+
+- `code`: stable and machine-readable, such as `validation.negative_quantity`. Test for this in your code.
+- `path`: a JSON pointer to the offending field, such as `/model/routes/0/capacity`.
+- `message`: a sentence for people. It may change between versions; do not parse it.
+
+All three error classes derive from `samya.SamyaError`:
+
+| Exception | `code` starts with | Raised when |
+|---|---|---|
+| `ValidationError` | `validation.` | a value is outside its domain, units differ or are missing, an id is duplicated or unknown, the JSON is malformed |
+| `UnsupportedVersionError` | `unsupported.schema_version` | a document names a schema major version this release does not read |
+| `UnsupportedFeatureError` | `unsupported.feature` | the request is valid but uses something this release does not implement |
+
+On the command line a refused input prints one JSON error object and exits with status 2
+([page 9](09-command-line.md)).
+
+## What your code should do with each status
+
+| Status | Safe action |
+|---|---|
+| `complete` | Act on the allocation. Store `result_sha256` with the decision. |
+| `partial` | Move what fits; shed, queue or escalate `unmet`. Raise the limit named in `limiting` if you can. |
+| `unknown` | Do not treat `None` as 0. Measure what `missing_inputs` names and ask again, or use `bounds.recovered_at_least` if you must act now. |
+| `resource_limited` | The allocation is valid but may not be the best. Use it, or raise `max_search_nodes` and ask again. |
+| `ValidationError` | Fix the input at `path`. Nothing was computed. |
+
+[Page 10](10-scripts-and-services.md) turns this table into a service handler.
+
+## What you learned
+
+- `partial` is an exact answer with unmet demand; `unknown` names the inputs to measure.
+- An expired reading is `None` with its `observed_at` time; with `as_of` the result reports its age.
+- `resource_limited` gives a valid allocation and a range; a larger budget can close the range.
+- A refused input raises `ValidationError` with a stable `code` and a `path`; it never returns a result.
+
+## Next
+
+[8. Checking a seal](08-checking-a-seal.md): verify that a stored result is the one SAMYA produced.
