@@ -220,14 +220,20 @@ def test_caller_sets_the_digit_budgets() -> None:
     assert budget["limit"] == "max_scaled_digits"
     assert budget["max_scaled_digits"] == 500
     digits = budget["reached"]["denominator_digits"]
-    assert budget["reached"]["scaled_digits"] == 3 * (digits["stiffness"] + digits["strength"]) > 500
+    assert (
+        budget["reached"]["scaled_digits"] == 3 * (digits["stiffness"] + digits["strength"]) > 500
+    )
     again = samya.LoadScenario.from_dict(dataclasses.replace(tight, max_scaled_digits=7).to_dict())
     assert (again.max_denominator_digits, again.max_scaled_digits) == (100, 7)
 
 
 @pytest.mark.parametrize("key", ["max_denominator_digits", "max_scaled_digits"])
 def test_digit_budgets_must_be_positive(key: str) -> None:
-    scenario = dataclasses.replace(samya.LoadScenario("s", control=Control.force("1")), **{key: 0})
+    base = samya.LoadScenario("s", control=Control.force("1"))
+    if key == "max_denominator_digits":
+        scenario = dataclasses.replace(base, max_denominator_digits=0)
+    else:
+        scenario = dataclasses.replace(base, max_scaled_digits=0)
     with pytest.raises(samya.ValidationError) as exc:
         samya.solve_fracture(three_cables(), scenario)
     assert exc.value.code == "validation.domain"

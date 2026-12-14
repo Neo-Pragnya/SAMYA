@@ -320,7 +320,10 @@ def test_flow_work_budget_gives_resource_limited_with_bounds() -> None:
     assert doc["budget"]["work_done"] > 50_000
     assert 0 < doc["bounds"]["on_time_at_least"] < 400
     assert doc["bounds"]["on_time_at_most"] == 400
-    assert samya.digest({k: v for k, v in doc.items() if k != "result_sha256"}) == limited.result_sha256
+    assert (
+        samya.digest({k: v for k, v in doc.items() if k != "result_sha256"})
+        == limited.result_sha256
+    )
     roomy = samya.solve_logistics(model, dataclasses.replace(scenario, max_flow_work=10**9))
     assert (roomy.status, roomy.on_time, roomy.cost_total) == ("complete", 400, whole.cost_total)
     assert roomy.flows == whole.flows

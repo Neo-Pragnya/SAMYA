@@ -396,9 +396,11 @@ def test_costed_search_that_grows_with_demand_stops_at_its_node_budget() -> None
         return samya.allocate_capacity(model, scenario)
 
     small = solve(1000)
+    assert small.search is not None
     assert (small.status, small.search.nodes) == (AllocationStatus.COMPLETE, 2002)
     for demand in (10**6, 2**40):
         r = solve(demand)
+        assert r.search is not None and r.bounds is not None
         assert r.status is AllocationStatus.RESOURCE_LIMITED
         assert r.search.exhausted and r.search.nodes == 10**6 + 1
         assert r.bounds.recovered_at_least == r.bounds.recovered_at_most == demand
