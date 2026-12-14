@@ -135,6 +135,26 @@ and existing tests pass unchanged, except the deliberate changes listed under Ch
 - **Release downloads.** The release workflows downloaded every artifact of the run into `dist/`, acceptance
   and scan reports included. They now download only the `wheels-*` artifacts.
 
+### Documentation
+
+- **A mechanics track** (`docs/mechanics/`, nine pages and a glossary of mechanics words) from a rope of strands
+  to network fracture, elastic experiments, piece counting, measured speed and every budget. New concept pages
+  for network fracture and exact fracture, and a worked case of load redistribution across parallel supports.
+- **Figures, terminal walkthroughs and explainer data are generated from real runs** of the package
+  (`scripts/docs_figures/`). On the learn, mechanics and applications pages every code and output block is
+  quoted from a script under `examples/` whose output is committed, or marked `not-run` with the reason. `make docs-figures-check` and
+  `make examples-check` regenerate in memory and fail on any difference; `make docs-regen` regenerates
+  everything after a code change and carries changed digests into the prose. A digest shown in the docs must
+  appear in a generated file, so a digest typed by hand fails the check.
+- **The site shows the version from `Cargo.toml`**, and `make docs-check` fails if the landing page shows another.
+  The landing page figures are recounted by `tests/test_docs_site.py`.
+- **The 0.1.1 behaviour is described with checked examples**: the digit, flow-work and search budgets,
+  `proved_by_bounds`, the bare CLI error message, the implied `min_coverage` check, `record` given as text, and
+  the measured size of fracture records, with a warning that the command line needs far more memory than the
+  result for very large cascades.
+- **README images use absolute URLs** so they render on PyPI as well as on GitHub. The first-run page installs
+  with `pip install --quiet samya`, so its captured output does not depend on the release.
+
 ## [0.1.0] - 2026-12-13
 
 First release.
