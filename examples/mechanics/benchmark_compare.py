@@ -8,8 +8,12 @@ change is at least 0. The numbers are synthetic.
 2. Incident i10 has no candidate outcome (the candidate abstained).
 3. On incident i09 the candidate used a feature observed after the incident's cut-off (it saw the future).
 
+Then case 2 again under three adoption rules, to show what a declared min_coverage changes.
+
     python benchmark_compare.py
 """
+
+import dataclasses
 
 import samya
 
@@ -54,5 +58,18 @@ for label, units in cases.items():
         f"  win_rate {r.win_fraction}, coverage {r.coverage}, aggregate_change {r.aggregate_change}"
     )
     print(f"  negative_results: {[(n.unit, n.improvement) for n in r.negative_results]}")
+    for check in r.to_dict()["adoption"]["checks"]:
+        print(f"  check: {check}")
     for f in r.excluded_features:
         print(f"  excluded feature: {f['feature']} on {f['unit']}, late by {f['late_by_s']} s")
+
+print("case 2 under three adoption rules:")
+for rule in (
+    samya.AdoptionRule(min_aggregate_change="0"),
+    samya.AdoptionRule(min_aggregate_change="0", min_coverage="1/1"),
+    samya.AdoptionRule(min_aggregate_change="0", min_coverage="9/10"),
+):
+    variant = dataclasses.replace(manifest, adoption_rule=rule)
+    r = samya.evaluate_benchmark(variant, observe(cases["2. i10 abstains"]))
+    coverage = [c for c in r.to_dict()["adoption"]["checks"] if c["rule"] == "min_coverage"]
+    print(f"  min_coverage {rule.min_coverage}: verdict {r.verdict}, coverage check {coverage}")

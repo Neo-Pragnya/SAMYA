@@ -3,13 +3,13 @@
   equilibrium:        no_load_path
   broken / inverted:  20 / 2
   pieces:             2
-  recovery:           {'applied': False, 'excluded_mass': -0.0, 'excluded_tracers': 0, 'rule': 'invalidate'}
+  recovery:           {'applied': False, 'excluded_mass': 0.0, 'excluded_tracers': 0, 'rule': 'invalidate'}
 4000.0 N, fracture=False, invalidate: invalid
   invalid_reasons:    ['34 inverted triangle(s)']
   equilibrium:        equilibrium
   broken / inverted:  0 / 34
   pieces:             1
-  recovery:           {'applied': False, 'excluded_mass': -0.0, 'excluded_tracers': 0, 'rule': 'invalidate'}
+  recovery:           {'applied': False, 'excluded_mass': 0.0, 'excluded_tracers': 0, 'rule': 'invalidate'}
 4000.0 N, fracture=False, exclude_tracers: valid_with_recovery
   invalid_reasons:    []
   equilibrium:        equilibrium

@@ -4,7 +4,7 @@
    missing routes/mirror/used: expired, observed 2026-03-02T11:45:00Z, 900 s old
 3. budget 5: resource_limited (budget_exhausted); recovered 26
    bounds 26 to 29
-   search: 6 nodes, budget 5, exhausted True
+   search: 5 nodes, budget 5, exhausted True
 3. budget 1000: partial (optimum); recovered 29
    bounds 29 to 29
    search: 123 nodes, budget 1000, exhausted False

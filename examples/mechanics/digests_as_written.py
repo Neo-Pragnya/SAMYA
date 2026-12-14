@@ -1,6 +1,6 @@
 """Digests fingerprint a document as it is written, not what it means.
 
-Two pairs of inputs that ask the same question, written two ways:
+Three pairs of inputs that ask the same question, written two ways:
 
 1. The three-strand rope at 10.5 N, once with `protocol` and `overload_rule` written out (as in
    first_fracture.py and force-10.5.json) and once with both left to their defaults (the same `batch` and
@@ -8,6 +8,8 @@ Two pairs of inputs that ask the same question, written two ways:
 2. The no-fracture control of the elastic experiment, once built in Python (it writes only
    `"fracture": {"enabled": false}`) and once made by editing crowding-50.json to `"enabled": false` with its
    `protocol` and `overload_rule` left in. Nothing breaks in either; the `run_id`s differ.
+3. The smallest case, the one docs/open-questions.md quotes: a load-scenario document with and without the
+   default `"protocol": "batch"` written out, hashed with samya.digest.
 
     python digests_as_written.py
 """
@@ -70,3 +72,13 @@ print("no-fracture control built in Python")
 print(f"  run_id: {from_python.run_id[:16]}...  broken bonds: {len(from_python.broken_bonds)}")
 print("no-fracture control edited from crowding-50.json")
 print(f"  run_id: {from_file.run_id[:16]}...  broken bonds: {len(from_file.broken_bonds)}")
+
+minimal = {
+    "schema": "samya.load-scenario/1",
+    "scenario_id": "s",
+    "control": {"mode": "force", "value": "9", "unit": "N"},
+}
+print("smallest load scenario, as written")
+print(f"  digest: {samya.digest(minimal)}")
+print('the same with "protocol": "batch" written out')
+print(f"  digest: {samya.digest({**minimal, 'protocol': 'batch'})}")

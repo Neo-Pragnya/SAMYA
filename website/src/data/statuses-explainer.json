@@ -638,7 +638,7 @@
         },
         {
           "title": "What to read next",
-          "text": "search shows the budget was used up (6 nodes counted against a budget of 5). recovered 26 is the best allocation found; bounds says the best possible is at most 29.",
+          "text": "search shows the budget was used up (5 nodes counted against a budget of 5). recovered 26 is the best allocation found; bounds says the best possible is at most 29.",
           "bars": [
             {
               "label": "demand 200 jobs/min",
@@ -667,7 +667,7 @@
           "facts": [
             [
               "search.nodes",
-              "6"
+              "5"
             ],
             [
               "search.budget",
@@ -726,7 +726,7 @@
             ],
             [
               "result_sha256",
-              "1ba0872b050b671a43a934016dfad1df18b727cb0c7cc7ebc1a61db0642e6553"
+              "09a97eb252ffe230a7628ad60b80ede3930aa2d813c24cebdecab4d897ef6654"
             ]
           ],
           "verdict": {

@@ -68,7 +68,7 @@ SPECS = [
                 "expect_exit": 2,
                 "out": [
                     {
-                        "text": '{"error": {"code": "validation.domain", "message": "validation.domain: absolute_N + relative * reference_force_N must be positive for a floating-point solve (at /scenario/tolerance)", "path": "/scenario/tolerance"}}',
+                        "text": '{"error": {"code": "validation.domain", "message": "absolute_N + relative * reference_force_N must be positive for a floating-point solve", "path": "/scenario/tolerance"}}',
                         "tone": "err",
                     }
                 ],

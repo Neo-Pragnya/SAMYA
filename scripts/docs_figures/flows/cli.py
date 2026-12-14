@@ -102,8 +102,7 @@ SPECS = [
                 "out": [
                     {
                         "text": '{"error": {"code": "validation.negative_quantity", "message": '
-                        '"validation.negative_quantity: must be a nonnegative integer, found -50 '
-                        '(at /model/routes/0/capacity)", "path": "/model/routes/0/capacity"}}',
+                        '"must be a nonnegative integer, found -50", "path": "/model/routes/0/capacity"}}',
                         "tone": "err",
                     }
                 ],

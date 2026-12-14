@@ -5,7 +5,7 @@ SPECS = [
         "id": "mech-benchmark-cli",
         "title": "Compare a candidate with a baseline",
         "subtitle": "Real commands and their real output. The files are in examples/mechanics/.",
-        "rows": 17,
+        "rows": 21,
         "steps": [
             {
                 "title": "Evaluate",
@@ -17,7 +17,7 @@ SPECS = [
             },
             {
                 "title": "What-ifs",
-                "text": "An abstention flips the verdict; a late feature is excluded.",
+                "text": "An abstention adds an implied coverage check; a late feature is excluded.",
             },
         ],
         "session": [
@@ -56,16 +56,22 @@ SPECS = [
                 "out": [
                     {"text": "1. all known: verdict retain_baseline", "tone": "warn"},
                     "…",
-                    {"text": "2. i10 abstains: verdict adopt", "tone": "ok"},
+                    {"text": "2. i10 abstains: verdict retain_baseline", "tone": "warn"},
                     "  wins 9, losses 0, ties 0, abstained 1, missing 0 (population 10)",
                     "  win_rate 1/1, coverage 9/10, aggregate_change 9",
-                    "…",
+                    "  negative_results: []",
+                    "  check: {'met': True, 'observed': '9', 'required': '0', 'rule': 'min_aggregate_change'}",
+                    {
+                        "text": "  check: {'declared': False, 'met': False, 'observed': '9/10', 'required': '1/1', 'rule': 'min_coverage'}",
+                        "tone": "accent",
+                    },
                     "3. i09 saw the future: verdict retain_baseline",
                     "…",
                     {
                         "text": "  excluded feature: queue_depth on i09, late by 300 s",
                         "tone": "accent",
                     },
+                    "…",
                 ],
                 "pause": 1.8,
             },
