@@ -59,7 +59,7 @@ reached an allocation its bounds prove optimal; since 0.1.1).
 
 | Status | Produced by | Meaning |
 |---|---|---|
-| `complete` | all | everything recovered or delivered on time |
+| `complete` | all | everything recovered (capacity), or every unit of supply delivered on time (logistics) |
 | `partial` | all | a known part; the rest is unmet, and `limiting` says why |
 | `unknown` | capacity, logistics | the answer depends on a missing input; `bounds` brackets it |
 | `resource_limited` | capacity (multi-route), logistics | the search or flow work budget ran out before optimality was proved; `bounds` brackets the answer |

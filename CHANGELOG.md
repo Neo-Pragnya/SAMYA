@@ -100,6 +100,13 @@ and existing tests pass unchanged, except the deliberate changes listed under Ch
 - **`CapacityBatch.sealed_json` on an unsealed batch** wrote the row with Python's `json.dumps`. It now returns
   the core's canonical text, the same writer as a sealed batch and `allocate_capacity`, so the two cannot drift
   apart. The bytes are the same as before (capacity results hold no floats).
+- **Documentation of three behaviours that read as wrong** (behaviour unchanged, now pinned by tests):
+  logistics `complete` means every unit of supply arrived on time, and a delivery's `quantity` is a cap, not a
+  demand, so a filled order with stock left at its origin is `partial`; a logistics result with unresolved
+  unknowns reports the plan and cost that work with every unknown at 0, not the least cost; a route with `used`
+  above `capacity` has spare 0 and an assumption saying so. See `docs/concepts/logistics.md`,
+  `docs/concepts/results-and-statuses.md` and `docs/open-questions.md` (decisions 10 to 12, and two questions
+  for the specification owner).
 - **Release downloads.** The release workflows downloaded every artifact of the run into `dist/`, acceptance
   and scan reports included. They now download only the `wheels-*` artifacts.
 

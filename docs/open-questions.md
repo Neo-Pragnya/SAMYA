@@ -14,8 +14,9 @@ Decisions:
    that path's.
 3. **Objective**: maximize completed units, then minimize cost, then fill routes in the declared
    `fallback_routes` order. Equal value per unit; no tenant priorities.
-4. **Exhausted search gives `resource_limited`** with the incumbent and `bounds`, never a claimed optimum. The
-   default budget is 1,000,000 nodes.
+4. **Exhausted search gives `resource_limited`** with the incumbent and `bounds`, never a claimed optimum, unless
+   the search had already reached an incumbent its bounds prove optimal, ties included (`decided_by:
+   proved_by_bounds`, since 0.1.1). The default budget is 1,000,000 nodes per solve.
 5. **Unknown inputs are bounded by two solves** (all unknowns at 0, then unlimited). Missing measurements are
    decided before bounds on both paths: the answer is known only when the pessimistic solve meets the whole
    demand (the unknowns are then listed in `unresolved_inputs`); otherwise it is `unknown`. Zero spare with an
@@ -32,6 +33,18 @@ Decisions:
    decimal text is refused; integers above 2^64 − 1 are refused in counts; IDs must be strings. None of these
    appear in the specification's vectors; the differential tests in `tests/test_oracle.py` generate only inputs
    the oracle handles.
+10. **A route already over capacity is a valid observation.** `used` above `capacity` gives spare 0, as the
+    specification's formula `max(0, C − U)` and golden vector C09 (capacity 4, used 9: `partial`, 0 recovered)
+    fix; it is not a validation error. The result's `assumptions` names the route and by how much it is over.
+11. **Logistics accounting is against the supply.** The goods in `supply` are the goods that need to arrive:
+    `on_time + unmet_by_cutoff = supply`, and `complete` means every unit of supply arrived on time, as in the
+    specification's fixture (30 pallets needing a route: 20 on time, 10 unmet). A delivery's `quantity` caps
+    what that delivery accepts; it is not a separate demand. Supply that no delivery can accept is unmet, so an
+    order that is filled while stock stays in a warehouse is `partial` (`deliveries[].on_time` shows the order
+    was filled, and `limiting` lists the cap as `delivery_quantity`).
+12. **Logistics unknowns that cannot change the on-time total** give a known result whose plan, `cost.total` and
+    tie-rank sum come from the solve with every unknown capacity at 0: a plan that works whatever the unknown
+    values are. Its cost can be higher than the least cost that the unknown capacity might allow.
 
 Open:
 
@@ -93,3 +106,8 @@ Open:
 - Should "largest overload" be absolute or relative to strength?
 - Should a fallback route with zero spare capacity be `partial` (as the vectors say) or `infeasible`?
 - Is the threshold-band convention for floating-point network forces the intended one?
+- Should a logistics delivery be able to state a demand (a requested quantity) with supply that may stay where
+  it is, so that `complete` means every order was filled? The specification's fixture has supply equal to
+  demand, so it does not decide the case; 0.1 compares with the supply (decision 11).
+- For logistics unknowns that cannot change the on-time total, should the reported plan be the one that works
+  whatever the unknowns are (0.1, decision 12), or the least cost if the unknown capacity is available?
