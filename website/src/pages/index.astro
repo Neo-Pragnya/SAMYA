@@ -132,11 +132,11 @@ const capacity = [
       }
     </div>
     <p class="hint sm-source">
-      Counted from the repository at {site.version}: rows of <a href={docHref(base, "traceability")}>Traceability</a>
+      Counted from the repository at {site.version}: rows of <a href={docHref(base, "traceability")}>Traceability</a>{" "}
       (all <b>pass</b>), vectors in <code>conformance/vectors.json</code>, functions in <code>samya.__all__</code>,
-      <code>samya.&lt;kind&gt;/1</code> envelopes in the Rust core (listed in <a href={docHref(base, "reference/schemas")}>Schemas</a>
-      and <a href={docHref(base, "reference/discrete")}>Discrete solvers</a>), subcommands of the
-      <a href={docHref(base, "reference/cli")}>CLI</a>, and test functions in <code>crates/</code> and <code>tests/</code>
+      <code>samya.&lt;kind&gt;/1</code> envelopes in the Rust core (listed in <a href={docHref(base, "reference/schemas")}>Schemas</a>{" "}
+      and <a href={docHref(base, "reference/discrete")}>Discrete solvers</a>), subcommands of the{" "}
+      <a href={docHref(base, "reference/cli")}>CLI</a>, and test functions in <code>crates/</code> and <code>tests/</code>{" "}
       (a floor). A test recounts each of them.
     </p>
   </section>
@@ -154,8 +154,8 @@ const capacity = [
     }
   </div>
   <p class="hint">
-    Every result carries a <code>status</code>, the assumptions it made, <code>input_sha256</code> and
-    <code>result_sha256</code>, and can be compared with another result of the same kind. Invalid input raises
+    Every result carries a <code>status</code>, the assumptions it made, <code>input_sha256</code> and{" "}
+    <code>result_sha256</code>, and can be compared with another result of the same kind. Invalid input raises{" "}
     <code>samya.ValidationError</code> or <code>samya.UnsupportedVersionError</code> with a stable <code>code</code>; a
     valid problem with a bad outcome (unknown capacity, no load path, an exhausted budget) is a status, never an
     exception. The core is Rust; the Python package is a thin typed layer with no runtime dependencies.
@@ -219,8 +219,8 @@ const capacity = [
       }
     </ul>
     <p class="hint">
-      What each acceptance test does not prove is written next to it in
-      <a href={docHref(base, "traceability")}>Traceability</a>; known gaps are in
+      What each acceptance test does not prove is written next to it in{" "}
+      <a href={docHref(base, "traceability")}>Traceability</a>; known gaps are in{" "}
       <a href={docHref(base, "open-questions")}>Open questions</a>.
     </p>
   </section>
@@ -273,7 +273,7 @@ samya compare --baseline before.json --candidate after.json</code></pre>
     </div>
   </div>
   <p class="hint">
-    From <a href={docHref(base, "guides/getting-started")}>Getting started</a> and the
+    From <a href={docHref(base, "guides/getting-started")}>Getting started</a> and the{" "}
     <a href={docHref(base, "reference/cli")}>command-line reference</a>. Exit code 0 on success, 2 on a validation or
     unsupported-input error, printed as JSON on stderr.
   </p>
@@ -315,7 +315,7 @@ samya compare --baseline before.json --candidate after.json</code></pre>
     <p class="hint">
       Why the slower rows are slower, from the same file: the pure-Python references return only the numbers being
       compared, while SAMYA always returns a validated, sealed result (assumptions, every constraint, SHA-256
-      digests), so the comparison includes work the references do not do. For many capacity problems, use
+      digests), so the comparison includes work the references do not do. For many capacity problems, use{" "}
       <code>allocate_capacity_many</code>.
     </p>
   </section>
