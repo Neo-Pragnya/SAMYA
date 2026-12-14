@@ -16,7 +16,7 @@ from decimal import Decimal
 from typing import Any
 
 from samya._bridge import call_text
-from samya._common import Solver
+from samya._common import Solver, document_reader, to_document
 
 __all__ = [
     "AdoptionRule",
@@ -197,10 +197,12 @@ class BenchmarkReport:
         return json.dumps(self._raw, sort_keys=True)
 
     @classmethod
+    @document_reader("benchmark report")
     def from_dict(cls, data: Mapping[str, Any]) -> BenchmarkReport:
         return cls._from_owned(json.loads(json.dumps(data)))
 
     @classmethod
+    @document_reader("benchmark report")
     def _from_owned(cls, data: dict[str, Any]) -> BenchmarkReport:
         """Build from a document nobody else holds (freshly decoded from the core): no defensive copy."""
         c = data["counts"]
@@ -247,8 +249,9 @@ def evaluate_benchmark(
     manifest: BenchmarkManifest, observations: BenchmarkObservations
 ) -> BenchmarkReport:
     """Evaluate paired outcomes against the frozen manifest."""
-    raw = call_text(
-        "evaluate_benchmark",
-        {"manifest": manifest.to_dict(), "observations": observations.to_dict()},
-    )
+    request = {
+        "manifest": to_document(manifest, BenchmarkManifest, "manifest"),
+        "observations": to_document(observations, BenchmarkObservations, "observations"),
+    }
+    raw = call_text("evaluate_benchmark", request)
     return BenchmarkReport._from_owned(raw)

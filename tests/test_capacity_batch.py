@@ -175,3 +175,46 @@ def test_batch_property_equals_single_calls(rows: list[tuple[Any, ...]]) -> None
     for i in range(len(rows)):
         single = samya.allocate_capacity(*batch.documents(i))
         assert batch.sealed_json(i) == canonical(single.to_dict())
+
+
+_PEAK_SCRIPT = """
+import resource, sys
+from array import array
+import samya
+n = int(sys.argv[1])
+def peak():
+    r = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    return r if sys.platform == "darwin" else r * 1024
+d = array("q", [30] * n); c = array("q", [50 + i % 7 for i in range(n)]); u = array("q", [35] * n)
+e = [True] * n
+samya.allocate_capacity_many(d[:10], c[:10], u[:10], e[:10])
+before = peak()
+b = samya.allocate_capacity_many(d, c, u, e, seal=True)
+text = sum(len(b.sealed_json(i)) for i in range(0, n, max(1, n // 1000))) * (n / len(range(0, n, max(1, n // 1000))))
+print(before, peak(), int(text))
+"""
+
+
+def test_sealed_batch_holds_its_text_about_once() -> None:
+    """Review #19: the sealed rows cross into Python without extra whole copies (0.1.0 peaked at about 3.4x
+    the sealed text: per-row strings, a joined buffer and a Python copy of it were alive together)."""
+    import subprocess
+    import sys
+
+    out = subprocess.run(
+        [sys.executable, "-c", _PEAK_SCRIPT, "200000"], capture_output=True, text=True, check=True
+    )
+    before, after, text = map(int, out.stdout.split())
+    assert after - before < 1.8 * text, (before, after, text)
+
+
+def test_sealed_rows_are_exact_across_internal_pieces() -> None:
+    """Rows on either side of every internal boundary read back byte-identical to the single call."""
+    n = 2 * 8192 + 300
+    cols = generated(n, 7)
+    b = samya.allocate_capacity_many(
+        cols["d"], cols["c"], cols["u"], cols["e"], cols["h"], cols["m"]
+    )
+    for i in [*range(0, n, 997), 8191, 8192, 8193, 16383, 16384, n - 1]:
+        single = samya.allocate_capacity(*b.documents(i))
+        assert b.sealed_json(i) == canonical(single.to_dict())

@@ -70,6 +70,11 @@ pub struct FlowResult {
     pub cost: Cost,
     /// Number of augmenting paths used.
     pub augmentations: usize,
+    /// Arcs examined by the shortest-path searches.
+    pub work: u64,
+    /// True when the work budget ran out before the flow was maximal: `flow` and `cost` are then those of the
+    /// last completed augmentation (a minimum-cost flow of that value, not a maximum flow).
+    pub limited: bool,
 }
 
 #[derive(PartialEq, Eq)]
@@ -158,21 +163,35 @@ impl Network {
 
     /// Push the maximum flow from `s` to `t` at minimum lexicographic cost.
     pub fn min_cost_max_flow(&mut self, s: usize, t: usize) -> FlowResult {
+        self.min_cost_max_flow_within(s, t, u64::MAX)
+    }
+
+    /// [`Network::min_cost_max_flow`] within a work budget: the arcs examined by the shortest-path searches are
+    /// counted, and no new search starts once the count exceeds `max_work` (the result is then `limited`).
+    pub fn min_cost_max_flow_within(&mut self, s: usize, t: usize, max_work: u64) -> FlowResult {
         let n = self.nodes();
         let mut pot = vec![Cost::default(); n];
         let mut flow = 0i64;
         let mut cost = Cost::default();
         let mut augmentations = 0usize;
+        let mut work = 0u64;
+        let mut limited = false;
         if s == t {
             return FlowResult {
                 flow,
                 cost,
                 augmentations,
+                work,
+                limited,
             };
         }
         let mut dist: Vec<Option<Cost>> = vec![None; n];
         let mut prev: Vec<usize> = vec![usize::MAX; n];
         loop {
+            if work > max_work {
+                limited = true;
+                break;
+            }
             dist.iter_mut().for_each(|d| *d = None);
             prev.iter_mut().for_each(|p| *p = usize::MAX);
             let mut heap = BinaryHeap::new();
@@ -182,6 +201,7 @@ impl Network {
                 if dist[u].is_some_and(|du| d > du) {
                     continue;
                 }
+                work = work.saturating_add(self.head[u].len() as u64);
                 for &e in &self.head[u] {
                     if self.cap[e] == 0 {
                         continue;
@@ -228,6 +248,8 @@ impl Network {
             flow,
             cost,
             augmentations,
+            work,
+            limited,
         }
     }
 }

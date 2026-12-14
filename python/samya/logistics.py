@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from samya._bridge import call_text
-from samya._common import Solver
+from samya._common import Solver, document_reader, to_document
 from samya.capacity import ABSENT, Absent, MissingInput, Quantity, _missing, _quantity_json
 
 __all__ = [
@@ -158,6 +158,9 @@ class ShipmentScenario:
     as_of: str | None = None
     model_sha256: str | None = None
     schema: str = SHIPMENT_SCENARIO_SCHEMA
+    #: Arcs the flow solves' shortest-path searches may examine (``None``: the core's default, 10^8). Past
+    #: it the result is ``resource_limited`` with bounds.
+    max_flow_work: int | None = None
 
     def to_dict(self) -> dict[str, Any]:
         out: dict[str, Any] = {
@@ -169,7 +172,7 @@ class ShipmentScenario:
         }
         if self.tie_order is not None:
             out["tie_order"] = list(self.tie_order)
-        for key in ("as_of", "model_sha256"):
+        for key in ("as_of", "model_sha256", "max_flow_work"):
             value = getattr(self, key)
             if value is not None:
                 out[key] = value
@@ -227,10 +230,12 @@ class LogisticsResult:
         return json.dumps(self._raw, sort_keys=True)
 
     @classmethod
+    @document_reader("logistics result")
     def from_dict(cls, data: Mapping[str, Any]) -> LogisticsResult:
         return cls._from_owned(json.loads(json.dumps(data)))
 
     @classmethod
+    @document_reader("logistics result")
     def _from_owned(cls, data: dict[str, Any]) -> LogisticsResult:
         """Build from a document nobody else holds (freshly decoded from the core): no defensive copy."""
         c = data["conservation"]
@@ -263,5 +268,9 @@ class LogisticsResult:
 
 def solve_logistics(model: LogisticsModel, scenario: ShipmentScenario) -> LogisticsResult:
     """Maximize on-time units, then minimize cost, then follow the tie order (exact integer flow)."""
-    raw = call_text("solve_logistics", {"model": model.to_dict(), "scenario": scenario.to_dict()})
+    request = {
+        "model": to_document(model, LogisticsModel, "model"),
+        "scenario": to_document(scenario, ShipmentScenario, "scenario"),
+    }
+    raw = call_text("solve_logistics", request)
     return LogisticsResult._from_owned(raw)

@@ -81,36 +81,10 @@ pub struct ThresholdQuery {
     pub sha256: String,
 }
 
-/// A fast, deterministic string hasher (FxHash word mixing with a MurmurHash3 finalizer) for the vertex index. Only lookups use it; no
-/// output depends on hash order.
-#[derive(Default, Clone, Copy)]
-struct FxHasher(u64);
-
-impl std::hash::Hasher for FxHasher {
-    fn write(&mut self, bytes: &[u8]) {
-        const K: u64 = 0x51_7c_c1_b7_27_22_0a_95;
-        let mut chunks = bytes.chunks_exact(8);
-        for c in &mut chunks {
-            let w = u64::from_le_bytes([c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7]]);
-            self.0 = (self.0.rotate_left(5) ^ w).wrapping_mul(K);
-        }
-        for &b in chunks.remainder() {
-            self.0 = (self.0.rotate_left(5) ^ u64::from(b)).wrapping_mul(K);
-        }
-    }
-    fn finish(&self) -> u64 {
-        // A final avalanche (MurmurHash3 fmix64): without it the low bits, which pick the bucket, ignore the
-        // high bytes of each word, and names that differ only in their last characters collide.
-        let mut h = self.0;
-        h ^= h >> 33;
-        h = h.wrapping_mul(0xff51_afd7_ed55_8ccd);
-        h ^= h >> 33;
-        h = h.wrapping_mul(0xc4ce_b9fe_1a85_ec53);
-        h ^ (h >> 33)
-    }
-}
-
-type FxBuild = std::hash::BuildHasherDefault<FxHasher>;
+/// The vertex index hasher: the standard library's keyed hasher, with fresh random keys per index, so names
+/// cannot be chosen to collide (0.1.0 used a fixed, invertible hash; crafted names made lookups quadratic).
+/// Only lookups use it; no output depends on hash order.
+type VertexHash = std::collections::hash_map::RandomState;
 
 /// Among `keys[i]` (in input order), the first index that repeats an earlier key, with that earlier index.
 fn first_repeat<K: Ord + Copy>(keys: impl Iterator<Item = K>) -> Option<(usize, usize)> {
@@ -239,7 +213,7 @@ fn read_edge<'a>(
     i: usize,
     item: &'a Value,
     ep: &str,
-    pos: &HashMap<&str, usize, FxBuild>,
+    pos: &HashMap<&str, usize, VertexHash>,
 ) -> LocalEdge<'a> {
     const EDGE_KEYS: [&str; 6] = ["id", "a", "b", "distance", "stiffness", "strength"];
     let mut l = LocalEdge {
@@ -384,7 +358,7 @@ pub fn parse_graph(doc: &Value) -> Result<DistanceGraph> {
     }
     let mut vertices = listed;
     vertices.sort_unstable();
-    let pos: HashMap<&str, usize, FxBuild> = vertices
+    let pos: HashMap<&str, usize, VertexHash> = vertices
         .iter()
         .enumerate()
         .map(|(i, v)| (v.as_str(), i))
@@ -1067,6 +1041,124 @@ mod tests {
         }));
         assert_eq!(g.vertices, ["a\\b", "m", "z\u{00fc}"]);
         assert_eq!(g.topology_sha256, expected);
+    }
+
+    /// The fixed vertex-index hasher of 0.1.0, kept to show that the crafted names collide under it.
+    #[derive(Default, Clone, Copy)]
+    struct FxHasher(u64);
+
+    impl std::hash::Hasher for FxHasher {
+        fn write(&mut self, bytes: &[u8]) {
+            const K: u64 = 0x51_7c_c1_b7_27_22_0a_95;
+            let mut chunks = bytes.chunks_exact(8);
+            for c in &mut chunks {
+                let w = u64::from_le_bytes([c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7]]);
+                self.0 = (self.0.rotate_left(5) ^ w).wrapping_mul(K);
+            }
+            for &b in chunks.remainder() {
+                self.0 = (self.0.rotate_left(5) ^ u64::from(b)).wrapping_mul(K);
+            }
+        }
+        fn finish(&self) -> u64 {
+            // A final avalanche (MurmurHash3 fmix64): without it the low bits, which pick the bucket, ignore the
+            // high bytes of each word, and names that differ only in their last characters collide.
+            let mut h = self.0;
+            h ^= h >> 33;
+            h = h.wrapping_mul(0xff51_afd7_ed55_8ccd);
+            h ^= h >> 33;
+            h = h.wrapping_mul(0xc4ce_b9fe_1a85_ec53);
+            h ^ (h >> 33)
+        }
+    }
+
+    type FxBuild = std::hash::BuildHasherDefault<FxHasher>;
+
+    /// `n` distinct 16-byte printable names that all reach one state of the fixed word-mixing hasher 0.1.0 used
+    /// for the vertex index (the construction of the review script `area7/hash_collide.py`): the first word is
+    /// free, the second is solved for so the state after it is a chosen constant.
+    fn colliding_names(n: usize) -> Vec<String> {
+        const K: u64 = 0x51_7c_c1_b7_27_22_0a_95;
+        const TARGET: u64 = 0x0123_4567_89ab_cdef;
+        let k_inv = {
+            // Newton iteration for the inverse of an odd number modulo 2^64.
+            let mut x = K;
+            for _ in 0..6 {
+                x = x.wrapping_mul(2u64.wrapping_sub(K.wrapping_mul(x)));
+            }
+            x
+        };
+        let printable = |w: u64| w.to_le_bytes().iter().all(|b| (0x20..0x7f).contains(b));
+        let mut rng = 0x9e37_79b9_7f4a_7c15u64;
+        let mut seen = BTreeSet::new();
+        let mut out = Vec::with_capacity(n);
+        while out.len() < n {
+            rng ^= rng << 13;
+            rng ^= rng >> 7;
+            rng ^= rng << 17;
+            let w1 = u64::from_le_bytes(rng.to_le_bytes().map(|b| 0x30 + b % 0x4b));
+            let w2 = TARGET.wrapping_mul(k_inv) ^ w1.wrapping_mul(K).rotate_left(5);
+            if printable(w2) && seen.insert(w1) {
+                let mut name = w1.to_le_bytes().to_vec();
+                name.extend_from_slice(&w2.to_le_bytes());
+                out.push(String::from_utf8(name).unwrap());
+            }
+        }
+        out
+    }
+
+    /// Review #16: crafted names must not share a hash in the vertex index, or every lookup walks one long probe
+    /// sequence (quadratic in the number of names).
+    #[test]
+    fn crafted_vertex_names_do_not_share_a_hash() {
+        use std::hash::BuildHasher;
+        let names = colliding_names(2000);
+        let fixed = FxBuild::default();
+        assert_eq!(
+            names
+                .iter()
+                .map(|n| fixed.hash_one(n.as_str()))
+                .collect::<BTreeSet<_>>()
+                .len(),
+            1,
+            "the construction collides under the 0.1.0 hasher"
+        );
+        let index = VertexHash::default();
+        let distinct = names
+            .iter()
+            .map(|n| index.hash_one(n.as_str()))
+            .collect::<BTreeSet<_>>();
+        assert!(distinct.len() >= names.len() - 2, "{}", distinct.len());
+    }
+
+    /// Review #16 through the entry point: a path over crafted names answers like a path over ordinary names,
+    /// within a generous time (the fixed hasher took 2.8 s for 40,000 names in a release build).
+    #[test]
+    fn crafted_vertex_names_answer_quickly_and_correctly() {
+        let path = |names: &[String]| {
+            let edges: Vec<Value> = names
+                .windows(2)
+                .map(|w| json!({"a": w[0], "b": w[1], "distance": 1}))
+                .collect();
+            json!({"schema": "samya.distance-graph/1", "graph_id": "g", "vertices": names, "edges": edges})
+        };
+        let n = 10_000;
+        let crafted = path(&colliding_names(n));
+        let ordinary = path(&(0..n).map(|i| format!("v{i:015}")).collect::<Vec<_>>());
+        let q = query(&["0", "1"]);
+        let timed = |g: &Value| {
+            let start = std::time::Instant::now();
+            let r = components_documents(g, &q).unwrap();
+            (counts(&r), start.elapsed())
+        };
+        let (ordinary_counts, ordinary_took) = timed(&ordinary);
+        let (crafted_counts, crafted_took) = timed(&crafted);
+        assert_eq!(ordinary_counts, vec![n as u64, 1]);
+        assert_eq!(crafted_counts, ordinary_counts);
+        // The fixed hasher made this about 20 times the ordinary time at 10,000 names (debug build).
+        assert!(
+            crafted_took < ordinary_took * 5 + std::time::Duration::from_millis(250),
+            "crafted {crafted_took:?}, ordinary {ordinary_took:?}"
+        );
     }
 
     fn six(bridge_strength: &str) -> Value {

@@ -32,6 +32,16 @@ def test_no_runtime_dependencies_and_python_floor() -> None:
     assert "abi3-py311" in (REPO / "crates" / "samya-python" / "Cargo.toml").read_text()
 
 
+def test_development_tools_are_a_group_not_a_published_extra() -> None:
+    """Review #22: the development tools live in a dependency group, so the wheel metadata names no extra."""
+    meta = importlib.metadata.metadata("samya")
+    assert meta.get_all("Provides-Extra") in (None, [])
+    assert not any("extra ==" in r for r in meta.get_all("Requires-Dist") or [])
+    pyproject = tomllib.loads((REPO / "pyproject.toml").read_text())
+    assert "optional-dependencies" not in pyproject["project"]
+    assert "maturin>=1.7,<2" in pyproject["dependency-groups"]["dev"]
+
+
 def test_typed_marker_and_stub_ship() -> None:
     pkg = Path(samya.__file__).parent
     assert (pkg / "py.typed").exists()

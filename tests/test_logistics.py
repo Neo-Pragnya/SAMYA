@@ -284,3 +284,65 @@ def test_quantities_beyond_exact_flow_arithmetic_are_refused(
     with pytest.raises(samya.ValidationError) as exc:
         call("solve_logistics", request)
     assert exc.value.code == "validation.invalid_number"
+
+
+def _unit_arcs_into_one_facility(n: int) -> tuple[samya.LogisticsModel, samya.ShipmentScenario]:
+    """The review's quadratic case: n unit arcs from one instant to n distinct arrival instants."""
+    import datetime
+
+    t0 = datetime.datetime(2026, 3, 2, 8, tzinfo=datetime.UTC)
+
+    def at(seconds: int) -> str:
+        return (t0 + datetime.timedelta(seconds=seconds)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    arcs = tuple(Arc(f"a{i:05d}", "O", at(0), "D", at(1 + i), 1, cost=1) for i in range(n))
+    model = samya.LogisticsModel("q", "u", "c", (Facility("O"), Facility("D")), arcs)
+    scenario = samya.ShipmentScenario(
+        "s", "u", (Supply("s", "O", at(0), n),), (Delivery("d", "D", at(10 * n)),)
+    )
+    return model, scenario
+
+
+def test_flow_work_budget_gives_resource_limited_with_bounds() -> None:
+    """Review #15: the flow solve counts the arcs its shortest-path searches examine; past the scenario's
+    ``max_flow_work`` it stops with ``resource_limited``, valid bounds and the work reached, never a hang."""
+    model, scenario = _unit_arcs_into_one_facility(400)
+    whole = samya.solve_logistics(model, scenario)
+    assert (whole.status, whole.on_time) == ("complete", 400)
+    assert "budget" not in whole.to_dict()
+    limited = samya.solve_logistics(model, dataclasses.replace(scenario, max_flow_work=50_000))
+    doc = limited.to_dict()
+    assert limited.status == "resource_limited"
+    assert doc["decided_by"] == "work_budget"
+    assert (limited.on_time, limited.unmet_by_cutoff, limited.cost_total) == (None, None, None)
+    assert {f.flow for f in limited.flows} == {None}
+    assert doc["budget"]["max_flow_work"] == 50_000
+    assert doc["budget"]["work_done"] > 50_000
+    assert 0 < doc["bounds"]["on_time_at_least"] < 400
+    assert doc["bounds"]["on_time_at_most"] == 400
+    assert (
+        samya.digest({k: v for k, v in doc.items() if k != "result_sha256"})
+        == limited.result_sha256
+    )
+    roomy = samya.solve_logistics(model, dataclasses.replace(scenario, max_flow_work=10**9))
+    assert (roomy.status, roomy.on_time, roomy.cost_total) == ("complete", 400, whole.cost_total)
+    assert roomy.flows == whole.flows
+
+
+def test_flow_work_budget_covers_the_optimistic_solve() -> None:
+    """With an unknown input the second (optimistic) solve draws on the same budget."""
+    base = network()
+    unknown = dataclasses.replace(
+        base, arcs=(base.arcs[0], dataclasses.replace(base.arcs[1], capacity=None), base.arcs[2])
+    )
+    r = samya.solve_logistics(unknown, dataclasses.replace(shipment(), max_flow_work=1))
+    assert r.status == "resource_limited"
+    assert r.missing_inputs[0].input == "arcs/ground/capacity"
+    assert r.to_dict()["bounds"]["on_time_at_most"] == 30
+
+
+def test_flow_work_budget_must_be_positive() -> None:
+    with pytest.raises(samya.ValidationError) as exc:
+        samya.solve_logistics(network(), dataclasses.replace(shipment(), max_flow_work=0))
+    assert exc.value.code == "validation.domain"
+    assert exc.value.path == "/scenario/max_flow_work"

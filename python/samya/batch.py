@@ -13,13 +13,15 @@ no digest is computed; :meth:`CapacityBatch.result` still seals any single row o
 from __future__ import annotations
 
 import array
+import bisect
+import itertools
 import json
 import sys
 from collections.abc import Sequence
 from typing import Any, TypeAlias
 
 from samya import _native
-from samya._common import encode_json
+from samya._common import converted, encode_json
 from samya.capacity import (
     AllocationResult,
     AllocationStatus,
@@ -86,7 +88,7 @@ class CapacityBatch:
         self,
         header: dict[str, Any],
         columns: tuple[bytes, bytes, bytes],
-        sealed: tuple[bytes, bytes] | None,
+        sealed: tuple[list[bytes] | bytes, bytes] | None,
         inputs: dict[str, Any],
     ) -> None:
         self.header = header
@@ -97,7 +99,15 @@ class CapacityBatch:
         self.unmet: memoryview = _ints(columns[2], "q")
         """Unmet per row; ``-1`` when unknown."""
         self._status_raw = columns[0]
-        self._sealed = sealed[0] if sealed else None
+        # The sealed text comes in pieces of whole rows (so it never exists twice while crossing from the core);
+        # ``_starts`` holds each piece's first byte offset in the concatenation.
+        pieces: list[bytes] | None = None
+        if sealed is not None:
+            pieces = [sealed[0]] if isinstance(sealed[0], bytes) else sealed[0]
+        self._sealed = pieces
+        self._starts: list[int] = (
+            list(itertools.accumulate((len(p) for p in pieces[:-1]), initial=0)) if pieces else []
+        )
         self._offsets = _ints(sealed[1], "Q") if sealed else None
         self._inputs = inputs
 
@@ -172,7 +182,10 @@ class CapacityBatch:
     def sealed_json(self, i: int) -> str:
         """Row ``i``'s sealed result as canonical JSON text (sealed now if the batch was unsealed)."""
         if self._sealed is not None and self._offsets is not None:
-            return self._sealed[self._offsets[i] : self._offsets[i + 1]].decode("ascii")
+            start, end = self._offsets[i], self._offsets[i + 1]
+            k = bisect.bisect_right(self._starts, start) - 1
+            base = self._starts[k]
+            return self._sealed[k][start - base : end - base].decode("ascii")
         r = self.result(i)
         return json.dumps(r.to_dict(), sort_keys=True, separators=(",", ":"))
 
@@ -203,12 +216,20 @@ def allocate_capacity_many(
     is modeled at all (default: every row, when ``shared_headroom`` is given). Invalid input anywhere raises
     :class:`~samya.ValidationError` naming the first offending row.
     """
-    demand_col = _int_column(demand)
-    capacity_col = _int_column(capacity)
-    used_col = _int_column(used)
-    eligible_col = _bool_column(eligible)
-    headroom_col = None if shared_headroom is None else _int_column(shared_headroom)
-    modeled_col = None if shared_modeled is None else _bool_column(shared_modeled)
+    demand_col = converted("columns/demand", lambda: _int_column(demand))
+    capacity_col = converted("columns/capacity", lambda: _int_column(capacity))
+    used_col = converted("columns/used", lambda: _int_column(used))
+    eligible_col = converted("columns/eligible", lambda: _bool_column(eligible))
+    headroom_col = (
+        None
+        if shared_headroom is None
+        else converted("columns/shared_headroom", lambda: _int_column(shared_headroom))
+    )
+    modeled_col = (
+        None
+        if shared_modeled is None
+        else converted("columns/shared_modeled", lambda: _bool_column(shared_modeled))
+    )
     cols: dict[str, bytes | list[Any] | None] = {
         "demand": demand_col,
         "capacity": capacity_col,

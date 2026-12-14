@@ -30,14 +30,18 @@ pub fn tag(kind: &str) -> String {
     format!("{kind}/{SUPPORTED_MAJOR}")
 }
 
-/// Split `name/major[.minor]` into its name and major.
-pub fn split(schema: &str) -> Option<(&str, u64)> {
-    let (name, version) = schema.rsplit_once('/')?;
-    let major = version.split('.').next()?;
-    if name.is_empty() || major.is_empty() || !major.bytes().all(|b| b.is_ascii_digit()) {
+/// Split `name/major` into its name and the decimal text of its major.
+///
+/// Only the documented form is accepted: the major is ASCII digits with no leading zero (`0` itself is a
+/// major) and nothing after it, so each schema has exactly one spelling. The major is returned as text, so a
+/// major too large for any integer type is still a major (and is refused as unsupported, not as malformed).
+pub fn split(schema: &str) -> Option<(&str, &str)> {
+    let (name, major) = schema.rsplit_once('/')?;
+    let digits = !major.is_empty() && major.bytes().all(|b| b.is_ascii_digit());
+    if name.is_empty() || !digits || (major.len() > 1 && major.starts_with('0')) {
         return None;
     }
-    Some((name, major.parse().ok()?))
+    Some((name, major))
 }
 
 /// Check the envelope of a document: an object whose `schema` names `expected` at a supported major.
@@ -71,7 +75,7 @@ pub fn check(doc: &Value, expected: &str, path: &str) -> Result<()> {
             format!("expected `{}`, found `{schema}`", tag(expected)),
         ));
     }
-    if major != SUPPORTED_MAJOR {
+    if major != SUPPORTED_MAJOR.to_string() {
         return Err(SamyaError::new(
             ErrorCode::UnsupportedSchemaVersion,
             &p,
@@ -95,12 +99,33 @@ mod tests {
             ""
         )
         .is_ok());
-        assert!(check(
-            &json!({"schema": "samya.capacity-model/1.4"}),
-            CAPACITY_MODEL,
-            ""
-        )
-        .is_ok());
+        // 0.1.1: a minor part is no longer accepted (0.1.0 read `/1.4` as major 1).
+        for malformed in ["/1.4", "/01", "/1.x", "/1.", "/+1", "/"] {
+            assert_eq!(
+                check(
+                    &json!({"schema": format!("samya.capacity-model{malformed}")}),
+                    CAPACITY_MODEL,
+                    ""
+                )
+                .unwrap_err()
+                .code,
+                ErrorCode::Schema,
+                "{malformed}"
+            );
+        }
+        for newer in ["/0", "/18446744073709551616"] {
+            assert_eq!(
+                check(
+                    &json!({"schema": format!("samya.capacity-model{newer}")}),
+                    CAPACITY_MODEL,
+                    ""
+                )
+                .unwrap_err()
+                .code,
+                ErrorCode::UnsupportedSchemaVersion,
+                "{newer}"
+            );
+        }
         assert_eq!(
             check(
                 &json!({"schema": "samya.capacity-model/2"}),

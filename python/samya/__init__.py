@@ -236,3 +236,23 @@ __all__ += [
     "solve_equilibrium",
     "solve_network_fracture",
 ]
+
+
+def _install_safe_repr() -> None:
+    """``repr()`` of every SAMYA dataclass never raises (long integers and fractions are shown by size)."""
+    import sys
+
+    from samya._common import install_safe_repr
+
+    install_safe_repr(
+        [
+            obj
+            for name, module in list(sys.modules.items())
+            if name == "samya" or name.startswith("samya.")
+            for obj in vars(module).values()
+            if isinstance(obj, type) and obj.__module__.startswith("samya")
+        ]
+    )
+
+
+_install_safe_repr()

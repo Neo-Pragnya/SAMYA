@@ -143,6 +143,13 @@ impl FractureState {
     }
 }
 
+/// Most decimal digits of each common denominator when the scenario does not set `max_denominator_digits`.
+pub const DEFAULT_MAX_DENOMINATOR_DIGITS: u64 = 20_000;
+
+/// Most `members × (stiffness + strength denominator digits)` when the scenario does not set
+/// `max_scaled_digits`.
+pub const DEFAULT_MAX_SCALED_DIGITS: u64 = 100_000_000;
+
 /// A validated fracture scenario.
 #[derive(Debug, Clone, PartialEq)]
 pub struct FractureScenario {
@@ -156,6 +163,12 @@ pub struct FractureScenario {
     pub overload_rule: OverloadRule,
     /// Maximum number of equilibrium solves, if limited.
     pub max_equilibrium_solves: Option<u64>,
+    /// Digit budget of the default engine's big-integer run: the most decimal digits each common denominator
+    /// may have (`None`: [`DEFAULT_MAX_DENOMINATOR_DIGITS`]).
+    pub max_denominator_digits: Option<u64>,
+    /// Digit budget of the default engine's big-integer run: the most `members × (stiffness denominator digits
+    /// + strength denominator digits)` (`None`: [`DEFAULT_MAX_SCALED_DIGITS`]).
+    pub max_scaled_digits: Option<u64>,
     /// Round detail recorded in the result.
     pub record: Record,
     /// Scenario digest.
@@ -435,22 +448,46 @@ pub fn parse_scenario(doc: &Value, model: &ParallelModel) -> Result<FractureScen
             ))
         }
     };
-    let max_equilibrium_solves = match o.get("budget") {
-        None | Some(Value::Null) => None,
+    let (max_equilibrium_solves, max_denominator_digits, max_scaled_digits) = match o.get("budget")
+    {
+        None | Some(Value::Null) => (None, None, None),
         Some(b) => {
             let bp = child(path, "budget");
             let bo = as_object(b, &bp)?;
-            check_keys(bo, &["max_equilibrium_solves"], &bp)?;
-            let mp = child(&bp, "max_equilibrium_solves");
-            let n = crate::json::nonneg_int(required(bo, "max_equilibrium_solves", &bp)?, &mp)?;
-            if n == 0 {
-                return Err(SamyaError::new(
-                    ErrorCode::Domain,
-                    mp,
-                    "the budget must allow at least one equilibrium solve",
-                ));
-            }
-            Some(n)
+            check_keys(
+                bo,
+                &[
+                    "max_equilibrium_solves",
+                    "max_denominator_digits",
+                    "max_scaled_digits",
+                ],
+                &bp,
+            )?;
+            let positive = |key: &str, what: &str| -> Result<Option<u64>> {
+                let Some(v) = bo.get(key) else {
+                    return Ok(None);
+                };
+                let kp = child(&bp, key);
+                let n = crate::json::nonneg_int(v, &kp)?;
+                if n == 0 {
+                    return Err(SamyaError::new(
+                        ErrorCode::Domain,
+                        kp,
+                        format!("the budget must allow at least one {what}"),
+                    ));
+                }
+                Ok(Some(n))
+            };
+            let digits = positive("max_denominator_digits", "digit")?;
+            let scaled = positive("max_scaled_digits", "digit")?;
+            // A budget object names at least one limit; with neither digit budget it must give the solve budget.
+            let solves = if digits.is_none() && scaled.is_none() {
+                required(bo, "max_equilibrium_solves", &bp)?;
+                positive("max_equilibrium_solves", "equilibrium solve")?
+            } else {
+                positive("max_equilibrium_solves", "equilibrium solve")?
+            };
+            (solves, digits, scaled)
         }
     };
     let record = match o.get("record").and_then(Value::as_str) {
@@ -472,6 +509,8 @@ pub fn parse_scenario(doc: &Value, model: &ParallelModel) -> Result<FractureScen
         protocol,
         overload_rule,
         max_equilibrium_solves,
+        max_denominator_digits,
+        max_scaled_digits,
         record,
         sha256: digest(doc),
     })

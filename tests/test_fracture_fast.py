@@ -7,6 +7,7 @@ protocols, both control modes, both overload rules and machine-integer overflow.
 
 from __future__ import annotations
 
+import dataclasses
 import random
 from fractions import Fraction
 from typing import Any
@@ -156,3 +157,84 @@ def test_model_wire_form_is_built_once() -> None:
     first = m.wire_json
     assert m.wire_json is first
     assert '"members":[' in first
+
+
+def _long_denominators(count: int, digits: int, seed: int = 1) -> samya.ElasticModel:
+    rng = random.Random(seed)
+    low, high = 10 ** (digits - 1), 10**digits
+    return samya.ElasticModel.parallel(
+        "long",
+        tuple(
+            samya.Member(f"m{i}", f"1/{rng.randrange(low, high)}", f"1/{rng.randrange(low, high)}")
+            for i in range(count)
+        ),
+    )
+
+
+def test_long_denominators_stop_at_the_default_digit_budget() -> None:
+    """Review #15: common denominators past 20,000 digits end ``resource_limited`` at once, naming what was
+    reached, instead of a run that grows with members times digits (50 members x 4000 digits took 115 s)."""
+    scenario = samya.LoadScenario("s", control=Control.force("1"), record=Record.SUMMARY)
+    r = samya.solve_fracture(_long_denominators(6, 4000), scenario)
+    assert r.state is samya.FractureState.RESOURCE_LIMITED
+    assert r.removed_batches == ()
+    assert r.surviving is None
+    assert r.reaction_n is None
+    assert len(r.rounds) == 0
+    budget = r.diagnostics["digit_budget"]
+    assert budget["limit"] == "max_denominator_digits"
+    assert budget["max_denominator_digits"] == 20000
+    assert budget["max_scaled_digits"] == 100_000_000
+    assert budget["reached"]["denominator_digits"]["stiffness"] > 20000
+    assert budget["reached"]["scaled_digits"] is None
+    assert r.diagnostics["equilibrium_solves"] == 0
+    assert r.diagnostics["pending_active"] == [f"m{i}" for i in range(6)]
+    assert "digit budget" in r.diagnostics["reason"]
+    doc = r.to_dict()
+    assert samya.digest({k: v for k, v in doc.items() if k != "result_sha256"}) == r.result_sha256
+    # Five such members stay inside the default and solve as before.
+    five = samya.solve_fracture(_long_denominators(5, 4000), scenario)
+    assert five.state is samya.FractureState.NO_LOAD_PATH
+    assert "digit_budget" not in five.diagnostics
+
+
+def test_caller_sets_the_digit_budgets() -> None:
+    """Both digit budgets are set per scenario; within them the history is the unbudgeted one."""
+    model = _long_denominators(3, 45)
+    plain = samya.LoadScenario("s", control=Control.force("1"))
+    unbudgeted = samya.solve_fracture(model, plain)
+    tight = dataclasses.replace(plain, max_denominator_digits=100)
+    r = samya.solve_fracture(model, tight)
+    assert r.state is samya.FractureState.RESOURCE_LIMITED
+    reached = r.diagnostics["digit_budget"]["reached"]["denominator_digits"]
+    assert r.diagnostics["digit_budget"]["limit"] == "max_denominator_digits"
+    assert reached["stiffness"] > 100
+    roomy = samya.solve_fracture(model, dataclasses.replace(plain, max_denominator_digits=1000))
+    assert roomy.state == unbudgeted.state
+    assert roomy.removed_batches == unbudgeted.removed_batches
+    assert roomy.reaction_n == unbudgeted.reaction_n
+    # Members x (stiffness digits + strength digits): 3 x (135 + 135) at most, more than 500.
+    scaled = samya.solve_fracture(model, dataclasses.replace(plain, max_scaled_digits=500))
+    assert scaled.state is samya.FractureState.RESOURCE_LIMITED
+    budget = scaled.diagnostics["digit_budget"]
+    assert budget["limit"] == "max_scaled_digits"
+    assert budget["max_scaled_digits"] == 500
+    digits = budget["reached"]["denominator_digits"]
+    assert (
+        budget["reached"]["scaled_digits"] == 3 * (digits["stiffness"] + digits["strength"]) > 500
+    )
+    again = samya.LoadScenario.from_dict(dataclasses.replace(tight, max_scaled_digits=7).to_dict())
+    assert (again.max_denominator_digits, again.max_scaled_digits) == (100, 7)
+
+
+@pytest.mark.parametrize("key", ["max_denominator_digits", "max_scaled_digits"])
+def test_digit_budgets_must_be_positive(key: str) -> None:
+    base = samya.LoadScenario("s", control=Control.force("1"))
+    if key == "max_denominator_digits":
+        scenario = dataclasses.replace(base, max_denominator_digits=0)
+    else:
+        scenario = dataclasses.replace(base, max_scaled_digits=0)
+    with pytest.raises(samya.ValidationError) as exc:
+        samya.solve_fracture(three_cables(), scenario)
+    assert exc.value.code == "validation.domain"
+    assert exc.value.path == f"/scenario/budget/{key}"
