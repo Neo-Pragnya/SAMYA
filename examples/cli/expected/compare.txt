@@ -1,6 +1,6 @@
 {
-  "baseline_sha256": "5568ea7294032fd79accf37e1a71e45c00b40ac6f7f2e6f5233843997dd324bc",
-  "candidate_sha256": "c75e428e2c0c10fbe9e447af7eaab27635265e660fc6afcb9545f4d9238a9e66",
+  "baseline_sha256": "76e600937e0386fa874739da8c9196f330d0a62e190be9387c24c831f3d2804e",
+  "candidate_sha256": "aecc19cd5b7375b1bff725a0ab7d16cb78fd6ee4e58b8f008ef61b8844a74cd4",
   "changed": [
     "recovered",
     "unmet",
@@ -51,7 +51,7 @@
   },
   "kind": "allocation-result",
   "note": "deltas are candidate minus baseline; null when either side is unknown",
-  "result_sha256": "93eba940d82756202a8c655de3cebcfee478f96b4cdfd8d60bf6786a4dd06982",
+  "result_sha256": "7e91fcceee989d89a83e88aeefa7e3b874d029c39689c4a12c596a5e77e9504f",
   "same_model": false,
   "same_scenario": true,
   "same_solver": true,

@@ -7,7 +7,7 @@ shows SAMYA refusing an edited result. It takes about fifteen minutes.
 
 ## How a result is sealed
 
-![The guide-mirror result without its result_sha256 field is written as canonical JSON: sorted keys, no spaces, ASCII only, 993 bytes. Its SHA-256 is 5568ea7294032fd79accf37e1a71e45c00b40ac6f7f2e6f5233843997dd324bc, exactly the result_sha256 it carries. model_sha256 and scenario_sha256 combine into input_sha256 82c8a001772b5c8adbd6ab747074fd2730cba1838ce27bdebca14e48e6e9eeda. Changing recovered from 15 to 16 makes samya.compare refuse the result with validation.result_digest_mismatch.](../assets/figures/seal.svg)
+![The guide-mirror result without its result_sha256 field is written as canonical JSON: sorted keys, no spaces, ASCII only, 993 bytes. Its SHA-256 is 76e600937e0386fa874739da8c9196f330d0a62e190be9387c24c831f3d2804e, exactly the result_sha256 it carries. model_sha256 and scenario_sha256 combine into input_sha256 82c8a001772b5c8adbd6ab747074fd2730cba1838ce27bdebca14e48e6e9eeda. Changing recovered from 15 to 16 makes samya.compare refuse the result with validation.result_digest_mismatch.](../assets/figures/seal.svg)
 
 1. Take the result as a JSON object and leave out the one field `result_sha256`.
 2. Write it as **canonical JSON**: keys sorted, no spaces, every non-ASCII character escaped. The same object
@@ -79,8 +79,8 @@ Run it from the `examples` folder:
 
 <!-- include: examples/expected/check_seal.txt -->
 ```text
-stored:     5568ea7294032fd79accf37e1a71e45c00b40ac6f7f2e6f5233843997dd324bc
-recomputed: 5568ea7294032fd79accf37e1a71e45c00b40ac6f7f2e6f5233843997dd324bc
+stored:     76e600937e0386fa874739da8c9196f330d0a62e190be9387c24c831f3d2804e
+recomputed: 76e600937e0386fa874739da8c9196f330d0a62e190be9387c24c831f3d2804e
 seal holds: True
 after an edit: False
 input seal holds: True

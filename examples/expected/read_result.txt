@@ -10,7 +10,7 @@ assumes: one approved fallback route; eligibility supplied by the caller
 assumes: equal cost per request; every request on the route consumes one unit of each listed shared resource
 assumes: integer rates in one unit over one frozen window
 assumes: no observation window declared in the model
-solver: samya.capacity.single-route 0.1.0
+solver: samya.capacity.single-route 0.1.1
 input_sha256:  82c8a001772b5c8adbd6ab747074fd2730cba1838ce27bdebca14e48e6e9eeda
-result_sha256: 5568ea7294032fd79accf37e1a71e45c00b40ac6f7f2e6f5233843997dd324bc
+result_sha256: 76e600937e0386fa874739da8c9196f330d0a62e190be9387c24c831f3d2804e
 JSON: 1131 characters, starts {"allocations": [{"recovered": 15, "rout

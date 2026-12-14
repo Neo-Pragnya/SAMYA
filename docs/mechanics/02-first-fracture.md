@@ -10,7 +10,7 @@ files are in [`examples/mechanics/`](../../examples/mechanics/); run the command
 
 ## The whole page in one picture
 
-![A terminal walkthrough. In examples/mechanics, samya fracture --model three-cables.json --scenario force-10.5.json --indent 2 prints a JSON record with removed_batches, result_sha256 7224a230…5cce, state no_load_path and an empty surviving list. Then python first_fracture.py prints round 1 with A at force 7/2 N against strength 3 N marked BREAKS, round 2 with B at 21/4 N marked BREAKS, state no_load_path and the same result_sha256. Last, python rope_three_strands.py shows 9 N in equilibrium, 9.6 N in equilibrium with A broken, and 10.5 N no_load_path with A then B then C broken and 0 N carried.](../assets/flows/mech-fracture-cli.svg)
+![A terminal walkthrough. In examples/mechanics, samya fracture --model three-cables.json --scenario force-10.5.json --indent 2 prints a JSON record with removed_batches, result_sha256 e5e99929…60a8, state no_load_path and an empty surviving list. Then python first_fracture.py prints round 1 with A at force 7/2 N against strength 3 N marked BREAKS, round 2 with B at 21/4 N marked BREAKS, state no_load_path and the same result_sha256. Last, python rope_three_strands.py shows 9 N in equilibrium, 9.6 N in equilibrium with A broken, and 10.5 N no_load_path with A then B then C broken and 0 N carried.](../assets/flows/mech-fracture-cli.svg)
 
 Every command and every output line in that animation is real. The test suite re-runs them and fails if the
 output changes.
@@ -125,7 +125,7 @@ fields:
       "C"
     ]
   ],
-  "result_sha256": "7224a230d0d0cb72c1aa92005fe40858186241ad815eea1c42255bf66c515cce",
+  "result_sha256": "e5e999297f3f8bf0c0925e296720e753c760423dee9ca3b4a2a4042b8dae60a8",
 ```
 
 Read the answer first, then the evidence. The fields that answer the question:
@@ -233,7 +233,7 @@ round 3 (C at `21/2` N, C removed) follow the same shape. The document ends with
   "schema": "samya.fracture-result/1",
   "solver": {
     "name": "samya.fracture.parallel",
-    "version": "0.1.0"
+    "version": "0.1.1"
   },
   "state": "no_load_path",
   "surviving": [],
@@ -323,7 +323,7 @@ surviving:       ()
 reaction_n:      0
 ledger:          applied 21/2 N, carried 0 N, unmet 21/2 N
 input_sha256:    08dd22ffad6dc9458f5e1a6ee50d304e587f696c33bf77c5f1b9e5d19f1c82e7
-result_sha256:   7224a230d0d0cb72c1aa92005fe40858186241ad815eea1c42255bf66c515cce
+result_sha256:   e5e999297f3f8bf0c0925e296720e753c760423dee9ca3b4a2a4042b8dae60a8
 ```
 
 The digests are the ones the command line printed. The Python function and the `samya` command call the same
@@ -422,8 +422,9 @@ Two mistakes that do not raise an error:
   JSON file above states `protocol` and `overload_rule`, and so does `first_fracture.py`, which is why their
   digests match. Leave both out in Python (they default to the same `batch` and `strict`) and the cascade is
   the same, but the scenario digest, and with it `input_sha256` and `result_sha256`, is different: in a run
-  without them, `input_sha256` began `9d3f51c5` instead of `08dd22ff`. Write the same fields when you mean to
-  compare digests.
+  without them, `input_sha256` begins `9d3f51c5` instead of `08dd22ff`
+  ([`examples/mechanics/digests_as_written.py`](../../examples/mechanics/digests_as_written.py) runs both). Write
+  the same fields when you mean to compare digests.
 
 ## Where this applies
 

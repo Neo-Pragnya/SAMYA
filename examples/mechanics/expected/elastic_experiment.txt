@@ -1,5 +1,5 @@
 treatment: valid
-  run_id:               2c89ef1791e70947...
+  run_id:               260a0445febf3e10...
   broken_bonds:         9
   duplicated vertices:  5
   connected_components: 1
@@ -7,7 +7,7 @@ treatment: valid
   tracers kept:         400 of 400
   largest node move:    0.2119 m
 zero crowding: valid
-  run_id:               e161ce66a531c5a8...
+  run_id:               9639403c6d547bdd...
   broken_bonds:         0
   duplicated vertices:  0
   connected_components: 1
@@ -15,7 +15,7 @@ zero crowding: valid
   tracers kept:         400 of 400
   largest node move:    0.0000 m
 no fracture: valid
-  run_id:               201f47ab74a71cf0...
+  run_id:               274067e869721e13...
   broken_bonds:         0
   duplicated vertices:  0
   connected_components: 1
@@ -23,7 +23,7 @@ no fracture: valid
   tracers kept:         400 of 400
   largest node move:    0.0238 m
 bonds broken in the treatment: a00004_00004, a00005_00004, a00007_00003, b00004_00003, b00006_00003, b00007_00002, b00008_00004, h00006_00001, h00006_00004
-display of 2c89ef1791e70947... (display_sensitivity)
+display of 260a0445febf3e10... (display_sensitivity)
   bandwidth 0.15 m: 22 mode(s)
   bandwidth 0.6 m: 1 mode(s)
   bandwidth 2.0 m: 1 mode(s)

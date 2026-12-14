@@ -139,7 +139,7 @@ A **manifest** is the frozen description of one experiment. This one is in the r
 The same manifest runs from the command line. The walkthrough below shows the real command and its real output,
 then the Python script that follows.
 
-![A terminal changes into examples/mechanics and runs samya elastic --manifest crowding-50.json --indent 2. The JSON output, shortened, lists the broken bonds starting with a00004_00004, connected_components 1, run_id 2c89ef1791e70947104b63edaf303f722b3992e4d52f6c28929bf852061378f1, schema samya.elastic-run/1 and status valid. Then python elastic_experiment.py prints treatment: valid, 9 broken bonds, zero crowding valid with 0 broken bonds, and a display with 22, 1 and 1 modes at bandwidths 0.15, 0.6 and 2.0 m, and mode_count_varies True.](../assets/flows/mech-elastic-cli.svg)
+![A terminal changes into examples/mechanics and runs samya elastic --manifest crowding-50.json --indent 2. The JSON output, shortened, lists the broken bonds starting with a00004_00004, connected_components 1, run_id 260a0445febf3e107fca83909bfe1c00e8154b758e8ef3c884e4c1cfe35520e4, schema samya.elastic-run/1 and status valid. Then python elastic_experiment.py prints treatment: valid, 9 broken bonds, zero crowding valid with 0 broken bonds, and a display with 22, 1 and 1 modes at bandwidths 0.15, 0.6 and 2.0 m, and mode_count_varies True.](../assets/flows/mech-elastic-cli.svg)
 
 ## The script
 
@@ -225,7 +225,7 @@ print(f"  mode_count_varies: {display.mode_count_varies}")
 <!-- include: examples/mechanics/expected/elastic_experiment.txt -->
 ```text
 treatment: valid
-  run_id:               2c89ef1791e70947...
+  run_id:               260a0445febf3e10...
   broken_bonds:         9
   duplicated vertices:  5
   connected_components: 1
@@ -233,7 +233,7 @@ treatment: valid
   tracers kept:         400 of 400
   largest node move:    0.2119 m
 zero crowding: valid
-  run_id:               e161ce66a531c5a8...
+  run_id:               9639403c6d547bdd...
   broken_bonds:         0
   duplicated vertices:  0
   connected_components: 1
@@ -241,7 +241,7 @@ zero crowding: valid
   tracers kept:         400 of 400
   largest node move:    0.0000 m
 no fracture: valid
-  run_id:               201f47ab74a71cf0...
+  run_id:               274067e869721e13...
   broken_bonds:         0
   duplicated vertices:  0
   connected_components: 1
@@ -249,7 +249,7 @@ no fracture: valid
   tracers kept:         400 of 400
   largest node move:    0.0238 m
 bonds broken in the treatment: a00004_00004, a00005_00004, a00007_00003, b00004_00003, b00006_00003, b00007_00002, b00008_00004, h00006_00001, h00006_00004
-display of 2c89ef1791e70947... (display_sensitivity)
+display of 260a0445febf3e10... (display_sensitivity)
   bandwidth 0.15 m: 22 mode(s)
   bandwidth 0.6 m: 1 mode(s)
   bandwidth 2.0 m: 1 mode(s)
@@ -259,7 +259,7 @@ display of 2c89ef1791e70947... (display_sensitivity)
 | Line | Field | What it tells you |
 |---|---|---|
 | `treatment: valid` | `run.status` | Equilibrium was reached and no triangle turned inside out. Read this first. |
-| `run_id: 2c89ef1791e70947...` | `run.run_id` | A SHA-256 digest of the manifest together with the solver's name and version. Change any setting and it changes. The three runs have three different IDs because their manifests differ. |
+| `run_id: 260a0445febf3e10...` | `run.run_id` | A SHA-256 digest of the manifest together with the solver's name and version. Change any setting and it changes. The three runs have three different IDs because their manifests differ. |
 | `broken_bonds: 9` | `run.broken_bonds` | Nine bonds were overloaded and broke during the cascade. |
 | `duplicated vertices: 5` | `duplicated_vertices` | Five nodes lie on a tear and were split into two copies each. |
 | `connected_components: 1` | `run.connected_components` | The tears did not cut the lattice into separate pieces. |
@@ -269,7 +269,7 @@ display of 2c89ef1791e70947... (display_sensitivity)
 | `zero crowding: valid` ... `0.0000 m` | the first control | With no push, nothing breaks and nothing moves. This checks the solver and the mesh on their own. |
 | `no fracture: valid` ... `0.0238 m` | the second control | With the same push but unbreakable bonds, the lattice stretches smoothly: no tears and a much smaller largest move. |
 | `bonds broken in the treatment: ...` | `treatment.broken_bonds` | The IDs of the nine broken bonds, sorted. The next section explains the names. |
-| `display of 2c89ef1791e70947... (display_sensitivity)` | `display.run_id`, `display.result_kind` | The display names the run it read, and labels itself a display-sensitivity result. |
+| `display of 260a0445febf3e10... (display_sensitivity)` | `display.run_id`, `display.result_kind` | The display names the run it read, and labels itself a display-sensitivity result. |
 | `bandwidth 0.15 m: 22 mode(s)` and the next two lines | `display.bandwidths_m`, `display.modes` | The same tracers show 22 peaks with narrow bumps and 1 peak with wider ones. |
 | `mode_count_varies: True` | `display.mode_count_varies` | The mode count changed with the bandwidth. Any claim about "clusters" has to say which bandwidth it used. |
 
@@ -299,11 +299,39 @@ for horizontal and vertical bonds, and `d` and `e` for the two diagonals.)
 
 `run.to_dict()` is the sealed JSON document; the `ElasticRun` object gives the same data as attributes. The
 values quoted here are from the treatment run above.
+[`examples/mechanics/elastic_fields.py`](../../examples/mechanics/elastic_fields.py) prints them; the check
+re-runs it:
+
+<!-- include: examples/mechanics/expected/elastic_fields.txt -->
+```text
+schema:            samya.elastic-run/1
+run_id:            260a0445febf3e107fca83909bfe1c00e8154b758e8ef3c884e4c1cfe35520e4
+experiment_id:     crowding-50
+manifest_sha256:   f01a7813bdb20823e960deaae25e540da9185fff097b8e743b2fbd5bdc3df62f
+lattice_sha256:    98eec6ad0c1da3fdd2a893597ffeea81d541d2f41ae0120dd8bb98f8fef122de
+status:            valid
+broken_bonds:      9
+pruned_bonds:      0
+duplicated:        5, copies {'copies': 2, 'node': 'n00005_00003'}
+components:        1
+inverted:          0
+recovery:          applied False, excluded_tracers 0, excluded_mass -0.0
+mass:              initial 1.0, assigned == 1: False, retained == 1: False, within 1e-12 of 1: True
+geometry:          max_node_displacement_m 0.2119 (4 decimals), within_tolerance False
+equilibrium:       equilibrium, free residual below tolerance: True, tolerance_N 2e-09
+result_sha256:     5d45ad1e8e6c852e249ebda16400a9634856c201c55500cb5800df645af0b378
+```
+
+The table shortens digests to their first 8 and last 4 hex digits. Values with many decimal places
+(`0.9999999999999897`, `0.21186624952322106`, `3.821512550850059e-12`, 43 Newton steps) come from one run on an
+Apple M3 (arm64). Network solves use floating point and are not promised bit-identical across processor types
+([ADR 0002](../adr/0002-network-solver.md)), so the last digits can differ on your machine; the example above
+prints them rounded or compared, which is the same everywhere.
 
 | Field | Treatment value | Meaning |
 |---|---|---|
 | `schema` | `samya.elastic-run/1` | The document type and version. |
-| `run_id` | `2c89ef17…78f1` | Digest of the manifest and the solver version (`solver`: `samya.elastic.tracer_lattice` and the SAMYA version that ran). The name of this run. |
+| `run_id` | `260a0445…20e4` | Digest of the manifest and the solver version (`solver`: `samya.elastic.tracer_lattice` and the SAMYA version that ran). The name of this run. |
 | `experiment_id` | `crowding-50` | The name you gave the manifest. It is not unique: all three runs above share it. |
 | `manifest_sha256` | `f01a7813…f62f` | Digest of the manifest alone. |
 | `lattice_sha256` | `98eec6ad…22de` | Digest of the expanded lattice. Both controls use the same lattice, so they share it. |
@@ -322,7 +350,7 @@ values quoted here are from the treatment run above.
 | `controls` | `crowding_pressure_N 50.0`, `fracture_enabled true`, `zero_crowding false`, `nx 10`, `ny 10`, `seed 5`, `spacing_m 1.0`, `supports perimeter` | The settings that tell a treatment from a control, copied into the run so a reader does not need the manifest. |
 | `tracers` | columns `id`, `initial_m`, `transformed_m`, `retained`, `mass`, `triangle`, `weights` | One row per tracer: its fixed ID (`t0000000` …), where it started, where it ended, whether it is kept, its mass, the triangle it belongs to and its three position weights inside that triangle. The attributes `tracer_ids`, `initial_m`, `transformed_m` and `retained` give the main columns directly. |
 | `assumptions` | four sentences | What the run takes as given, for example that "crowding is a static nodal load proportional to interpolated tracer mass, pointing away from the centre of mass". |
-| `result_sha256` | `60d18790…4093` | Digest of the whole sealed document. The display checks the run against it before reading. |
+| `result_sha256` | `5d45ad1e…b378` | Digest of the whole sealed document. The display checks the run against it before reading. |
 
 Two values look odd and are worth saying plainly:
 
@@ -455,9 +483,10 @@ is still `invalid` for `no_load_path`, even though it excludes 29 tracers.
 - **Expecting `within_tolerance` to be `true` for a treatment.** It only matters for zero crowding.
 - **Expecting mass sums to be exactly 1.** They are floating point; see `mass.retained` above.
 - **Comparing run IDs of manifests written differently.** The manifest is hashed as written. The no-fracture
-  control built in Python writes `"fracture": {"enabled": false}` and gets `run_id` `201f47ab…`. The same
+  control built in Python writes `"fracture": {"enabled": false}` and gets `run_id` `274067e8…`. The same
   control made by editing `crowding-50.json` to `"enabled": false`, with its `protocol` and `overload_rule`
-  left in, gets `886a8322…`, although nothing breaks in either. Write manifests one way, for example always
+  left in, gets `0b092110…`, although nothing breaks in either
+  ([`examples/mechanics/digests_as_written.py`](../../examples/mechanics/digests_as_written.py) runs both). Write manifests one way, for example always
   from Python or always from one template.
 
 ## Where this applies

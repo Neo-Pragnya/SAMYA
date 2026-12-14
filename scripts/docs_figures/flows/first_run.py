@@ -40,7 +40,7 @@ SPECS = [
                 "captured": "a clean pip install in a new venv on macOS arm64, Python 3.13, 2026-12-13; it needs "
                 "the network, so the check does not re-run it",
             },
-            {"cmd": "samya --version", "step": 1, "out": ["samya 0.1.0"]},
+            {"cmd": "samya --version", "step": 1, "out": ["samya 0.1.1"]},
             {"cmd": "cd examples", "step": 2},
             {
                 "cmd": "python first_run.py",
@@ -52,7 +52,7 @@ SPECS = [
                     "unmet:      15 reads/min",
                     {"text": "limited by: route_capacity 'mirror', 15 available", "tone": "accent"},
                     "input:      82c8a001772b5c8adbd6ab747074fd2730cba1838ce27bdebca14e48e6e9eeda",
-                    "result:     5568ea7294032fd79accf37e1a71e45c00b40ac6f7f2e6f5233843997dd324bc",
+                    "result:     76e600937e0386fa874739da8c9196f330d0a62e190be9387c24c831f3d2804e",
                 ],
                 "pause": 1.6,
             },

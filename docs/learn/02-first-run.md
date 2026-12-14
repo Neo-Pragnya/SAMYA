@@ -45,7 +45,7 @@ samya --version
 
 <!-- include: examples/cli/expected/version.txt -->
 ```text
-samya 0.1.0
+samya 0.1.1
 ```
 
 If your shell says `samya: command not found`, the folder where pip puts commands is not on your PATH. Run
@@ -124,7 +124,7 @@ recovered:  15 reads/min
 unmet:      15 reads/min
 limited by: route_capacity 'mirror', 15 available
 input:      82c8a001772b5c8adbd6ab747074fd2730cba1838ce27bdebca14e48e6e9eeda
-result:     5568ea7294032fd79accf37e1a71e45c00b40ac6f7f2e6f5233843997dd324bc
+result:     76e600937e0386fa874739da8c9196f330d0a62e190be9387c24c831f3d2804e
 ```
 
 | Line | Field | What it tells you |

@@ -1,0 +1,16 @@
+schema:            samya.elastic-run/1
+run_id:            260a0445febf3e107fca83909bfe1c00e8154b758e8ef3c884e4c1cfe35520e4
+experiment_id:     crowding-50
+manifest_sha256:   f01a7813bdb20823e960deaae25e540da9185fff097b8e743b2fbd5bdc3df62f
+lattice_sha256:    98eec6ad0c1da3fdd2a893597ffeea81d541d2f41ae0120dd8bb98f8fef122de
+status:            valid
+broken_bonds:      9
+pruned_bonds:      0
+duplicated:        5, copies {'copies': 2, 'node': 'n00005_00003'}
+components:        1
+inverted:          0
+recovery:          applied False, excluded_tracers 0, excluded_mass -0.0
+mass:              initial 1.0, assigned == 1: False, retained == 1: False, within 1e-12 of 1: True
+geometry:          max_node_displacement_m 0.2119 (4 decimals), within_tolerance False
+equilibrium:       equilibrium, free residual below tolerance: True, tolerance_N 2e-09
+result_sha256:     5d45ad1e8e6c852e249ebda16400a9634856c201c55500cb5800df645af0b378

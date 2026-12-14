@@ -16,7 +16,7 @@ samya [--version] {capacity,fracture,members,compare,capacity-many,logistics,com
 `FILE` may be `-` for stdin. `--indent N` pretty-prints; the default is compact JSON. Error objects are always
 one compact line, whatever `--indent` says.
 
-![A terminal in examples/cli runs samya capacity --model mirror-model.json --scenario outage.json --indent 2; the result shows status partial, recovered 15, unmet 15, limiting route_capacity mirror with 15 available, and result_sha256 5568ea72…24bc.](../assets/flows/cli-capacity.svg)
+![A terminal in examples/cli runs samya capacity --model mirror-model.json --scenario outage.json --indent 2; the result shows status partial, recovered 15, unmet 15, limiting route_capacity mirror with 15 available, and result_sha256 76e60093…804e.](../assets/flows/cli-capacity.svg)
 
 Every command in [`examples/cli/`](../../examples/cli/) is re-run by `make examples-check` against its saved
 output in `examples/cli/expected/`. [Learn 9](../learn/09-command-line.md) walks through them.

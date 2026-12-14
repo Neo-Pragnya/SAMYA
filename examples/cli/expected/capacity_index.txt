@@ -27,13 +27,13 @@
   "model_id": "guide-mirror",
   "model_sha256": "c4be18d5760f4910daf970d1a316568503003719ee559068344d02fcb13356a1",
   "recovered": 6,
-  "result_sha256": "c75e428e2c0c10fbe9e447af7eaab27635265e660fc6afcb9545f4d9238a9e66",
+  "result_sha256": "aecc19cd5b7375b1bff725a0ab7d16cb78fd6ee4e58b8f008ef61b8844a74cd4",
   "scenario_id": "primary-lost",
   "scenario_sha256": "1c5769907e6ee8a708c0adcbfe677b23dd23118ef1ceaa62136a5daa29ac81a7",
   "schema": "samya.allocation-result/1",
   "solver": {
     "name": "samya.capacity.single-route",
-    "version": "0.1.0"
+    "version": "0.1.1"
   },
   "status": "partial",
   "unit": "reads/min",

@@ -13,7 +13,7 @@ beginner version, and [network fracture](../concepts/network-fracture.md) explai
 
 ## In one picture
 
-![A 10 x 10 triangulated spring lattice, held all round its edge, with bond strengths between 1 and 8 N (seed 11) and 400 tracers (seed 5) under a crowding load of 50 N. In the treatment run 9 bonds broke and 5 vertices were duplicated along the tears; the status is valid. A table compares the run with its controls: treatment valid, 9 broken, largest node move 0.2119 m; zero crowding valid, 0 broken, 0.0000 m; no fracture valid, 0 broken, 0.0238 m. Only the treatment tears. The same saved run displayed at three bandwidths gives 22 modes at 0.15 m, 1 mode at 0.6 m and 1 mode at 2.0 m, with result_kind display_sensitivity: a mode seen at one bandwidth and not another is a property of the display. run_id 2c89ef1791e70947…, tracers kept 400 of 400, connected components 1, equilibrium state equilibrium.](../assets/figures/mech-elastic-experiment.svg)
+![A 10 x 10 triangulated spring lattice, held all round its edge, with bond strengths between 1 and 8 N (seed 11) and 400 tracers (seed 5) under a crowding load of 50 N. In the treatment run 9 bonds broke and 5 vertices were duplicated along the tears; the status is valid. A table compares the run with its controls: treatment valid, 9 broken, largest node move 0.2119 m; zero crowding valid, 0 broken, 0.0000 m; no fracture valid, 0 broken, 0.0238 m. Only the treatment tears. The same saved run displayed at three bandwidths gives 22 modes at 0.15 m, 1 mode at 0.6 m and 1 mode at 2.0 m, with result_kind display_sensitivity: a mode seen at one bandwidth and not another is a property of the display. run_id 260a0445febf3e10…, tracers kept 400 of 400, connected components 1, equilibrium state equilibrium.](../assets/figures/mech-elastic-experiment.svg)
 
 The words used below:
 
@@ -102,7 +102,7 @@ print(f"  mode_count_varies: {display.mode_count_varies}")
 <!-- include: examples/mechanics/expected/elastic_experiment.txt -->
 ```text
 treatment: valid
-  run_id:               2c89ef1791e70947...
+  run_id:               260a0445febf3e10...
   broken_bonds:         9
   duplicated vertices:  5
   connected_components: 1
@@ -110,7 +110,7 @@ treatment: valid
   tracers kept:         400 of 400
   largest node move:    0.2119 m
 zero crowding: valid
-  run_id:               e161ce66a531c5a8...
+  run_id:               9639403c6d547bdd...
   broken_bonds:         0
   duplicated vertices:  0
   connected_components: 1
@@ -118,7 +118,7 @@ zero crowding: valid
   tracers kept:         400 of 400
   largest node move:    0.0000 m
 no fracture: valid
-  run_id:               201f47ab74a71cf0...
+  run_id:               274067e869721e13...
   broken_bonds:         0
   duplicated vertices:  0
   connected_components: 1
@@ -126,7 +126,7 @@ no fracture: valid
   tracers kept:         400 of 400
   largest node move:    0.0238 m
 bonds broken in the treatment: a00004_00004, a00005_00004, a00007_00003, b00004_00003, b00006_00003, b00007_00002, b00008_00004, h00006_00001, h00006_00004
-display of 2c89ef1791e70947... (display_sensitivity)
+display of 260a0445febf3e10... (display_sensitivity)
   bandwidth 0.15 m: 22 mode(s)
   bandwidth 0.6 m: 1 mode(s)
   bandwidth 2.0 m: 1 mode(s)
@@ -187,7 +187,7 @@ for bandwidth, modes in zip(display.bandwidths_m, display.modes, strict=True):
 print(f"  mode_count_varies: {display.mode_count_varies}")
 ```
 
-The display keeps the run's ID (`2c89ef1791e70947...` above), has `result_kind` `display_sensitivity`, and
+The display keeps the run's ID (`260a0445febf3e10...` above), has `result_kind` `display_sensitivity`, and
 gives one mode count per bandwidth: 22, 1 and 1 for 0.15, 0.6 and 2.0 m, so `mode_count_varies` is `True`.
 
 At most 16 bandwidths per display; `grid` is 8 to 512 (default 64). The cost is tracers x grid² per bandwidth
@@ -216,7 +216,7 @@ out of the transformed data and records the rule's use (`recovery.applied`, `exc
 From the command line: `samya elastic --manifest m.json > run.json`, then
 `samya elastic-display --run run.json --display d.json` with `d.json` holding `{"bandwidths_m": [...]}`.
 
-![A terminal in examples/mechanics runs samya elastic --manifest crowding-50.json --indent 2 and prints the run, with broken_bonds starting a00004_00004, connected_components 1, run_id 2c89ef1791e70947104b63edaf303f722b3992e4d52f6c28929bf852061378f1, schema samya.elastic-run/1 and status valid. It then runs python elastic_experiment.py: treatment valid with 9 broken bonds, zero crowding valid with 0, and the display of the same run_id at bandwidths 0.15, 0.6 and 2.0 m with 22, 1 and 1 modes, mode_count_varies True.](../assets/flows/mech-elastic-cli.svg)
+![A terminal in examples/mechanics runs samya elastic --manifest crowding-50.json --indent 2 and prints the run, with broken_bonds starting a00004_00004, connected_components 1, run_id 260a0445febf3e107fca83909bfe1c00e8154b758e8ef3c884e4c1cfe35520e4, schema samya.elastic-run/1 and status valid. It then runs python elastic_experiment.py: treatment valid with 9 broken bonds, zero crowding valid with 0, and the display of the same run_id at bandwidths 0.15, 0.6 and 2.0 m with 22, 1 and 1 modes, mode_count_varies True.](../assets/flows/mech-elastic-cli.svg)
 
 The manifest file of that walkthrough is
 [`examples/mechanics/crowding-50.json`](../../examples/mechanics/crowding-50.json), the JSON form of the

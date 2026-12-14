@@ -32,7 +32,7 @@ SPECS = [
                     '  "removed_batches": [',
                     "…",
                     {
-                        "text": '  "result_sha256": "7224a230d0d0cb72c1aa92005fe40858186241ad815eea1c42255bf66c515cce",',
+                        "text": '  "result_sha256": "e5e999297f3f8bf0c0925e296720e753c760423dee9ca3b4a2a4042b8dae60a8",',
                         "tone": "accent",
                     },
                     "…",
@@ -64,7 +64,7 @@ SPECS = [
                     {"text": "state:           no_load_path", "tone": "err"},
                     "…",
                     {
-                        "text": "result_sha256:   7224a230d0d0cb72c1aa92005fe40858186241ad815eea1c42255bf66c515cce",
+                        "text": "result_sha256:   e5e999297f3f8bf0c0925e296720e753c760423dee9ca3b4a2a4042b8dae60a8",
                         "tone": "accent",
                     },
                 ],

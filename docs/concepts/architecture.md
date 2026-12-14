@@ -32,7 +32,7 @@ samya-core           pure Rust library                               (crates/sam
 
 ## Digests
 
-![The guide-mirror result without its result_sha256 field is written as canonical JSON, 993 bytes. Its SHA-256 is 5568ea7294032fd79accf37e1a71e45c00b40ac6f7f2e6f5233843997dd324bc, the result_sha256 it carries. model_sha256 and scenario_sha256 combine into input_sha256 82c8a001772b5c8adbd6ab747074fd2730cba1838ce27bdebca14e48e6e9eeda. Changing recovered from 15 to 16 makes samya.compare refuse the result with validation.result_digest_mismatch.](../assets/figures/seal.svg)
+![The guide-mirror result without its result_sha256 field is written as canonical JSON, 993 bytes. Its SHA-256 is 76e600937e0386fa874739da8c9196f330d0a62e190be9387c24c831f3d2804e, the result_sha256 it carries. model_sha256 and scenario_sha256 combine into input_sha256 82c8a001772b5c8adbd6ab747074fd2730cba1838ce27bdebca14e48e6e9eeda. Changing recovered from 15 to 16 makes samya.compare refuse the result with validation.result_digest_mismatch.](../assets/figures/seal.svg)
 
 [`examples/check_seal.py`](../../examples/check_seal.py) checks a saved result with the standard library and
 then with SAMYA; [learn 8](../learn/08-checking-a-seal.md) explains each step.

@@ -1,7 +1,7 @@
 {
   "id": "logistics",
   "title": "Step through an on-time shipment",
-  "intro": "Pick an input, then step through how SAMYA decides what arrives by the deadline. Every number is from a real run of samya.solve_logistics (0.1.0) on the cancelled-flight model.",
+  "intro": "Pick an input, then step through how SAMYA decides what arrives by the deadline. Every number is from a real run of samya.solve_logistics (0.1.1) on the cancelled-flight model.",
   "source": "scripts/docs_figures/data_logistics.py",
   "scenarios": [
     {
@@ -279,7 +279,7 @@
             ],
             [
               "result_sha256",
-              "81e605b05aeac4653375528a3c2dabef35edae40d57c7a3dd500c4ba4bde2f63"
+              "72aca8202fbbdb9d0c4e0e7db78c12a56180488aafd60adb170e05a684b4d2f1"
             ]
           ],
           "verdict": {
@@ -546,7 +546,7 @@
             ],
             [
               "result_sha256",
-              "e7c192f0acd68ec9d86e0099951fdb237384ff47c5b1beb74349a57d456d6f22"
+              "6ca6f78b32321d0b61fcf3b2b1dd2ea908a058ffc997cb774d045674585e19ee"
             ]
           ],
           "verdict": {
@@ -843,7 +843,7 @@
             ],
             [
               "result_sha256",
-              "8715bddce9aae127a199474b3492551bf5875d9c047b2ffeb63f8a446a185071"
+              "72d5963d252922d16858fd415126830ae777632ae5d796e848c4bcafe232264f"
             ]
           ],
           "verdict": {
@@ -1074,7 +1074,7 @@
             ],
             [
               "result_sha256",
-              "62bda4f5209aed81bb1dc6aa28265558b64fb2f983ab12d77a32507e828141f4"
+              "6e659759a64faa1aeb8e4953cd2cf7cba2c2aca54ab27c493bb5682af847ce5b"
             ]
           ],
           "verdict": {
@@ -1353,7 +1353,7 @@
             ],
             [
               "result_sha256",
-              "aaeb571aa12d6d97b25d8ee4345fb5b557e7dbef6f50c6dc127652ff169a4353"
+              "16f4138b19de7c0801adcdaa71d5333c79986c68083f9c563b889b2d0323dc4b"
             ]
           ],
           "verdict": {
