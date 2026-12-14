@@ -12,7 +12,8 @@ in sentences. Two functions keep those honest:
   the whole digest, a prefix (``2c89ef1791e70947...``) or a prefix and suffix (``2c89ef17…78f1``).
 
 A digest is a run of at least 8 lowercase hex characters with a letter and a digit in it, not part of a longer
-word or number. Shortened forms end in ``…`` or ``...``.
+word or number. Shortened forms end in ``…`` or ``...``, or put one between a head of 4 or more digits and a
+4-digit tail (``5568…24bc``).
 """
 
 from __future__ import annotations
@@ -34,13 +35,21 @@ BACKING = (
 )
 PROSE = ("docs/**/*.md", "README.md")
 
-TOKEN = re.compile(r"(?<![0-9A-Za-z.\-+])([0-9a-f]{8,64})(…|\.\.\.)?([0-9a-f]{4})?(?![0-9A-Za-z])")
+# A head of 4 to 7 hex digits counts only with an ellipsis and a tail (``5568…24bc``); see _written.
+TOKEN = re.compile(r"(?<![0-9A-Za-z.\-+])([0-9a-f]{4,64})(…|\.\.\.)?([0-9a-f]{4})?(?![0-9A-Za-z])")
 FULL = re.compile(r"(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])")
 HEXRUN = re.compile(r"[0-9a-f]{8,}")
 
 
 def _is_digest(text: str) -> bool:
     return bool(re.search("[a-f]", text) and re.search("[0-9]", text))
+
+
+def _written(head: str, tail: str | None) -> bool:
+    """Whether a TOKEN match is a written digest: 8+ digits, or a shorter head with an ellipsis and a tail."""
+    if len(head) < 8 and not tail:
+        return False
+    return _is_digest(head + (tail or ""))
 
 
 def _prose_files() -> list[Path]:
@@ -67,7 +76,7 @@ def unbacked_digests() -> list[str]:
         for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             for m in TOKEN.finditer(line):
                 head, _, tail = m.groups()
-                if not _is_digest(head):
+                if not _written(head, tail):
                     continue
                 if tail:
                     ok = any(h.startswith(head) and h.endswith(tail) for h in fulls)
@@ -124,7 +133,7 @@ def refresh_prose(pairs: dict[str, str]) -> list[str]:
 
         def swap(m: re.Match[str]) -> str:
             head, ell, tail = m.groups()
-            if not _is_digest(head):
+            if not _written(head, tail):
                 return m.group(0)
             new = _replacement(head, tail, pairs)
             if new is None:
