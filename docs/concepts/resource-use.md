@@ -1,9 +1,10 @@
 # Resource use
 
-SAMYA checks every input for validity, and it caps the inputs whose size a few bytes of request could blow up.
-It does not put a time or memory budget on every solver. If your program passes untrusted input to SAMYA, set your
-own limits as well: a process memory limit, a time limit, and limits on the number of members, arcs, routes and
-digits you accept.
+SAMYA checks every input for validity, caps the inputs whose size a few bytes of request could blow up, and gives
+each solver whose work can grow faster than its input a work budget. A budget that runs out gives a
+`resource_limited` result, not an error. The budgets bound work per request, not the size of the request: if your
+program passes untrusted input to SAMYA, set your own limits as well: a process memory limit, a time limit, and
+limits on the number of members, arcs, routes and digits you accept.
 
 All figures were measured on one machine (Apple M3 Ultra, Python 3.12, release build). The scripts are in the
 review workbench, not in `benchmarks/`; treat them as orders of magnitude.
@@ -19,15 +20,32 @@ review workbench, not in `benchmarks/`; treat them as orders of magnitude.
 | Exact decimal text | at most 4096 characters, exponents at most 4096 | The size of each exact number. |
 | JSON nesting | 128 levels | The parser's own limit. |
 
-## Costs with no budget
+## Work budgets
+
+| Solver | Budget (scenario field, default) | When it runs out |
+|---|---|---|
+| Multi-route search | `max_search_nodes`, 10^6 search nodes | `resource_limited` with the incumbent and `bounds`; `search` gives the nodes used |
+| Exact parallel fracture, when a number outgrows 128-bit integers | `budget.max_denominator_digits`, 20,000 decimal digits per common denominator; `budget.max_scaled_digits`, 10^8 = members × (stiffness + strength denominator digits) | `resource_limited` before the first solve; `diagnostics.digit_budget` names the budget and the digits reached |
+| Logistics (both flow solves together) | `max_flow_work`, 10^8 arcs examined by the shortest-path searches | `resource_limited` with `bounds` (the flow reached, and the supply); `budget` gives the work done |
+| Network equilibrium and cascades | iteration, line-search and solve limits | `resource_limited` |
+
+Measured with the defaults (release build, same machine):
+
+| Case | Before 0.1.1 | 0.1.1 |
+|---|---|---|
+| Exact fracture, 4000-digit stiffness and strength denominators | 5 members 0.18 s, 50 members 115 s | 5 members 0.28 s (inside the budget); 6 to 50 members `resource_limited` in 0.05 s |
+| Logistics, N unit-capacity arcs into one facility | 2,000 arcs 0.4 s, 20,000 arcs 52 s | 2,000 arcs 0.4 s; 6,000 arcs `resource_limited` after 2.4 s, 20,000 arcs after 3.1 s |
+| Multi-route, two routes with different costs, demand D (2·D + 2 nodes) | D = 10^6: `resource_limited` | unchanged: D = 10^6 stops at the node budget in 0.014 s |
+
+The exact-fracture machine-integer run is not budgeted: its numbers fit 128 bits, so its cost per member is bounded
+and the input pays for it. The multi-route time per search node grows with the number of routes (10^6 nodes: about
+1.7 s with 800 routes, 6.4 s with 3,200).
+
+## Costs that grow with the request
 
 | Case | Measured | Grows with |
 |---|---|---|
-| Exact parallel fracture with long rational inputs | 4000-digit stiffness denominators: 5 members 0.18 s, 10 members 1.2 s, 20 members 8.4 s, 50 members 115 s (20 MB result) | Members × digits per member: the common denominators are least common multiples over all members. |
-| Logistics (min-cost max-flow) | N unit-capacity arcs into one facility: 2,000 arcs 0.4 s, 20,000 arcs 52 s | Roughly N²: one shortest-path search per augmenting path. |
-| Multi-route search with costs | two routes with different costs: 2·D + 2 search nodes for demand D; D = 10^6 exhausts the default budget of 10^6 nodes and returns `resource_limited` (with equal bounds) | Demand. Without costs the same problem takes 3 nodes. |
-| Batch capacity with sealed rows | 10^6 rows: 3.7 GB peak memory with `seal=True` (the default), 139 MB with `seal=False` | Rows × about 1.1 KB of sealed text, held more than once while crossing into Python. |
-| Geometry with crafted vertex names | 40,000 names chosen to collide in the name table: 2.8 s, against 0.04 s for ordinary names | Quadratic in colliding names. |
+| Batch capacity with sealed rows | 10^6 rows: 1.27 GB peak memory with `seal=True` (the default; 3.73 GB before 0.1.1), 143 MB with `seal=False` | Rows × about 1.1 KB of sealed text, now held about once while crossing into Python. |
 
-The multi-route search has a node budget (`max_search_nodes`, default 10^6) and the network solvers have
-iteration and solve budgets. When a budget runs out, the result is `resource_limited`; it is not an error.
+Geometry vertex names no longer have a crafted worst case: the name index uses the standard library's randomly keyed
+hasher (before 0.1.1, 40,000 names chosen to collide took 2.8 s, against 0.04 s for ordinary names).

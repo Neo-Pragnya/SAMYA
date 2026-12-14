@@ -72,7 +72,13 @@ lists the unknowns in `unresolved_inputs`. Different totals give status `unknown
 
 ## Statuses
 
-`complete` (everything on time), `partial`, `unknown`.
+`complete` (everything on time), `partial`, `unknown`, `resource_limited`.
+
+The flow solves count the arcs their shortest-path searches examine. The scenario's `max_flow_work` (default
+10^8) caps that count over both solves; once it is passed no new search starts, and the result is
+`resource_limited` with `decided_by: "work_budget"`. Its `bounds` hold the flow reached so far (at least) and
+the total supply (at most), `budget` gives `max_flow_work` and `work_done`, and the plan fields (`on_time`,
+`flows`, `cost.total`) are `null`. Unknown inputs are then listed in `missing_inputs`.
 
 ## Example
 

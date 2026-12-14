@@ -83,9 +83,10 @@ Open:
 - **Duplicated vertices** separate only in reconstruction; the network solve keeps one position per node. A
   solve on the split mesh would let the two sides of a tear move apart physically.
 - **`compare` for member reports** is not implemented.
-- **Exact fracture with long denominators** has no size budget: the common denominators grow with the number of
-  members times the digits per member (measured costs in `docs/concepts/resource-use.md`). Logistics and the
-  costed multi-route search have no time budget either; the same page gives their costs.
+- **Exact fracture with long denominators** grows with the number of members times the digits per member (the
+  common denominators). 0.1.1 bounds it with digit budgets, and logistics with a flow work budget; past either the
+  result is `resource_limited` (`docs/concepts/resource-use.md`). A solve that finishes inside them still costs
+  more than linear time in the digits.
 
 ## Questions for the specification owner
 

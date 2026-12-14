@@ -61,7 +61,7 @@ The solver name is `samya.capacity.multi-route`, and `decided_by` is one of `zer
 | `complete` | all | everything recovered or delivered on time |
 | `partial` | all | a known part; the rest is unmet, and `limiting` says why |
 | `unknown` | capacity, logistics | the answer depends on a missing input; `bounds` brackets it |
-| `resource_limited` | capacity (multi-route) | the search budget ran out before optimality was proved |
+| `resource_limited` | capacity (multi-route), logistics | the search or flow work budget ran out before optimality was proved; `bounds` brackets the answer |
 
 `infeasible` and `underdetermined` are not produced. See
 [multi-route allocation](../concepts/multi-route-allocation.md#statuses) for the reasons.
@@ -85,6 +85,10 @@ negative numbers and values above 2^63 are all refused.
   and `result(i)` gives it as an `AllocationResult`. Both work on an unsealed batch too (they seal on request);
 - `sealed` is true when the batch was sealed in bulk.
 
+Sealing in bulk costs memory: 10^6 rows hold about 1.1 GB of sealed text and peak at 1.27 GB of process memory
+(3.73 GB before 0.1.1, measured with `/usr/bin/time -l`); `seal=False` peaks at 143 MB and seals a row only when
+`sealed_json(i)` or `result(i)` asks for it.
+
 Schema of the JSON operation's result: `samya.allocation-batch/1`, with `count`, `status`, `recovered`,
 `unmet`, `status_codes`, `null`, `unit`, `model_id`, `scenario_prefix`, `sealed`, `solver`, and `results` when
 sealed.
@@ -94,7 +98,7 @@ sealed.
 Inputs: `LogisticsModel(model_id, quantity_unit, cost_unit, facilities, arcs, vertex_capacities=())`,
 `Facility(id, storage=ABSENT)`, `Arc(id, source, depart, target, arrive, capacity, cost=0, kind="transport")`
 (JSON keys `from` and `to`), `VertexCapacity(facility, at, capacity)`,
-`ShipmentScenario(scenario_id, quantity_unit, supply, deliveries, tie_order=None, as_of=None)`,
+`ShipmentScenario(scenario_id, quantity_unit, supply, deliveries, tie_order=None, as_of=None, model_sha256=None, schema=..., max_flow_work=None)`,
 `Supply(id, facility, at, quantity)` and `Delivery(id, facility, deadline, quantity=None)`. Times are UTC
 `YYYY-MM-DDTHH:MM:SSZ`. Capacities are integers, or `None` for unknown.
 
