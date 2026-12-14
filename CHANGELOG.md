@@ -127,6 +127,11 @@ and existing tests pass unchanged, except the deliberate changes listed under Ch
   `to_dict()`; solving already raised `ValidationError` in 0.1.1. These fields now accept their wire text like
   the enum member, as the network classes already did, and an unknown text raises `ValidationError`
   (`validation.field`, path such as `/scenario/record`), as `docs/reference/python-api.md` states.
+- **`docs/open-questions.md` records the mechanics and benchmark behaviours that surprised readers**: the
+  benchmark win rate's denominator, floating-point mass sums and `-0.0`, what `active_set` means, the two
+  engines' different `state` types and `unmet` signs, an `underdetermined` round inside an `equilibrium`
+  cascade, the missing `ElasticExperiment.from_dict`, cables pressed against their supports, and digests of
+  documents with defaults written out (a question for the specification owner).
 - **Release downloads.** The release workflows downloaded every artifact of the run into `dist/`, acceptance
   and scan reports included. They now download only the `wheels-*` artifacts.
 

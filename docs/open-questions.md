@@ -63,6 +63,11 @@ Decisions:
 1. **Geometry distances are exact decimals**, and tied distances form one filtration level. Mechanical fields
    are validated and then ignored by the topology projection.
 2. **Benchmark leakage** checks only the feature timestamps the observations declare.
+3. **Benchmark win rate is on the compared units.** `win_rate` is `wins / compared` (9 wins and one abstention
+   out of 10 is `1/1`), and `min_win_fraction` uses it; coverage is `compared / population`. The rate over the
+   population is `counts.wins / counts.population`. Under `abstain` with no declared `min_coverage`, a missing
+   or abstained unit fails an implied `min_coverage` of 1/1 (since 0.1.1), so an abstention cannot turn the
+   verdict to `adopt` by itself.
 
 ## Mechanics
 
@@ -84,9 +89,30 @@ Decisions:
    mesh moves) is a different experiment and is not implemented.
 6. **Displayed modes** are counted as strict local maxima above 0.1 % of the peak on the display grid; other
    mode definitions would give other counts.
+7. **Floating-point sums are not exact.** An elastic run's `mass.assigned` and `mass.retained` can read
+   `0.9999999999999897` for 400 samples of mass 1/400; they equal 1 only up to rounding. `recovery.excluded_mass`
+   is `0.0` when nothing is excluded (it was `-0.0` before 0.1.1). Other float fields can still be `-0.0` where
+   the arithmetic gives it (the reaction at an unloaded support); it equals 0. The canonical writer keeps the
+   sign: normalising it there would change the seal of every saved run that holds a `-0.0`, so 0.1 does not.
+8. **`active_set` lists members whose law is engaged:** a cable in tension or a strut in compression beyond the
+   threshold band, and every spring, even one that carries no force (a spring resists both ways). The
+   unloaded two-bar spring truss has `active_set` `["a", "b"]`; with cables or struts it is empty.
+9. **The two engines report differently.** `NetworkFractureResult.state` is a `str` (`"equilibrium"`), while
+   `FractureResult.state` is the `FractureState` enum (a `StrEnum`, so it compares equal to the same text).
+   The network `unmet_load_N` is the signed load vector left unbalanced (`[0.0, -115.0]`); the exact engine's
+   `unmet_N` is a nonnegative amount.
+10. **A network round can be `underdetermined` while the cascade ends in `equilibrium`.** When pruning leaves a
+    joint with no members, that round's solve reports the floating joint as `underdetermined`; the cascade
+    counts the round as established, so the final `state` is `equilibrium`.
+11. **`ElasticExperiment` has no `from_dict`.** `run_elastic_experiment` accepts the manifest as a plain dict,
+    so a saved manifest can be run without it.
 
 Open:
 
+- **Cables pressed against their supports.** Two cables from two supports with a load pushing their joint
+  down and away (the two-bar truss with cable laws and a `(0, −120)` N load) end `resource_limited` with
+  `line_search_stalled` (residual 1.2e+02 N), although a hanging equilibrium below the supports exists. The
+  solver does not find it from the given start position; a load continuation or a different start is open.
 - **Cascades on large lattices after heavy breakage.** Once many bonds have broken, collective mechanisms
   (free nodes that can swing into line, pieces hanging by thin chains) leave near-zero-stiffness directions;
   Newton-CG then often stops at its iteration or line-search limit and the cascade ends `resource_limited`,
@@ -106,6 +132,16 @@ Open:
 - Should "largest overload" be absolute or relative to strength?
 - Should a fallback route with zero spare capacity be `partial` (as the vectors say) or `infeasible`?
 - Is the threshold-band convention for floating-point network forces the intended one?
+- Should a digest be taken over a document as written, or after its defaults are filled in? Today it is as
+  written: `{"schema": "samya.load-scenario/1", "scenario_id": "s", "control": {"mode": "force", "value": "9",
+  "unit": "N"}}` has digest `e6ca568c…`, and the same object with the default `"protocol": "batch"` written out
+  has `a7cd6592…`, with identical results. Display files (only `bandwidths_m` against all four fields) and an
+  elastic manifest with extra keys in a disabled `fracture` block (which changes `run_id`) behave the same way.
+  The specification hashes the object as written and says nothing about defaults; changing it would change
+  digests, so it waits for a rule.
+- Should the benchmark win rate published in the report be over the population (the specification asks for
+  "aggregate change, incident win rate and abstention rate from the same held-out population") instead of over
+  the compared units (decision 3 under Geometry and benchmarking)? Both figures are derivable from `counts`.
 - Should a logistics delivery be able to state a demand (a requested quantity) with supply that may stay where
   it is, so that `complete` means every order was filled? The specification's fixture has supply equal to
   demand, so it does not decide the case; 0.1 compares with the supply (decision 11).
