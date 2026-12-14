@@ -20,6 +20,34 @@ def test_unsupported_schema_major_is_rejected_first() -> None:
     assert exc.value.details["supported_major"] == 1
 
 
+@pytest.mark.parametrize(
+    "schema",
+    [
+        "samya.capacity-model/01",
+        "samya.capacity-model/1.1",
+        "samya.capacity-model/1.x",
+        "samya.capacity-model/1.",
+        "samya.capacity-model/+1",
+        "samya.capacity-model/ 1",
+    ],
+)
+def test_schema_names_take_only_the_documented_form(schema: str) -> None:
+    """`samya.<kind>/<major>` exactly: no leading zero, no minor part (review #17)."""
+    with pytest.raises(samya.ValidationError) as exc:
+        samya.allocate_capacity(dataclasses.replace(guide_model(), schema=schema), outage())
+    assert exc.value.code == "validation.schema"
+
+
+@pytest.mark.parametrize("major", ["2", "18446744073709551616", "9" * 400])
+def test_a_major_of_any_size_is_an_unsupported_version(major: str) -> None:
+    """A major beyond 64 bits is a newer major, not a malformed name (review #17)."""
+    model = dataclasses.replace(guide_model(), schema=f"samya.capacity-model/{major}")
+    with pytest.raises(samya.UnsupportedVersionError) as exc:
+        samya.allocate_capacity(model, outage())
+    assert exc.value.code == "unsupported.schema_version"
+    assert exc.value.details["supported_major"] == 1
+
+
 def test_wrong_schema_name() -> None:
     with pytest.raises(samya.ValidationError) as exc:
         samya.allocate_capacity(
