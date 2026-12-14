@@ -571,12 +571,15 @@ pub fn run(manifest: &Value) -> Result<Value> {
     // Every sample carries mass 1/count, so the drawn sample has unit mass before any is discarded.
     let initial_mass = 1.0;
     let assigned_mass: f64 = tracers.iter().map(|t| t.mass).sum();
+    // `+ 0.0` turns the empty sum's `-0.0` (the IEEE neutral element of `Sum`) into `0.0`, so a run that excludes
+    // nothing writes a plain zero.
     let excluded_mass: f64 = tracers
         .iter()
         .zip(&excluded)
         .filter(|(_, &e)| e)
         .map(|(t, _)| t.mass)
-        .sum();
+        .sum::<f64>()
+        + 0.0;
     let status = if !converged || (!inverted.is_empty() && m.rule == InversionRule::Invalidate) {
         "invalid"
     } else if !inverted.is_empty() {

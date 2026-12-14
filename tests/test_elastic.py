@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+import math
 
 import pytest
 
@@ -154,3 +155,11 @@ def test_display_refuses_more_than_sixteen_bandwidths() -> None:
     with pytest.raises(samya.ValidationError) as exc:
         samya.display_elastic_run(run, [0.1 * (i + 1) for i in range(17)], grid=8)
     assert exc.value.code == "validation.domain"
+
+
+def test_no_excluded_tracers_is_a_plain_zero_not_a_negative_zero() -> None:
+    """With nothing excluded, ``recovery.excluded_mass`` is ``0.0``: the sum of no masses was written ``-0.0``
+    (the floating-point sum of an empty list), a different spelling in the sealed text."""
+    run = samya.run_elastic_experiment(experiment(pressure=0.0))
+    mass = run.to_dict()["recovery"]["excluded_mass"]
+    assert mass == 0.0 and math.copysign(1.0, mass) == 1.0

@@ -116,6 +116,12 @@ and existing tests pass unchanged, except the deliberate changes listed under Ch
   above `capacity` has spare 0 and an assumption saying so. See `docs/concepts/logistics.md`,
   `docs/concepts/results-and-statuses.md` and `docs/open-questions.md` (decisions 10 to 12, and two questions
   for the specification owner).
+- **Elastic run: `recovery.excluded_mass` is `0.0`, not `-0.0`, when nothing is excluded.** The empty
+  floating-point sum is `-0.0`, which the sealed text spelled with its sign. Changed bytes: every elastic run
+  that excludes no tracer (`"excluded_mass":-0.0` → `"excluded_mass":0.0`; its `result_sha256` changes, and so
+  does `run_result_sha256` in a display of it; `run_id` does not). Runs saved by 0.1.0 still verify (the canonical writer is unchanged), and no golden
+  vector holds a float. Other float fields can still be `-0.0` where arithmetic gives it (for example the
+  reaction at an unloaded support); it equals 0.
 - **Release downloads.** The release workflows downloaded every artifact of the run into `dist/`, acceptance
   and scan reports included. They now download only the `wheels-*` artifacts.
 
