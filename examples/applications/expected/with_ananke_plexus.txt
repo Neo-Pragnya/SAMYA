@@ -1,0 +1,5 @@
+status: partial
+decided_by: capacity_bound
+recovered 15, unmet 15 reads/min
+limiting: route_capacity:mirror, 15 available
+result_sha256: 0284bd7bfa07d6d581bc9b05c4dc5c1dc9a54a55c67e3b8ab104c43b51f2c196
