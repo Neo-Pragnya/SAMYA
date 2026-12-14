@@ -105,20 +105,24 @@ def logistics_timeline() -> str:
     gx = geometry["ground"]
     ex = geometry["early-flight"]
     lx = geometry["late-flight"]
-    fig.text(gx[0] + 120, yo + 54, "ground · capacity 8", size=14, fill=P["indigo_ink"], weight=600)
+    # below the ground line, clear of it along the whole label
+    fig.text(gx[0] + 20, yo + 64, "ground · capacity 8", size=14, fill=P["indigo_ink"], weight=600)
     fig.text(ex[0] + 112, yo + 30, "early flight · 12", size=14, fill=P["indigo_ink"], weight=600)
     with fig.group("latelabel"):
         fig.text(
-            lx[0] + 66, yo + 26, "late flight · 20", size=14, fill=P["carmine_ink"], weight=600
+            lx[0] + 100, yo + 26, "late flight · 20", size=14, fill=P["carmine_ink"], weight=600
+        )
+        # right of the deadline, on two lines, so it does not cross the deadline or the arrivals
+        fig.text(
+            dl + 12, yd + 40, "late flight lands 12:15:", size=14, fill=P["carmine_ink"], weight=600
         )
         fig.text(
-            1096,
-            yd + 62,
-            f"late flight lands 12:15: {late[0]['late_by_s']} s late, excluded",
+            dl + 12,
+            yd + 58,
+            f"{late[0]['late_by_s']} s late, excluded",
             size=14,
             fill=P["carmine_ink"],
             weight=600,
-            anchor="end",
         )
     fig.fade_in("latelabel", 6.4)
     # holdover band at ORIGIN, 08:00 -> 09:00
@@ -192,11 +196,11 @@ def logistics_timeline() -> str:
             fill=P["verdigris_ink"],
         )
         fig.text(
-            X(_minutes(second["at"])),
-            yd + 38,
+            dl - 10,
+            yd + 40,
             f"{second['quantity']} at {second['at'][11:19]} (on time)",
             size=14,
-            anchor="middle",
+            anchor="end",
             weight=600,
             fill=P["verdigris_ink"],
         )
