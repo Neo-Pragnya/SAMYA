@@ -1,0 +1,6 @@
+{
+  "schema": "samya.load-scenario/1",
+  "scenario_id": "zero-tolerance",
+  "loads": [{"node": "T", "force": [0.0, -120.0], "unit": "N"}],
+  "tolerance": {"absolute_N": 0.0, "relative": 0.0, "reference_force_N": 100.0}
+}
