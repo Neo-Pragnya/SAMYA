@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from samya._bridge import call
-from samya._common import enum_value
+from samya._common import argument, converted, document_reader, enum_value
 from samya.mechanics import OverloadRule, Protocol, Tolerance
 from samya.network import Lattice, Prescribed, SolverSettings
 
@@ -124,6 +124,7 @@ class ElasticRun:
         return json.dumps(self._raw, sort_keys=True)
 
     @classmethod
+    @document_reader("elastic run")
     def from_dict(cls, data: Mapping[str, Any]) -> ElasticRun:
         t = data["tracers"]
         return cls(
@@ -168,6 +169,7 @@ class ElasticDisplay:
         return dict(self._raw)
 
     @classmethod
+    @document_reader("elastic display")
     def from_dict(cls, data: Mapping[str, Any]) -> ElasticDisplay:
         est = data["estimates"]
         return cls(
@@ -184,7 +186,11 @@ class ElasticDisplay:
 
 def run_elastic_experiment(manifest: ElasticExperiment | Mapping[str, Any]) -> ElasticRun:
     """Run one frozen experiment manifest."""
-    doc = manifest.to_dict() if isinstance(manifest, ElasticExperiment) else dict(manifest)
+    argument(manifest, (ElasticExperiment, Mapping), "manifest")
+    doc = converted(
+        "manifest",
+        lambda: manifest.to_dict() if isinstance(manifest, ElasticExperiment) else dict(manifest),
+    )
     return ElasticRun.from_dict(call("run_elastic_experiment", {"manifest": doc}))
 
 
@@ -198,7 +204,9 @@ def display_elastic_run(
 ) -> ElasticDisplay:
     """Gaussian density estimates of a saved run's retained tracers at each bandwidth. The run is checked
     against its seal and never re-solved."""
-    doc = run.to_dict() if isinstance(run, ElasticRun) else dict(run)
+    argument(run, (ElasticRun, Mapping), "run")
+    doc = converted("run", lambda: run.to_dict() if isinstance(run, ElasticRun) else dict(run))
+    argument(bandwidths_m, (list, tuple, range), "bandwidths_m")
     display = {
         "bandwidths_m": list(bandwidths_m),
         "grid": grid,

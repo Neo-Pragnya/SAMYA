@@ -21,7 +21,7 @@ from collections.abc import Sequence
 from typing import Any, TypeAlias
 
 from samya import _native
-from samya._common import encode_json
+from samya._common import converted, encode_json
 from samya.capacity import (
     AllocationResult,
     AllocationStatus,
@@ -216,12 +216,20 @@ def allocate_capacity_many(
     is modeled at all (default: every row, when ``shared_headroom`` is given). Invalid input anywhere raises
     :class:`~samya.ValidationError` naming the first offending row.
     """
-    demand_col = _int_column(demand)
-    capacity_col = _int_column(capacity)
-    used_col = _int_column(used)
-    eligible_col = _bool_column(eligible)
-    headroom_col = None if shared_headroom is None else _int_column(shared_headroom)
-    modeled_col = None if shared_modeled is None else _bool_column(shared_modeled)
+    demand_col = converted("columns/demand", lambda: _int_column(demand))
+    capacity_col = converted("columns/capacity", lambda: _int_column(capacity))
+    used_col = converted("columns/used", lambda: _int_column(used))
+    eligible_col = converted("columns/eligible", lambda: _bool_column(eligible))
+    headroom_col = (
+        None
+        if shared_headroom is None
+        else converted("columns/shared_headroom", lambda: _int_column(shared_headroom))
+    )
+    modeled_col = (
+        None
+        if shared_modeled is None
+        else converted("columns/shared_modeled", lambda: _bool_column(shared_modeled))
+    )
     cols: dict[str, bytes | list[Any] | None] = {
         "demand": demand_col,
         "capacity": capacity_col,

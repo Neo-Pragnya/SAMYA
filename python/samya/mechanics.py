@@ -20,11 +20,14 @@ from samya._common import (
     ExactNumber,
     Solver,
     SourceRef,
+    converted,
+    document_reader,
     encode_json,
     exact_to_json,
     fraction_or_none,
     parse_fraction,
     sources_from,
+    to_document,
 )
 from samya._parts import LazyList, call_parts, request_text
 
@@ -164,6 +167,7 @@ class Member:
         return out
 
     @classmethod
+    @document_reader("member")
     def from_dict(cls, data: Mapping[str, Any]) -> Member:
         return cls(
             id=str(data["id"]),
@@ -228,6 +232,7 @@ class ElasticModel:
         return encode_json(self.to_dict())
 
     @classmethod
+    @document_reader("elastic model")
     def from_dict(cls, data: Mapping[str, Any]) -> ElasticModel:
         units = data.get("units", {})
         return cls(
@@ -344,6 +349,7 @@ class LoadScenario:
         return json.dumps(self.to_dict(), sort_keys=True)
 
     @classmethod
+    @document_reader("load scenario")
     def from_dict(cls, data: Mapping[str, Any]) -> LoadScenario:
         c = data.get("control")
         t = data.get("tolerance")
@@ -390,6 +396,7 @@ class FractureRound:
     overloaded_count: int | None = None
 
     @classmethod
+    @document_reader("fracture round")
     def from_dict(cls, r: Mapping[str, Any]) -> FractureRound:
         active = r.get("active")
         count = r.get("overloaded_count")
@@ -460,6 +467,7 @@ class FractureResult:
         return json.dumps(self.to_dict(), sort_keys=True)
 
     @classmethod
+    @document_reader("fracture result")
     def from_dict(cls, data: Mapping[str, Any]) -> FractureResult:
         head = {k: v for k, v in data.items() if k != "rounds"}
         return cls._build(_raw_copy(head), list(data["rounds"]))
@@ -561,6 +569,7 @@ class MemberReport:
         return next(n for n in self.nodes if n.id == node_id)
 
     @classmethod
+    @document_reader("member report")
     def from_dict(cls, data: Mapping[str, Any]) -> MemberReport:
         return cls(
             status=BalanceStatus(data["status"]),
@@ -636,7 +645,10 @@ def solve_fracture(
             "a LoadScenario drives the exact parallel-member engine; give a network model a NetworkScenario",
             "/scenario",
         )
-    text = request_text(model=model.wire_json, scenario=encode_json(scenario.to_dict()))
+    scenario_doc = to_document(scenario, LoadScenario, "scenario")
+    text = request_text(
+        model=converted("model", lambda: model.wire_json), scenario=encode_json(scenario_doc)
+    )
     head, rounds = call_parts("solve_fracture", text)
     if rounds is None:
         return FractureResult.from_dict(head)
@@ -645,5 +657,9 @@ def solve_fracture(
 
 def evaluate_members(model: ElasticModel, scenario: LoadScenario) -> MemberReport:
     """Member forces, energy, free residual and support reactions of a network at its given positions."""
-    raw = call("evaluate_members", {"model": model.to_dict(), "scenario": scenario.to_dict()})
+    request = {
+        "model": to_document(model, ElasticModel, "model"),
+        "scenario": to_document(scenario, LoadScenario, "scenario"),
+    }
+    raw = call("evaluate_members", request)
     return MemberReport.from_dict(raw)

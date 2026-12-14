@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
+import dataclasses
+import functools
 import json
 import re
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 from fractions import Fraction
-from typing import Any, TypeVar
+from typing import Any, ParamSpec, TypeVar
 
-from samya.errors import ValidationError
+from samya.errors import SamyaError, ValidationError
 
 #: An exact number as accepted by the core: an integer, a decimal or fraction string, or a Fraction.
 ExactNumber = int | str | Fraction
@@ -171,6 +173,129 @@ def enum_value(cls: type[_E], value: object, path: str) -> str:
         ) from None
 
 
+# --- Malformed documents and arguments (one rule for the whole public API) ---------------------------------
+
+#: What Python raises when a document or argument has the wrong shape: a missing key, a value of the wrong type,
+#: an unknown enum value, an object without the expected methods.
+_MALFORMED = (KeyError, IndexError, TypeError, ValueError, AttributeError)
+
+_P = ParamSpec("_P")
+_R = TypeVar("_R")
+
+
+def _malformed(what: str, exc: BaseException, path: str = "") -> ValidationError:
+    detail = str(exc)
+    if len(detail) > 200:
+        detail = detail[:200] + "..."
+    if isinstance(exc, KeyError):
+        detail = f"missing key {detail}"
+    return ValidationError(
+        "validation.field",
+        f"malformed {what}: {type(exc).__name__}: {detail}",
+        path,
+        {"exception": type(exc).__name__},
+    )
+
+
+def document_reader(what: str) -> Callable[[Callable[_P, _R]], Callable[_P, _R]]:
+    """Decorate a ``from_dict``: a malformed document raises ``ValidationError`` (``validation.field``) instead of
+    whatever Python raised while reading it."""
+
+    def wrap(read: Callable[_P, _R]) -> Callable[_P, _R]:
+        @functools.wraps(read)
+        def reader(*args: _P.args, **kwargs: _P.kwargs) -> _R:
+            try:
+                return read(*args, **kwargs)
+            except SamyaError:
+                raise
+            except _MALFORMED as exc:
+                raise _malformed(f"{what} document", exc) from exc
+
+        return reader
+
+    return wrap
+
+
+def argument(value: object, expected: type | tuple[type, ...], name: str) -> None:
+    """Refuse an argument that is not of the documented class with ``ValidationError`` at ``/<name>``."""
+    if not isinstance(value, expected):
+        names = (
+            " or ".join(t.__name__ for t in expected)
+            if isinstance(expected, tuple)
+            else expected.__name__
+        )
+        raise ValidationError(
+            "validation.field",
+            f"`{name}` must be {names}, not {type(value).__name__}",
+            f"/{name}",
+            {"expected": names, "found": type(value).__name__},
+        )
+
+
+def converted(name: str, convert: Callable[[], _R]) -> _R:
+    """Run the conversion of the caller's argument ``name`` into a document; a malformed value (a field of the
+    wrong type, an iterable that is not one) raises ``ValidationError`` at ``/<name>``."""
+    try:
+        return convert()
+    except SamyaError:
+        raise
+    except _MALFORMED as exc:
+        raise _malformed(f"`{name}`", exc, f"/{name}") from exc
+
+
+def to_document(value: object, expected: type | tuple[type, ...], name: str) -> dict[str, Any]:
+    """``value.to_dict()`` after :func:`argument`, with conversion errors typed as by :func:`converted`."""
+    argument(value, expected, name)
+    return converted(name, value.to_dict)  # type: ignore[attr-defined]
+
+
+# --- repr() that never raises ----------------------------------------------------------------------------------
+
+#: Integers longer than this many bits are shown by their digit count: CPython refuses to turn integers of more
+#: than 4300 digits into text by default, which made ``repr()`` of some results raise.
+_LONG_BITS = 14_000
+
+
+def _short_int(n: int) -> str:
+    return f"<integer of about {round(abs(n).bit_length() * 0.30103)} digits>"
+
+
+def short_repr(value: Any) -> str:
+    """``repr(value)``, with integers and fractions too long for text shown by their size instead."""
+    if isinstance(value, bool):
+        return repr(value)
+    if isinstance(value, int):
+        return _short_int(value) if value.bit_length() > _LONG_BITS else repr(value)
+    if isinstance(value, Fraction):
+        num, den = value.numerator, value.denominator
+        if num.bit_length() > _LONG_BITS or den.bit_length() > _LONG_BITS:
+            return f"Fraction({short_repr(num)}, {short_repr(den)})"
+        return repr(value)
+    if isinstance(value, tuple):
+        inner = ", ".join(short_repr(v) for v in value)
+        return f"({inner},)" if len(value) == 1 else f"({inner})"
+    if isinstance(value, list):
+        return "[" + ", ".join(short_repr(v) for v in value) + "]"
+    if isinstance(value, dict):
+        return "{" + ", ".join(f"{short_repr(k)}: {short_repr(v)}" for k, v in value.items()) + "}"
+    return repr(value)
+
+
+def _dataclass_repr(self: Any) -> str:
+    fields = (f for f in dataclasses.fields(self) if f.repr)
+    body = ", ".join(f"{f.name}={short_repr(getattr(self, f.name))}" for f in fields)
+    return f"{type(self).__qualname__}({body})"
+
+
+def install_safe_repr(classes: list[type]) -> None:
+    """Give each dataclass that uses the generated ``repr`` one that never raises (same text otherwise)."""
+    for cls in classes:
+        generated = cls.__dict__.get("__repr__")
+        # The dataclass-generated repr is wrapped by ``reprlib.recursive_repr`` (it has ``__wrapped__``).
+        if dataclasses.is_dataclass(cls) and hasattr(generated, "__wrapped__"):
+            cls.__repr__ = _dataclass_repr  # type: ignore[method-assign]
+
+
 @dataclass(frozen=True)
 class Solver:
     """Solver name and version recorded in a result."""
@@ -179,6 +304,7 @@ class Solver:
     version: str
 
     @classmethod
+    @document_reader("solver")
     def from_dict(cls, data: Mapping[str, Any]) -> Solver:
         return cls(name=str(data["name"]), version=str(data["version"]))
 
@@ -198,6 +324,7 @@ class SourceRef:
         return out
 
     @classmethod
+    @document_reader("source ref")
     def from_dict(cls, data: Mapping[str, Any]) -> SourceRef:
         return cls(id=str(data["id"]), ref=str(data["ref"]), note=data.get("note"))
 

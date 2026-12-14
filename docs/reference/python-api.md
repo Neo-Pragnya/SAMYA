@@ -60,6 +60,17 @@ produced it.
 `UnsupportedVersionError` (`unsupported.schema_version`) and `UnsupportedFeatureError`
 (`unsupported.feature`, `unsupported.operation`).
 
+The rule for malformed input (0.1.1): every public function and every `from_dict()` raises `ValidationError`
+when a document or an argument is malformed: a missing key, a value of the wrong type, an unknown enum value,
+or an argument that is not of the documented class. The code is `validation.field` unless a more specific code
+applies; `path` names the argument (`/model`, `/scenario`, `/columns/demand`) and `details.exception` the
+Python exception that was replaced. Python's own `TypeError` remains only where the interpreter raises it
+before SAMYA's code runs: a call with missing or unexpected arguments, or a dataclass constructed without its
+required fields. Dataclass constructors do not check field types; a field of the wrong type is reported as
+`ValidationError` when the object is solved or written. `repr()` of every SAMYA object never raises:
+integers and fractions too long for Python's integer-to-text limit (4300 digits by default) are shown by their
+approximate digit count.
+
 ## Discrete solvers
 
 `allocate_capacity_many`, `solve_logistics`, `component_counts`, `component_counts_columns`,

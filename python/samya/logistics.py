@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from samya._bridge import call_text
-from samya._common import Solver
+from samya._common import Solver, document_reader, to_document
 from samya.capacity import ABSENT, Absent, MissingInput, Quantity, _missing, _quantity_json
 
 __all__ = [
@@ -230,10 +230,12 @@ class LogisticsResult:
         return json.dumps(self._raw, sort_keys=True)
 
     @classmethod
+    @document_reader("logistics result")
     def from_dict(cls, data: Mapping[str, Any]) -> LogisticsResult:
         return cls._from_owned(json.loads(json.dumps(data)))
 
     @classmethod
+    @document_reader("logistics result")
     def _from_owned(cls, data: dict[str, Any]) -> LogisticsResult:
         """Build from a document nobody else holds (freshly decoded from the core): no defensive copy."""
         c = data["conservation"]
@@ -266,5 +268,9 @@ class LogisticsResult:
 
 def solve_logistics(model: LogisticsModel, scenario: ShipmentScenario) -> LogisticsResult:
     """Maximize on-time units, then minimize cost, then follow the tie order (exact integer flow)."""
-    raw = call_text("solve_logistics", {"model": model.to_dict(), "scenario": scenario.to_dict()})
+    request = {
+        "model": to_document(model, LogisticsModel, "model"),
+        "scenario": to_document(scenario, ShipmentScenario, "scenario"),
+    }
+    raw = call_text("solve_logistics", request)
     return LogisticsResult._from_owned(raw)
