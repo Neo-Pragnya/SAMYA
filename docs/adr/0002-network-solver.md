@@ -2,6 +2,14 @@
 
 Status: accepted (0.1.0)
 
+**In plain words.** To find where a network of cables, struts and springs settles, SAMYA uses Newton's method
+on the stored energy: guess, measure the leftover force, take a step that lowers the energy, repeat. Each step
+needs a large linear system solved; it is solved approximately with conjugate gradients, sped up by an
+incomplete Cholesky preconditioner. This takes a handful of steps whatever the size of the network, uses
+memory in proportion to the number of members, and reports a status (converged, underdetermined, no load path,
+resource limited) rather than a number that might mislead. Its limits: the linear solve slows as lattices grow,
+and results are reproducible on one platform but not bit-identical across CPU architectures.
+
 ## Context
 
 `solve_equilibrium` must handle cables, struts and springs (piecewise-linear laws whose active set changes
