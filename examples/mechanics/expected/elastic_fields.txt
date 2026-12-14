@@ -13,4 +13,4 @@ recovery:          applied False, excluded_tracers 0, excluded_mass 0.0
 mass:              initial 1.0, assigned == 1: False, retained == 1: False, within 1e-12 of 1: True
 geometry:          max_node_displacement_m 0.2119 (4 decimals), within_tolerance False
 equilibrium:       equilibrium, free residual below tolerance: True, tolerance_N 2e-09
-result_sha256:     ce45120fab10b201ec5f6f426332f1b3976ddfa2db5eae821c6da80fb9f2428f
+result_sha256:     64 hex digits

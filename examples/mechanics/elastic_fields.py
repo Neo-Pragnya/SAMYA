@@ -3,7 +3,7 @@
 The run is the treatment of elastic_experiment.py (crowding-50.json). The page's table shortens each digest to
 its first 8 and last 4 hex digits. Floating-point values are rounded as stated on each line, because network
 solves are not promised bit-identical across processor types; the mass sums are compared with 1 instead of
-printed.
+printed. The result digest covers those floats too, so only its length is printed.
 
     python elastic_fields.py
 """
@@ -48,4 +48,5 @@ print(
     f"equilibrium:       {eq['state']}, free residual below tolerance: "
     f"{eq['free_residual_inf_N'] <= eq['tolerance_N']}, tolerance_N {eq['tolerance_N']}"
 )
-print(f"result_sha256:     {doc['result_sha256']}")
+# The result digest covers every float of the run, so like them it can differ between processor types.
+print(f"result_sha256:     {len(doc['result_sha256'])} hex digits")

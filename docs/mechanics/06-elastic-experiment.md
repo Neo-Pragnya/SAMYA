@@ -319,7 +319,7 @@ recovery:          applied False, excluded_tracers 0, excluded_mass 0.0
 mass:              initial 1.0, assigned == 1: False, retained == 1: False, within 1e-12 of 1: True
 geometry:          max_node_displacement_m 0.2119 (4 decimals), within_tolerance False
 equilibrium:       equilibrium, free residual below tolerance: True, tolerance_N 2e-09
-result_sha256:     ce45120fab10b201ec5f6f426332f1b3976ddfa2db5eae821c6da80fb9f2428f
+result_sha256:     64 hex digits
 ```
 
 The table shortens digests to their first 8 and last 4 hex digits. Values with many decimal places
@@ -350,7 +350,7 @@ prints them rounded or compared, which is the same everywhere.
 | `controls` | `crowding_pressure_N 50.0`, `fracture_enabled true`, `zero_crowding false`, `nx 10`, `ny 10`, `seed 5`, `spacing_m 1.0`, `supports perimeter` | The settings that tell a treatment from a control, copied into the run so a reader does not need the manifest. |
 | `tracers` | columns `id`, `initial_m`, `transformed_m`, `retained`, `mass`, `triangle`, `weights` | One row per tracer: its fixed ID (`t0000000` …), where it started, where it ended, whether it is kept, its mass, the triangle it belongs to and its three position weights inside that triangle. The attributes `tracer_ids`, `initial_m`, `transformed_m` and `retained` give the main columns directly. |
 | `assumptions` | four sentences | What the run takes as given, for example that "crowding is a static nodal load proportional to interpolated tracer mass, pointing away from the centre of mass". |
-| `result_sha256` | `ce45120f…428f` | Digest of the whole sealed document. The display checks the run against it before reading. |
+| `result_sha256` | 64 hex digits | Digest of the whole sealed document. It covers the floats, so it can differ between processor types like they do. The display checks the run against it before reading. |
 
 Two values look odd and are worth saying plainly:
 
