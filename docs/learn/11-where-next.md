@@ -13,9 +13,10 @@ page points to what comes next, depending on what you want to do.
 3. Keep the model's sources (`sources` in `CapacityModel`) so the next reader can check the numbers.
 4. Store `result_sha256` with every decision you make from a result.
 
-The three worked examples show the step from a real situation to a model:
-[shared rate limit](../applications/shared-rate-limit.md), [worker fleet](../applications/worker-fleet.md) and
-[stock before a deadline](../applications/stock-before-deadline.md).
+The worked examples show the step from a real situation to a model:
+[shared rate limit](../applications/shared-rate-limit.md), [worker fleet](../applications/worker-fleet.md),
+[stock before a deadline](../applications/stock-before-deadline.md) and, on the mechanics side,
+[parallel supports when one fails](../applications/load-redistribution.md).
 
 ## If you want the full rules
 
@@ -36,20 +37,23 @@ The three worked examples show the step from a real situation to a model:
 
 ## SAMYA's other solvers
 
-This track covered the capacity side. The same package has solvers this track did not cover, each with its own
-page:
+This track covered the capacity side. The same package has a mechanics side, with its own learning track of nine
+pages: [the mechanics track](../mechanics/01-a-rope-of-strands.md) starts with a bundle of strands breaking under
+load and goes on to trusses, network cascades, the elastic experiment, counting pieces and the limits. Its words
+are in [Mechanics words](../mechanics/glossary.md). The solvers it covers, each with its own concept page:
 
 - [Component counts of a distance graph](../concepts/component-counts.md) (`component_counts`).
 - [Paired comparison against a declared baseline](../concepts/benchmark-protocol.md) (`evaluate_benchmark`).
-- [Network equilibrium and fracture cascades](../concepts/network-equilibrium.md) (`solve_equilibrium`,
-  `solve_fracture`).
+- [Exact fracture of a bundle](../concepts/exact-fracture.md) (`solve_fracture` with a `LoadScenario`).
+- [Network equilibrium](../concepts/network-equilibrium.md) and [network fracture](../concepts/network-fracture.md)
+  (`solve_equilibrium`, `solve_fracture` with a `NetworkScenario`).
 - [The elastic data-space experiment](../guides/elastic-experiment.md) (`run_elastic_experiment`).
 
 ## When something goes wrong
 
 - [Troubleshooting](troubleshooting.md): install problems, refused inputs, surprising answers.
 - [FAQ](faq.md): short answers to common questions.
-- [Glossary](glossary.md): every term used in this track.
+- [Glossary](glossary.md): every term used in this track. Mechanics terms are in [Mechanics words](../mechanics/glossary.md).
 
 ## Performance
 

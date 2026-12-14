@@ -23,7 +23,8 @@ the same kind (`compare`).
 | You are | Start with |
 |---|---|
 | new to SAMYA | the learning track, from [1. What SAMYA is](learn/01-what-samya-is.md) to [11. Where to go next](learn/11-where-next.md) |
-| deciding whether it fits your problem | [where this applies](applications/shared-rate-limit.md): a shared rate limit, a [worker fleet](applications/worker-fleet.md), [stock before a deadline](applications/stock-before-deadline.md) |
+| deciding whether it fits your problem | [where this applies](applications/shared-rate-limit.md): a shared rate limit, a [worker fleet](applications/worker-fleet.md), [stock before a deadline](applications/stock-before-deadline.md), [parallel supports when one fails](applications/load-redistribution.md) |
+| working on load, fracture or networks | the mechanics track, from [1. A rope made of strands](mechanics/01-a-rope-of-strands.md) to [9. Limits](mechanics/09-limits.md) |
 | looking for a signature or a rule | the [Python API](reference/python-api.md), the [discrete solvers reference](reference/discrete.md) and the concept pages below |
 
 The learning track:
@@ -44,6 +45,21 @@ Also: [glossary](learn/glossary.md), [FAQ](learn/faq.md), [troubleshooting](lear
 code block in the track is a checked example from [`examples/`](../examples/), and every figure is drawn from a
 real run.
 
+The mechanics track covers the other half of the package: load, fracture and networks.
+
+1. [A rope made of strands](mechanics/01-a-rope-of-strands.md)
+2. [Run your first fracture and read the record](mechanics/02-first-fracture.md)
+3. [From a bundle to a network](mechanics/03-bundle-to-network.md)
+4. [Solve a small truss and read forces and energy](mechanics/04-solve-a-truss.md)
+5. [Break it: network fracture, pruned versus fractured](mechanics/05-network-fracture.md)
+6. [The elastic experiment, start to finish](mechanics/06-elastic-experiment.md)
+7. [Counting pieces: components and thresholds](mechanics/07-counting-pieces.md)
+8. [How fast, and when it is slower than plain Python](mechanics/08-how-fast.md)
+9. [Limits, and what resource_limited means](mechanics/09-limits.md)
+
+Also: [mechanics words](mechanics/glossary.md), and a worked case,
+[when one of several parallel supports fails](applications/load-redistribution.md).
+
 ## Contents
 
 - Concepts
@@ -59,6 +75,9 @@ real run.
     negative results (SAM-BENCH).
   - [Network equilibrium and the network cascade](concepts/network-equilibrium.md): method, statuses and
     pruning between rounds.
+  - [Network fracture](concepts/network-fracture.md): rounds, fractured and pruned members, the final state.
+  - [Exact fracture of a bundle](concepts/exact-fracture.md): parallel members, exact rationals, the two
+    rupture protocols.
   - [Exact fracture performance](concepts/exact-fracture-performance.md)
   - [Resource use](concepts/resource-use.md): enforced limits, measured costs, and what callers handling
     untrusted input must limit themselves.

@@ -1,7 +1,8 @@
 # Glossary
 
 The terms used in the learning track, in alphabetical order. Field names are in `code`; each entry says where the
-term is introduced.
+term is introduced. The words of the mechanics side (members, fracture, networks, the elastic experiment) are in
+[Mechanics words](../mechanics/glossary.md); where a word has a second meaning there, the entry here says so.
 
 **allocation**: how much of the demand one route takes. `result.allocations` lists one per fallback route.
 ([page 3](03-reading-a-result.md))
@@ -41,7 +42,8 @@ gives `occupancy_s`, the seconds one unit holds a slot. ([worker fleet](../appli
 
 **demand**: the amount that lost its route and needs a new one, in the model's unit. ([page 2](02-first-run.md))
 
-**digest**: a SHA-256 fingerprint, written as 64 hexadecimal characters. ([page 8](08-checking-a-seal.md))
+**digest**: a SHA-256 fingerprint of an input or a result, written as 64 hexadecimal characters. The same input
+gives the same digest on every machine. ([page 8](08-checking-a-seal.md))
 
 **eligibility**: your approval of each fallback route, `True` or `False`. SAMYA never assumes it.
 ([page 4](04-first-capacity-question.md))
@@ -70,9 +72,11 @@ gives `occupancy_s`, the seconds one unit holds a slot. ([worker fleet](../appli
 `expired`). ([page 3](03-reading-a-result.md))
 
 **model**: what exists and what was measured: routes, shared resources, the unit (`CapacityModel`), or
-facilities and arcs (`LogisticsModel`). ([page 4](04-first-capacity-question.md))
+facilities and arcs (`LogisticsModel`). On the mechanics side a model holds members and nodes
+([Mechanics words](../mechanics/glossary.md)). ([page 4](04-first-capacity-question.md))
 
-**node**: one step of the multi-route search. `search.nodes` counts them; `max_search_nodes` caps them.
+**node** (search node): one step of the multi-route search. `search.nodes` counts them; `max_search_nodes` caps
+them. Not the same as a node of a network, a point where members meet ([Mechanics words](../mechanics/glossary.md)).
 ([page 7](07-when-not-ok.md))
 
 **occupancy_s**: for a concurrency resource, the seconds one unit of demand holds one slot.
@@ -83,8 +87,10 @@ facilities and arcs (`LogisticsModel`). ([page 4](04-first-capacity-question.md)
 
 **recovered**: how much of the demand the fallback routes take. ([page 2](02-first-run.md))
 
-**resource_limited**: the status when the multi-route search stopped at its node budget. The allocation found is
-valid; `bounds` gives the range of the best. ([page 7](07-when-not-ok.md))
+**resource_limited**: the status when a work budget ran out before SAMYA could decide: the multi-route search
+stopped at its node budget (the allocation found is valid; `bounds` gives the range of the best), or a logistics
+run stopped at its flow work budget (no plan; `bounds` gives the range of the on-time total). The mechanics
+solvers have their own budgets ([Mechanics words](../mechanics/glossary.md)). ([page 7](07-when-not-ok.md))
 
 **result_sha256**: the digest of the result's canonical JSON without this field: the result's **seal**.
 ([page 8](08-checking-a-seal.md))
@@ -92,7 +98,8 @@ valid; `bounds` gives the range of the best. ([page 7](07-when-not-ok.md))
 **route**: a path that can serve demand: a mirror, a region, a worker pool. ([page 1](01-what-samya-is.md))
 
 **scenario**: what happened: the lost route, the demand, the fallbacks and their eligibility
-(`OutageScenario`), or the supply and deliveries (`ShipmentScenario`). ([page 4](04-first-capacity-question.md))
+(`OutageScenario`), or the supply and deliveries (`ShipmentScenario`). On the mechanics side, the load or stretch
+applied to a model ([Mechanics words](../mechanics/glossary.md)). ([page 4](04-first-capacity-question.md))
 
 **seal**: see `result_sha256`. A result is sealed when its `result_sha256` recomputes.
 ([page 8](08-checking-a-seal.md))

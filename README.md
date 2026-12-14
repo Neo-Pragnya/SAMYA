@@ -20,7 +20,7 @@ layer with no runtime dependencies. It never touches a live system, holds no cre
 3. **Read a sealed answer**: a status, what was recovered and what is unmet, the limit that decided it, and
    SHA-256 digests of the inputs and the result.
 
-![A terminal installs samya with pip, prints its version, then runs python first_run.py in the examples folder: status partial, decided by capacity_bound, recovered 15 reads/min, unmet 15 reads/min, limited by route_capacity 'mirror' with 15 available, and the input and result digests.](https://neo-pragnya.github.io/SAMYA/docs/assets/flows/first-run.svg)
+![A terminal installs samya with pip, prints its version, then runs python first_run.py in the examples folder: status partial, decided by capacity_bound, recovered 15 reads/min, unmet 15 reads/min, limited by route_capacity 'mirror' with 15 available, and the input and result digests.](https://raw.githubusercontent.com/Neo-Pragnya/SAMYA/main/docs/assets/flows/first-run.svg)
 
 Every command and output line in that animation is real; `make docs-figures-check` re-runs them.
 
@@ -74,7 +74,8 @@ the limit. Set the index headroom to `None` and the answer becomes `unknown`, na
 | You are | Start with |
 |---|---|
 | new to SAMYA | the [learning track](https://neo-pragnya.github.io/SAMYA/docs/learn/01-what-samya-is/): eleven short pages, every example checked |
-| deciding whether it fits | three worked cases: a [shared rate limit](https://neo-pragnya.github.io/SAMYA/docs/applications/shared-rate-limit/), a [worker fleet](https://neo-pragnya.github.io/SAMYA/docs/applications/worker-fleet/), [stock before a deadline](https://neo-pragnya.github.io/SAMYA/docs/applications/stock-before-deadline/) |
+| deciding whether it fits | worked cases: a [shared rate limit](https://neo-pragnya.github.io/SAMYA/docs/applications/shared-rate-limit/), a [worker fleet](https://neo-pragnya.github.io/SAMYA/docs/applications/worker-fleet/), [stock before a deadline](https://neo-pragnya.github.io/SAMYA/docs/applications/stock-before-deadline/), [parallel supports when one fails](https://neo-pragnya.github.io/SAMYA/docs/applications/load-redistribution/) |
+| working on load, fracture or networks | the [mechanics track](https://neo-pragnya.github.io/SAMYA/docs/mechanics/01-a-rope-of-strands/): nine pages from a bundle of strands to network cascades, the elastic experiment and the limits |
 | integrating it | the [Python API](https://neo-pragnya.github.io/SAMYA/docs/reference/python-api/), the [discrete solvers reference](https://neo-pragnya.github.io/SAMYA/docs/reference/discrete/) and the [command line](https://neo-pragnya.github.io/SAMYA/docs/reference/cli/) |
 
 ## In pictures
@@ -83,24 +84,24 @@ Each picture is drawn from a real run of the released package.
 
 **One fallback route**: the same mirror asked twice. 30 reads/min: 15 recovered, 15 unmet. 10 reads/min: all fit.
 
-![The mirror serves 50 reads/min at most and already carries 35. With 30 reads/min of new demand, 15 are recovered and 15 are unmet: partial. With 10, all 10 are recovered: complete.](https://neo-pragnya.github.io/SAMYA/docs/assets/figures/capacity-fill.svg)
+![The mirror serves 50 reads/min at most and already carries 35. With 30 reads/min of new demand, 15 are recovered and 15 are unmet: partial. With 10, all 10 are recovered: complete.](https://raw.githubusercontent.com/Neo-Pragnya/SAMYA/main/docs/assets/figures/capacity-fill.svg)
 
 **Several routes sharing a limit**: two mirrors with 10 spare each, one shared index with 12 calls left. 11 reads
 fit, not 20.
 
-![Thirty reads/min leave lost route A. Mirror B takes 10 and mirror C takes 1; the shared index is full at 12 of 12 calls/min and binds; 19 reads/min are unmet. Status partial, decided by optimum.](https://neo-pragnya.github.io/SAMYA/docs/assets/figures/multi-route.svg)
+![Thirty reads/min leave lost route A. Mirror B takes 10 and mirror C takes 1; the shared index is full at 12 of 12 calls/min and binds; 19 reads/min are unmet. Status partial, decided by optimum.](https://raw.githubusercontent.com/Neo-Pragnya/SAMYA/main/docs/assets/figures/multi-route.svg)
 
 **Goods against a deadline**: 30 pallets, three trips, a noon deadline that accepts 12:00:00 but not 12:15.
 
-![Ground carries 8 pallets from 08:00 to 12:00:00, on time; 12 pallets wait at ORIGIN until the early flight at 09:00, which lands at 11:30; the late flight lands at 12:15 and is excluded. 20 on time, 10 unmet by the cutoff, cost 680 usd, status partial.](https://neo-pragnya.github.io/SAMYA/docs/assets/figures/logistics-timeline.svg)
+![Ground carries 8 pallets from 08:00 to 12:00:00, on time; 12 pallets wait at ORIGIN until the early flight at 09:00, which lands at 11:30; the late flight lands at 12:15 and is excluded. 20 on time, 10 unmet by the cutoff, cost 680 usd, status partial.](https://raw.githubusercontent.com/Neo-Pragnya/SAMYA/main/docs/assets/figures/logistics-timeline.svg)
 
 **Every status, and what decides it**:
 
-![The capacity decision map. Checks in order: demand zero, fallback approved, every needed number measured, search finished within its budget, all demand fits. Each leaf is a real run: complete zero_demand, partial ineligible, unknown missing_measurement, resource_limited budget_exhausted, complete capacity_bound, partial capacity_bound.](https://neo-pragnya.github.io/SAMYA/docs/assets/figures/status-map.svg)
+![The capacity decision map. Checks in order: demand zero, fallback approved, every needed number measured, search finished within its budget, all demand fits. Each leaf is a real run: complete zero_demand, partial ineligible, unknown missing_measurement, resource_limited budget_exhausted, complete capacity_bound, partial capacity_bound.](https://raw.githubusercontent.com/Neo-Pragnya/SAMYA/main/docs/assets/figures/status-map.svg)
 
 **A sealed result**: canonical JSON, SHA-256, and a comparison that refuses an edited result.
 
-![The guide-mirror result without its result_sha256 field is written as canonical JSON, 993 bytes; its SHA-256 equals the result_sha256 it carries. Changing recovered from 15 to 16 makes samya.compare refuse the result with validation.result_digest_mismatch.](https://neo-pragnya.github.io/SAMYA/docs/assets/figures/seal.svg)
+![The guide-mirror result without its result_sha256 field is written as canonical JSON, 993 bytes; its SHA-256 equals the result_sha256 it carries. Changing recovered from 15 to 16 makes samya.compare refuse the result with validation.result_digest_mismatch.](https://raw.githubusercontent.com/Neo-Pragnya/SAMYA/main/docs/assets/figures/seal.svg)
 
 ## What it does
 
@@ -189,7 +190,8 @@ slower than a pure-Python implementation of the same algorithm, and why. The num
 | act on `partial`, `unknown` and `resource_limited` | [When the answer is not "ok"](https://neo-pragnya.github.io/SAMYA/docs/learn/07-when-not-ok/) |
 | check a stored result | [Checking a seal](https://neo-pragnya.github.io/SAMYA/docs/learn/08-checking-a-seal/) |
 | use SAMYA from a shell or a service | [The command line](https://neo-pragnya.github.io/SAMYA/docs/learn/09-command-line/), [From a script or a service](https://neo-pragnya.github.io/SAMYA/docs/learn/10-scripts-and-services/) |
-| look up a term | [Glossary](https://neo-pragnya.github.io/SAMYA/docs/learn/glossary/) |
+| break a bundle, solve a truss, follow a cascade | the [mechanics track](https://neo-pragnya.github.io/SAMYA/docs/mechanics/01-a-rope-of-strands/), starting with [A rope made of strands](https://neo-pragnya.github.io/SAMYA/docs/mechanics/01-a-rope-of-strands/) |
+| look up a term | [Glossary](https://neo-pragnya.github.io/SAMYA/docs/learn/glossary/), [Mechanics words](https://neo-pragnya.github.io/SAMYA/docs/mechanics/glossary/) |
 
 The documentation site is at <https://neo-pragnya.github.io/SAMYA/>; it renders the same files as `docs/`.
 

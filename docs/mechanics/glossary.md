@@ -2,7 +2,8 @@
 
 This page lists every term the mechanics pages use, in alphabetical order, each in one or two plain sentences
 with a link to the page that explains it with a real example. Words written in `code` are field names or values
-that SAMYA prints.
+that SAMYA prints. The words of the capacity and logistics side (routes, demand, allocation, seal) are in the
+[learning track's glossary](../learn/glossary.md); where a word has a second meaning there, the entry here says so.
 
 | Term | Meaning | Explained in |
 |---|---|---|
@@ -14,7 +15,7 @@ that SAMYA prints.
 | **binary64** | The ordinary 64-bit floating-point number format. Network solves use it; the exact engine does not. | [page 3](03-bundle-to-network.md) |
 | **bond** | One spring of a lattice. Bonds are named after their start node with a letter for the direction: `h`, `a` or `b` in a triangulated lattice. | [page 6](06-elastic-experiment.md#how-bonds-and-nodes-are-named) |
 | **brittle** | Breaks without first stretching out or weakening: a member carries force up to its strength, then nothing. | [page 1](01-a-rope-of-strands.md) |
-| **budget** | A limit on work: equilibrium solves, Newton iterations, inner linear steps or search nodes. When it runs out the result is `resource_limited`. | [page 9](09-limits.md#every-budget-in-one-table) |
+| **budget** | A limit on work: equilibrium solves, Newton iterations, inner linear steps, the digits of exact fractions, search nodes or logistics flow work. When it runs out the result is `resource_limited`. | [page 9](09-limits.md#every-budget-in-one-table) |
 | **bundle** | Members side by side that all stretch by the same amount and share one load, like the strands of a rope. | [page 1](01-a-rope-of-strands.md) |
 | **cable** | A member law that carries tension only. Pushed, a cable goes slack and carries nothing. | [page 3](03-bundle-to-network.md#three-member-laws) |
 | **candidate** | The method being tested against a baseline in a benchmark. | [benchmark protocol](../concepts/benchmark-protocol.md) |
@@ -33,7 +34,7 @@ that SAMYA prints.
 | **crowding** | The static load in the elastic experiment that pushes the lattice apart where tracers are dense, pointing away from their centre of mass. | [page 6](06-elastic-experiment.md) |
 | **dangling** | A member whose free end has no load and no other member. It can carry no force, so a cascade prunes it. | [page 5](05-network-fracture.md) |
 | **density estimate** | A smooth surface made from a cloud of points by adding a bump at each point; high where the points are dense. | [page 6](06-elastic-experiment.md) |
-| **digest** | A SHA-256 fingerprint of an input or a result, such as `input_sha256`, `result_sha256` or `run_id`. The same inputs give the same digest on every machine. | [page 2](02-first-fracture.md) |
+| **digest** | A SHA-256 fingerprint of an input or a result, written as 64 hexadecimal characters, such as `input_sha256`, `result_sha256` or `run_id`. The same inputs give the same digest on every machine. | [page 2](02-first-fracture.md) |
 | **display sensitivity** | The label on every elastic display: differences between bandwidths are a property of the display, not new evidence. | [page 6](06-elastic-experiment.md#every-field-of-the-display) |
 | **duplicated vertex** | A lattice node on a tear, split into one copy per side so the two sides can move apart. | [page 6](06-elastic-experiment.md) |
 | **edge** | A pair of points with a distance between them in a distance graph. | [page 7](07-counting-pieces.md) |
@@ -61,12 +62,12 @@ that SAMYA prints.
 | **member** | One load-carrying piece: a strand, a bar, a cable, a bond. | [page 1](01-a-rope-of-strands.md) |
 | **merge** | In component counts, an edge joining two groups that were separate. | [page 7](07-counting-pieces.md) |
 | **mode** | A peak of a density estimate. The number of modes depends on the bandwidth. | [page 6](06-elastic-experiment.md) |
-| **model** | What exists: the members, their stiffnesses and strengths, and for a network the nodes and supports. | [page 1](01-a-rope-of-strands.md) |
+| **model** | What exists: the members, their stiffnesses and strengths, and for a network the nodes and supports. On the capacity side a model holds routes and shared limits ([glossary](../learn/glossary.md)). | [page 1](01-a-rope-of-strands.md) |
 | **network** | Members joined at nodes in one, two or three dimensions, such as a truss or a lattice. | [page 3](03-bundle-to-network.md) |
 | **newton** (N) | The unit of force. About the weight of a 100 g apple. | [page 1](01-a-rope-of-strands.md) |
 | **Newton's method** | The network solver's way of finding equilibrium: repeated steps, each from a straight-line approximation, until the leftover force is under the threshold. | [page 4](04-solve-a-truss.md#how-the-solver-gets-there) |
 | **no_load_path** | Nothing connects the load to a support: every member broke, or a loaded piece has no support. | [page 1](01-a-rope-of-strands.md), [page 5](05-network-fracture.md) |
-| **node** | A point where members meet. Generated lattices name nodes `n<row>_<column>`. | [page 3](03-bundle-to-network.md) |
+| **node** | A point where members meet. Generated lattices name nodes `n<row>_<column>`. Not the same as a search node of the multi-route search ([glossary](../learn/glossary.md)). | [page 3](03-bundle-to-network.md) |
 | **overload rule** | When a member counts as overloaded: `strict` (force above strength) or `inclusive` (force at or above strength). | [exact fracture](../concepts/exact-fracture.md) |
 | **overloaded** | Carrying more than its strength allows, under the overload rule. Overloaded members break in the round. | [page 1](01-a-rope-of-strands.md) |
 | **parallel** | Side by side, all stretching the same amount. | [page 1](01-a-rope-of-strands.md) |
@@ -79,11 +80,11 @@ that SAMYA prints.
 | **reaction** | The force the supports push back with. At equilibrium it equals the load carried. | [page 1](01-a-rope-of-strands.md) |
 | **record mode** | How much of each cascade round is written out: `full`, `summary` or `events`. | [page 2](02-first-fracture.md#record-modes-full-summary-events) |
 | **residual** | The leftover, unbalanced force on a node. Zero means balanced; a solve stops when it is under the threshold. | [page 3](03-bundle-to-network.md) |
-| **resource_limited** | A budget ran out before SAMYA could decide. A status, not an error: nothing past the stop is claimed. | [page 9](09-limits.md) |
+| **resource_limited** | A budget ran out before SAMYA could decide. A status, not an error: nothing past the stop is claimed. The capacity and logistics meanings are in the [glossary](../learn/glossary.md). | [page 9](09-limits.md) |
 | **rest length** | The length of a network member when it carries no force. | [page 3](03-bundle-to-network.md) |
 | **round** | One step of a cascade: share the load, find the overloaded members, remove them. | [page 1](01-a-rope-of-strands.md) |
 | **run_id** | The digest that names an elastic run: its manifest together with the solver version. | [page 6](06-elastic-experiment.md) |
-| **scenario** | What happens to a model: the load or stretch, and the rules of the cascade or solve. | [page 1](01-a-rope-of-strands.md) |
+| **scenario** | What happens to a model: the load or stretch, and the rules of the cascade or solve. On the capacity side, the outage or shipment ([glossary](../learn/glossary.md)). | [page 1](01-a-rope-of-strands.md) |
 | **sequential** (protocol) | `sequential_largest_overload`: in each round, remove only the member with the largest overload (smallest ID on ties). | [page 1](01-a-rope-of-strands.md#break-together-or-one-at-a-time) |
 | **signed force** | A member's force with a sign: positive in tension (pulling), negative in compression (pushing). | [page 4](04-solve-a-truss.md) |
 | **speed-up** | Plain-Python time divided by SAMYA's time. Below 1.00x SAMYA is slower. | [page 8](08-how-fast.md) |
