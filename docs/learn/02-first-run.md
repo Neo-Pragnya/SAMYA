@@ -9,7 +9,7 @@ first.
 
 ## The whole page in one picture
 
-![A terminal installs samya with pip, prints samya 0.1.0 for samya --version, then runs python first_run.py in the examples folder, which prints status partial, decided by capacity_bound, recovered 15 reads/min, unmet 15 reads/min, limited by route_capacity 'mirror' with 15 available, and the input and result digests.](../assets/flows/first-run.svg)
+![A terminal installs samya with pip, prints the installed version for samya --version, then runs python first_run.py in the examples folder, which prints status partial, decided by capacity_bound, recovered 15 reads/min, unmet 15 reads/min, limited by route_capacity 'mirror' with 15 available, and the input and result digests.](../assets/flows/first-run.svg)
 
 Every command and every line of output in that animation is real. The test suite re-runs the `samya` and
 `python` commands and fails if their output ever changes.

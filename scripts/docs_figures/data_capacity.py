@@ -8,6 +8,8 @@ from cases import OMIT, GuideRun, guide, require
 from explainer import bar, seg, step
 from registry import data
 
+import samya
+
 UNIT = "reads/min"
 
 
@@ -208,7 +210,7 @@ def capacity_explainer() -> dict[str, Any]:
         "id": "capacity",
         "title": "Step through a capacity allocation",
         "intro": "Pick an input, then step through the checks in the order SAMYA applies them. Every number is "
-        "from a real run of samya.allocate_capacity (0.1.0) on the guide-mirror model.",
+        f"from a real run of samya.allocate_capacity ({samya.__version__}) on the guide-mirror model.",
         "source": "scripts/docs_figures/data_capacity.py",
         "scenarios": [_scenario(sid, label, summary, run) for sid, label, summary, run in runs],
     }

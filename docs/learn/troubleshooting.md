@@ -1,7 +1,7 @@
 # Troubleshooting
 
 Problems beginners meet, grouped by when they happen. Every SAMYA error in a code block is real output of
-SAMYA 0.1.0.
+the SAMYA version these pages were generated with (`samya --version` on [page 2](02-first-run.md#step-2-check-that-it-works)).
 
 ## Installing
 
@@ -83,7 +83,8 @@ samya capacity --model mirror-model.json --scenario mirror-model.json
 ```
 
 **`unsupported.schema_version`: a document from a newer SAMYA.**
-The `schema` field names a major version this release does not read. Upgrade SAMYA, or ask whoever wrote the
+The `schema` field names a major version this release does not read. From 0.1.1 the name must be exactly `samya.<kind>/<major>`:
+forms such as `samya.capacity-model/1.4` are `validation.schema`, not `unsupported.schema_version`. Upgrade SAMYA, or ask whoever wrote the
 document for the version 1 form:
 
 <!-- include: examples/cli/future.cmd lines=2-2 -->
@@ -125,7 +126,9 @@ uses the resource more than once per unit fills it faster ([page 5](05-several-r
 
 **`resource_limited`.**
 The multi-route search hit `max_search_nodes`. The allocation is valid. Raise the budget if you need the proved
-best ([page 7](07-when-not-ok.md#3-the-search-ran-out-of-budget)).
+best ([page 7](07-when-not-ok.md#3-the-search-ran-out-of-budget)). From 0.1.1 a logistics result can be
+`resource_limited` too (`decided_by: "work_budget"`): the plan fields are `null` and `budget` shows the work done
+against `max_flow_work`; raise it, or split the network ([page 7](07-when-not-ok.md#4-logistics-the-flow-work-budget-ran-out-from-011)).
 
 **A logistics result is `partial` although the delivery got everything it asked for.**
 `complete` means every unit of supply arrived on time. Supply left at the origins counts as unmet by the cutoff
@@ -136,7 +139,7 @@ Check the seconds. A noon deadline accepts 12:00:00 but not 12:00:01. Late arcs 
 with `late_by_s` ([page 6](06-logistics.md)).
 
 **My digests differ from the documentation.**
-Check `samya --version`. The digests in these pages are for SAMYA 0.1.0; every release changes them because the
+Check `samya --version`. The digests in these pages are for the version shown on [page 2](02-first-run.md#step-2-check-that-it-works); every release changes them because the
 solver version is sealed. If the version matches, your inputs differ: compare `model_sha256` and
 `scenario_sha256` to find which one.
 

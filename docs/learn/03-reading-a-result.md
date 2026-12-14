@@ -170,7 +170,7 @@ assumption is false for your system, the answer does not apply to it, however ex
 - `result_sha256` seals the result: it is the SHA-256 of the result's canonical JSON with this one field left
   out.
 - `model_sha256` and `scenario_sha256` identify each input on its own.
-- `solver` names the solver and its version, here `samya.capacity.single-route 0.1.0`.
+- `solver` names the solver and the SAMYA version that answered, here `samya.capacity.single-route`.
 
 The same inputs give the same digests on every machine. [Page 8](08-checking-a-seal.md) checks a seal by hand.
 

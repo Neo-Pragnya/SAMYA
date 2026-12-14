@@ -105,7 +105,7 @@ constraint, however many routes use it. ([page 4](04-first-capacity-question.md)
 **spare**: a route's capacity minus its used load. ([page 5](05-several-routes.md))
 
 **status**: the first thing to read in a result: `complete`, `partial`, `unknown` or `resource_limited`
-(logistics: `complete`, `partial` or `unknown`). ([page 3](03-reading-a-result.md))
+(logistics: `complete`, `partial` or `unknown`, and from 0.1.1 also `resource_limited`). ([page 3](03-reading-a-result.md))
 
 **time-expanded network**: a network with one point per facility per time, so that trips and waiting are both
 arcs. ([page 6](06-logistics.md))

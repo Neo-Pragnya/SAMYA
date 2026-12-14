@@ -8,6 +8,8 @@ from cases import cancelled_flight, require
 from explainer import bar, seg, step
 from registry import data
 
+import samya
+
 TONE = {"complete": "verdigris", "partial": "saffron", "unknown": "indigo"}
 
 
@@ -231,7 +233,7 @@ def logistics_explainer() -> dict[str, Any]:
         "id": "logistics",
         "title": "Step through an on-time shipment",
         "intro": "Pick an input, then step through how SAMYA decides what arrives by the deadline. Every number "
-        "is from a real run of samya.solve_logistics (0.1.0) on the cancelled-flight model.",
+        f"is from a real run of samya.solve_logistics ({samya.__version__}) on the cancelled-flight model.",
         "source": "scripts/docs_figures/data_logistics.py",
         "scenarios": [
             _scenario(sid, label, summary, setup, d)

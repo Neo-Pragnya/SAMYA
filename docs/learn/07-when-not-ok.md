@@ -150,6 +150,12 @@ best: `partial`, `optimum`.
 `search.nodes` is one more than the budget when the budget runs out (6 for a budget of 5): the node that trips the
 limit is counted too.
 
+### 4. Logistics: the flow work budget ran out (from 0.1.1)
+
+The flow solves count the arcs their shortest-path searches examine, and the scenario's `max_flow_work` (default 10^8) caps that count over both solves. Once it is passed no new search starts: the status is `resource_limited` with `decided_by: "work_budget"`, `bounds` holds the flow reached so far (at least) and the total supply (at most), a top-level `budget` key gives `max_flow_work` and `work_done`, and the plan fields (`on_time`, `flows`, `cost.total`) are `null`. Unknown inputs are then listed in `missing_inputs`. The 0.1.0 wheel these pages were generated with cannot produce it, so no output is shown here yet.
+
+<!-- TODO(0.1.1): checked example of a resource_limited logistics run -->
+
 ## Refused inputs
 
 Errors are not statuses. An input that breaks a rule never gets a result: SAMYA raises `samya.ValidationError`
@@ -238,7 +244,7 @@ On the command line a refused input prints one JSON error object and exits with 
 | `complete` | Act on the allocation. Store `result_sha256` with the decision. |
 | `partial` | Move what fits; shed, queue or escalate `unmet`. Raise the limit named in `limiting` if you can. |
 | `unknown` | Do not treat `None` as 0. Measure what `missing_inputs` names and ask again, or use `bounds.recovered_at_least` if you must act now. |
-| `resource_limited` | The allocation is valid but may not be the best. Use it, or raise `max_search_nodes` and ask again. |
+| `resource_limited` | Capacity: the allocation is valid but may not be the best; use it, or raise `max_search_nodes` and ask again. Logistics (from 0.1.1): there is no plan, only `bounds`; raise `max_flow_work` or make the network smaller. |
 | `ValidationError` | Fix the input at `path`. Nothing was computed. |
 
 [Page 10](10-scripts-and-services.md) turns this table into a service handler.

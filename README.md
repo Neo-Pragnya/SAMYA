@@ -20,7 +20,7 @@ layer with no runtime dependencies. It never touches a live system, holds no cre
 3. **Read a sealed answer**: a status, what was recovered and what is unmet, the limit that decided it, and
    SHA-256 digests of the inputs and the result.
 
-![A terminal installs samya with pip, prints samya 0.1.0, then runs python first_run.py in the examples folder: status partial, decided by capacity_bound, recovered 15 reads/min, unmet 15 reads/min, limited by route_capacity 'mirror' with 15 available, and the input and result digests.](https://neo-pragnya.github.io/SAMYA/docs/assets/flows/first-run.svg)
+![A terminal installs samya with pip, prints its version, then runs python first_run.py in the examples folder: status partial, decided by capacity_bound, recovered 15 reads/min, unmet 15 reads/min, limited by route_capacity 'mirror' with 15 available, and the input and result digests.](https://neo-pragnya.github.io/SAMYA/docs/assets/flows/first-run.svg)
 
 Every command and output line in that animation is real; `make docs-figures-check` re-runs them.
 

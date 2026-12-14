@@ -93,7 +93,8 @@ seeds at 20 routes, and none from 24 routes up, where the result is `resource_li
 ## Unknown inputs
 
 Unknown spare or headroom on an active route is bounded by solving twice: once with every unknown at 0
-(pessimistic) and once with every unknown unlimited (optimistic).
+(pessimistic) and once with every unknown unlimited (optimistic). An unknown `used` on a route whose capacity is
+known counts as 0 in the optimistic solve, so that route's spare stays within its capacity (since 0.1.1).
 
 Missing measurements are decided before bounds, as on the single-route path:
 

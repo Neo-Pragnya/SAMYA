@@ -139,10 +139,14 @@ including storage limits at facilities and dock limits at one instant (`VertexCa
 
 ## Statuses
 
-Logistics results have three statuses: `complete` (every unit of supply arrives on time), `partial` and
+Logistics results have three statuses in 0.1.0: `complete` (every unit of supply arrives on time), `partial` and
 `unknown`. `complete` compares with the whole supply. If a delivery asks for less than the supply, the leftover
 supply counts as unmet by the cutoff; the [stock-before-deadline example](../applications/stock-before-deadline.md)
 shows a real run of this.
+
+**From 0.1.1, logistics can also return `resource_limited`.** The flow solves count the arcs their shortest-path searches examine, and the scenario's `max_flow_work` (default 10^8) caps that count over both solves. Once it is passed no new search starts: the status is `resource_limited` with `decided_by: "work_budget"`, `bounds` holds the flow reached so far (at least) and the total supply (at most), a top-level `budget` key gives `max_flow_work` and `work_done`, and the plan fields (`on_time`, `flows`, `cost.total`) are `null`. Unknown inputs are then listed in `missing_inputs`. The 0.1.0 wheel these pages were generated with cannot produce it, so no output is shown here yet.
+
+<!-- TODO(0.1.1): checked example of a resource_limited logistics run -->
 
 ## What you learned
 

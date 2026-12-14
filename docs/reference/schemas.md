@@ -1,7 +1,9 @@
 # Schemas
 
 Every document names its schema as `samya.<kind>/<major>`. 0.1 supports major 1. A newer major is refused
-with `unsupported.schema_version` before any other field is read. Unknown fields are refused.
+with `unsupported.schema_version` before any other field is read. From 0.1.1 the name is strict: only
+`samya.<kind>/<major>` is read; forms such as `/1.4`, `/1.x` or `/01` are `validation.schema`, and any other
+major is `unsupported.schema_version`. Unknown fields are refused.
 
 | Schema | Role |
 |---|---|
@@ -9,7 +11,7 @@ with `unsupported.schema_version` before any other field is read. Unknown fields
 | `samya.outage-scenario/1` | `scenario_id`, `demand`, `unit`, `fallback_routes` (one or more), `eligibility`, optional `lost_route`, `as_of`, `eligibility_ref`, `deadline_ms`, `max_search_nodes`, `model_sha256` |
 | `samya.allocation-result/1` | output of `allocate_capacity` |
 | `samya.elastic-model/1` | `units` (`force: N`, `length: m`), `topology` (`parallel` or `network`), `members`; for networks also `dimension`, `nodes`, `supports` |
-| `samya.load-scenario/1` | `control` (`mode`, `value`, `unit`) for fracture; `loads` and `tolerance` for a member check; optional `protocol`, `overload_rule`, `record`, `budget` |
+| `samya.load-scenario/1` | `control` (`mode`, `value`, `unit`) for fracture; `loads` and `tolerance` for a member check; optional `protocol`, `overload_rule`, `record`, `budget` (`max_equilibrium_solves`; from 0.1.1 also `max_denominator_digits`, `max_scaled_digits`) |
 | `samya.fracture-result/1` | output of `solve_fracture` |
 | `samya.member-report/1` | output of `evaluate_members` |
 | `samya.comparison/1` | output of `compare` |

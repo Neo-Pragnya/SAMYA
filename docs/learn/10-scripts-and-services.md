@@ -72,8 +72,8 @@ refused: validation.negative_quantity at /columns/demand/1
 
 Columns may be Python lists or packed arrays (`array('q')`, or bytes). Results are read through `memoryview`s,
 so a million rows do not become a million Python objects. Sealing every row costs memory: the
-[resource-use page](../concepts/resource-use.md) measured 3.7 GB peak for 10^6 sealed rows and 139 MB with
-`seal=False`. Pass `seal=False` when you only need the numbers; `batch.result(i)` still seals that row on demand.
+[resource-use page](../concepts/resource-use.md) measured 3.7 GB peak for 10^6 sealed rows with 0.1.0 (1.27 GB
+from 0.1.1) and about 140 MB with `seal=False`. Pass `seal=False` when you only need the numbers; `batch.result(i)` still seals that row on demand.
 
 ### How long it takes
 
@@ -200,8 +200,9 @@ dictionary with `from_dict` gives the same inputs, so it gives the same sealed r
   reads it back, and `samya.compare` checks the seal.
 - **The version is in the result.** `result.solver.version` is part of what is sealed, so upgrading SAMYA changes
   every `result_sha256` even when the numbers stay the same. Compare numbers across versions, not digests.
-- **Set your own limits for untrusted input.** SAMYA validates every input and caps a few sizes, but it does not
-  limit time or memory for every solver. The [resource-use page](../concepts/resource-use.md) lists what is
+- **Set your own limits for untrusted input.** SAMYA validates every input and caps a few sizes. From 0.1.1 the
+  solvers whose work can grow faster than their input have work budgets (a spent budget gives
+  `resource_limited`), but the budgets bound work per request, not the size of the request. The [resource-use page](../concepts/resource-use.md) lists what is
   capped and what is not.
 
 ## Where this applies

@@ -8,6 +8,8 @@ from cases import guide, mirrors, require, route_pool
 from explainer import bar, seg, step
 from registry import data
 
+import samya
+
 TONE = {
     "complete": "verdigris",
     "partial": "saffron",
@@ -211,7 +213,7 @@ def statuses_explainer() -> dict[str, Any]:
         "id": "statuses",
         "title": "Step through each status",
         "intro": "Pick a status, then step from the input to what your code can do with the answer. Every number "
-        "is from a real run of samya.allocate_capacity (0.1.0).",
+        f"is from a real run of samya.allocate_capacity ({samya.__version__}).",
         "source": "scripts/docs_figures/data_statuses.py",
         "scenarios": scenarios,
     }

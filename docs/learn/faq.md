@@ -44,7 +44,7 @@ Measure the inputs named in `missing_inputs` and ask again. If you must act now,
 ## Results and seals
 
 **Will I get the same digests as the documentation?**
-Yes, with SAMYA 0.1.0 and the same inputs. The digests depend only on the inputs and the SAMYA version, never on
+Yes, with the same SAMYA version (`samya --version` on [page 2](02-first-run.md#step-2-check-that-it-works)) and the same inputs. The digests depend only on the inputs and the SAMYA version, never on
 the machine, the time or the number of threads. ([page 2](02-first-run.md))
 
 **Why did every `result_sha256` change after an upgrade?**
@@ -73,8 +73,9 @@ the default budget, and none from 24 routes up, where the result is `resource_li
 ([multi-route concept page](../concepts/multi-route-allocation.md))
 
 **Is it safe to pass untrusted input to SAMYA?**
-SAMYA validates every input and caps the sizes that a small request could blow up, but it does not limit time or
-memory for every solver. Set your own limits as well. ([resource use](../concepts/resource-use.md))
+SAMYA validates every input and caps the sizes that a small request could blow up. From 0.1.1 every solver whose
+work can grow faster than its input also has a work budget. The budgets bound work per request, not the size of
+the request, so set your own memory and time limits as well. ([resource use](../concepts/resource-use.md))
 
 ## Installing
 
