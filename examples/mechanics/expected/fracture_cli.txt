@@ -1,0 +1,142 @@
+{
+  "arithmetic": {
+    "kind": "exact_rational",
+    "tolerance": null
+  },
+  "assumptions": [
+    "quasi-static: no mass, damping or recoil dynamics",
+    "parallel members share one rigid load plate and one fixed support; equal rest lengths, no slack",
+    "linear elastic cables with brittle rupture"
+  ],
+  "control": {
+    "mode": "force",
+    "unit": "N",
+    "value": "21/2"
+  },
+  "diagnostics": {
+    "backend": "exact-parallel",
+    "equilibrium_solves": 3,
+    "max_equilibrium_solves": null
+  },
+  "extension_m": null,
+  "input_sha256": "08dd22ffad6dc9458f5e1a6ee50d304e587f696c33bf77c5f1b9e5d19f1c82e7",
+  "ledger": {
+    "applied_N": "21/2",
+    "carried_N": "0",
+    "mode": "force",
+    "rounds_conserve_load": true,
+    "unmet_N": "21/2"
+  },
+  "model_id": "three-cables",
+  "model_sha256": "9e26e4b4bb08f6707c53628c815bba1b1b4646cbba01315ab0349284ba00be75",
+  "overload_rule": "strict",
+  "protocol": "batch",
+  "reaction_N": "0",
+  "record": "full",
+  "removed_batches": [
+    [
+      "A"
+    ],
+    [
+      "B"
+    ],
+    [
+      "C"
+    ]
+  ],
+  "result_sha256": "7224a230d0d0cb72c1aa92005fe40858186241ad815eea1c42255bf66c515cce",
+  "rounds": [
+    {
+      "active": [
+        "A",
+        "B",
+        "C"
+      ],
+      "extension_m": "7/20",
+      "members": [
+        {
+          "force_N": "7/2",
+          "id": "A",
+          "overloaded": true,
+          "strength_N": "3"
+        },
+        {
+          "force_N": "7/2",
+          "id": "B",
+          "overloaded": false,
+          "strength_N": "5"
+        },
+        {
+          "force_N": "7/2",
+          "id": "C",
+          "overloaded": false,
+          "strength_N": "8"
+        }
+      ],
+      "reaction_N": "21/2",
+      "removed": [
+        "A"
+      ],
+      "round": 1
+    },
+    {
+      "active": [
+        "B",
+        "C"
+      ],
+      "extension_m": "21/40",
+      "members": [
+        {
+          "force_N": "21/4",
+          "id": "B",
+          "overloaded": true,
+          "strength_N": "5"
+        },
+        {
+          "force_N": "21/4",
+          "id": "C",
+          "overloaded": false,
+          "strength_N": "8"
+        }
+      ],
+      "reaction_N": "21/2",
+      "removed": [
+        "B"
+      ],
+      "round": 2
+    },
+    {
+      "active": [
+        "C"
+      ],
+      "extension_m": "21/20",
+      "members": [
+        {
+          "force_N": "21/2",
+          "id": "C",
+          "overloaded": true,
+          "strength_N": "8"
+        }
+      ],
+      "reaction_N": "21/2",
+      "removed": [
+        "C"
+      ],
+      "round": 3
+    }
+  ],
+  "scenario_id": "force-10.5",
+  "scenario_sha256": "11509cdd0432b13433213b61edcd9ddccdb31e19c06878254f39b953d7ea9127",
+  "schema": "samya.fracture-result/1",
+  "solver": {
+    "name": "samya.fracture.parallel",
+    "version": "0.1.0"
+  },
+  "state": "no_load_path",
+  "surviving": [],
+  "units": {
+    "force": "N",
+    "length": "m",
+    "stiffness": "N/m"
+  }
+}

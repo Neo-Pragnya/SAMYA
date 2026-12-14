@@ -1,0 +1,9 @@
+force control at 10.5 N: no_load_path
+  round 1: A 7/2, B 7/2, C 7/2 (N); support 21/2 N; removed ['A']
+  round 2: B 21/4, C 21/4 (N); support 21/2 N; removed ['B']
+  round 3: C 21/2 (N); support 21/2 N; removed ['C']
+  final support reaction: 0 N
+extension control at 0.35 m: equilibrium
+  round 1: A 7/2, B 7/2, C 7/2 (N); support 21/2 N; removed ['A']
+  round 2: B 7/2, C 7/2 (N); support 7 N; removed []
+  final support reaction: 7 N

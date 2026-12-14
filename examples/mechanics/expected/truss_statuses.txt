@@ -1,0 +1,28 @@
+as built: converged
+  stop_reason:              residual_within_tolerance
+  mechanism_nodes:          []
+  floating_parts:           []
+  unsupported_loaded_nodes: []
+  newton_iterations:        3
+  leftover force on free nodes: 3.5e-12 N (threshold 1.01e-07 N)
+R not a support: underdetermined
+  stop_reason:              residual_within_tolerance_with_zero_stiffness_modes
+  mechanism_nodes:          ['R']
+  floating_parts:           []
+  unsupported_loaded_nodes: []
+  newton_iterations:        22
+  leftover force on free nodes: 3.7e-08 N (threshold 1.01e-07 N)
+no supports: no_load_path
+  stop_reason:              load_on_unsupported_part
+  mechanism_nodes:          []
+  floating_parts:           [['L', 'R', 'T']]
+  unsupported_loaded_nodes: ['T']
+  newton_iterations:        0
+  leftover force on free nodes: 1.2e+02 N (threshold 1.01e-07 N)
+one Newton iteration: resource_limited
+  stop_reason:              iteration_budget_exhausted
+  mechanism_nodes:          []
+  floating_parts:           []
+  unsupported_loaded_nodes: []
+  newton_iterations:        1
+  leftover force on free nodes: 6.4e-01 N (threshold 1.01e-07 N)

@@ -1,0 +1,10 @@
+exact cascade, budget 2 solves: resource_limited
+  rounds recorded:  2
+  removed_batches:  [['A'], ['B']]
+  surviving:        None
+  reaction_n:       None
+  diagnostics:      {'backend': 'exact-parallel', 'equilibrium_solves': 2, 'max_equilibrium_solves': 2, 'pending_active': ['C'], 'reason': 'equilibrium solve budget exhausted before equilibrium was established for the active set'}
+truss, max_iterations=1: resource_limited (iteration_budget_exhausted), leftover force 6.4e-01 N
+truss, max_iterations=2: resource_limited (iteration_budget_exhausted), leftover force 1.9e-05 N
+truss, max_iterations=3: converged (residual_within_tolerance), leftover force 3.5e-12 N
+two cables pressed down: resource_limited (line_search_stalled), leftover force 1.2e+02 N, cable forces (0.0, 0.0)

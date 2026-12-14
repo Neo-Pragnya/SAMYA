@@ -1,0 +1,11 @@
+batch: no_load_path after 2 rounds
+  round 1: A 16/5, B 16/5, C 16/5 (N) -> removed ['A', 'B']
+  round 2: C 48/5 (N) -> removed ['C']
+  removed_batches: [['A', 'B'], ['C']]
+  equilibrium solves: 2
+sequential_largest_overload: no_load_path after 3 rounds
+  round 1: A 16/5, B 16/5, C 16/5 (N) -> removed ['A']
+  round 2: B 24/5, C 24/5 (N) -> removed ['B']
+  round 3: C 48/5 (N) -> removed ['C']
+  removed_batches: [['A'], ['B'], ['C']]
+  equilibrium solves: 3

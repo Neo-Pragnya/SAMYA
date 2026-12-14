@@ -1,0 +1,19 @@
+round 1: plate moved 7/20 m, support carries 21/2 N
+  A: force 7/2 N, strength 3 N -> BREAKS
+  B: force 7/2 N, strength 5 N -> holds
+  C: force 7/2 N, strength 8 N -> holds
+  removed: A
+round 2: plate moved 21/40 m, support carries 21/2 N
+  B: force 21/4 N, strength 5 N -> BREAKS
+  C: force 21/4 N, strength 8 N -> holds
+  removed: B
+round 3: plate moved 21/20 m, support carries 21/2 N
+  C: force 21/2 N, strength 8 N -> BREAKS
+  removed: C
+state:           no_load_path
+removed_batches: (('A',), ('B',), ('C',))
+surviving:       ()
+reaction_n:      0
+ledger:          applied 21/2 N, carried 0 N, unmet 21/2 N
+input_sha256:    08dd22ffad6dc9458f5e1a6ee50d304e587f696c33bf77c5f1b9e5d19f1c82e7
+result_sha256:   7224a230d0d0cb72c1aa92005fe40858186241ad815eea1c42255bf66c515cce
