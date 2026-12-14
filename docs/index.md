@@ -23,7 +23,7 @@ the same kind (`compare`).
 | You are | Start with |
 |---|---|
 | new to SAMYA | the learning track, from [1. What SAMYA is](learn/01-what-samya-is.md) to [11. Where to go next](learn/11-where-next.md) |
-| deciding whether it fits your problem | [where this applies](applications/shared-rate-limit.md): a shared rate limit, a [worker fleet](applications/worker-fleet.md), [stock before a deadline](applications/stock-before-deadline.md), [parallel supports when one fails](applications/load-redistribution.md) |
+| deciding whether it fits your problem | [where this applies](applications/shared-rate-limit.md): a shared rate limit, a [worker fleet](applications/worker-fleet.md), [stock before a deadline](applications/stock-before-deadline.md), [parallel supports when one fails](applications/load-redistribution.md), [SAMYA inside Ananke Plexus](applications/with-ananke-plexus.md) |
 | working on load, fracture or networks | the mechanics track, from [1. A rope made of strands](mechanics/01-a-rope-of-strands.md) to [9. Limits](mechanics/09-limits.md) |
 | looking for a signature or a rule | the [Python API](reference/python-api.md), the [discrete solvers reference](reference/discrete.md) and the concept pages below |
 
