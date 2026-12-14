@@ -1,0 +1,59 @@
+{
+  "baseline_sha256": "5568ea7294032fd79accf37e1a71e45c00b40ac6f7f2e6f5233843997dd324bc",
+  "candidate_sha256": "c75e428e2c0c10fbe9e447af7eaab27635265e660fc6afcb9545f4d9238a9e66",
+  "changed": [
+    "recovered",
+    "unmet",
+    "limiting"
+  ],
+  "deltas": {
+    "recovered": -9,
+    "unmet": 9
+  },
+  "fields": {
+    "limiting": {
+      "baseline": [
+        {
+          "available": 15,
+          "id": "mirror",
+          "kind": "route_capacity"
+        }
+      ],
+      "candidate": [
+        {
+          "available": 6,
+          "id": "index",
+          "kind": "shared_resource"
+        }
+      ],
+      "changed": true
+    },
+    "missing_inputs": {
+      "baseline": [],
+      "candidate": [],
+      "changed": false
+    },
+    "recovered": {
+      "baseline": 15,
+      "candidate": 6,
+      "changed": true
+    },
+    "status": {
+      "baseline": "partial",
+      "candidate": "partial",
+      "changed": false
+    },
+    "unmet": {
+      "baseline": 15,
+      "candidate": 24,
+      "changed": true
+    }
+  },
+  "kind": "allocation-result",
+  "note": "deltas are candidate minus baseline; null when either side is unknown",
+  "result_sha256": "93eba940d82756202a8c655de3cebcfee478f96b4cdfd8d60bf6786a4dd06982",
+  "same_model": false,
+  "same_scenario": true,
+  "same_solver": true,
+  "schema": "samya.comparison/1"
+}

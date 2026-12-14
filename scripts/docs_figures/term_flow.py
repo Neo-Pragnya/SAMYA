@@ -4,7 +4,7 @@
 Vendored from the living-diagrams skill (Skills/living-diagrams/scripts/term_flow.py, MIT, Neo Pragnya) for the
 SAMYA docs figure kit. Changes from the skill copy, all for legibility: the step-rail text and the terminal title
 are 13 px (the kit's minimum text size), the step numbers are 13 px too, rail text and the subtitle may take their own colour (theme key
-"rail_muted", for light cards), and the file is formatted with ruff. Render through scripts/docs_figures/flows.py, which also checks
+"rail_muted", for light cards), a wrapped output line keeps its indentation (continuations get two more spaces), and the file is formatted with ruff. Render through scripts/docs_figures/flows.py, which also checks
 that every command still prints what the spec shows.
 
 The left panel is a terminal that types each command and prints its (real) output. The right panel is a rail of
@@ -100,14 +100,15 @@ def _tone(line: str | dict[str, str]) -> tuple[str, str]:
 def _wrap(text: str, width: int) -> list[str]:
     if len(text) <= width:
         return [text]  # keep indentation and column spacing exactly
-    words, lines, cur = text.split(), [], ""
+    lead = text[: len(text) - len(text.lstrip(" "))]  # a wrapped line keeps its indentation
+    words, lines, cur = text.split(), [], lead
     for w in words:
-        if len(cur) + len(w) + (1 if cur else 0) > width:
+        if cur.strip() and len(cur) + len(w) + 1 > width:
             lines.append(cur)
-            cur = w
+            cur = lead + "  " + w
         else:
-            cur = f"{cur} {w}" if cur else w
-    if cur:
+            cur = f"{cur} {w}" if cur.strip() else cur + w
+    if cur.strip():
         lines.append(cur)
     return lines
 

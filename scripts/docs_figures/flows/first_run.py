@@ -5,7 +5,7 @@ SPECS = [
         "id": "first-run",
         "title": "Install SAMYA and run a first capacity question",
         "subtitle": "Real commands and their real output. examples/first_run.py is in the repository.",
-        "rows": 15,
+        "rows": 24,
         "steps": [
             {
                 "title": "Install",
