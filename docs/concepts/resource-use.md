@@ -96,9 +96,9 @@ hasher (before 0.1.1, 40,000 names chosen to collide took 2.8 s, against 0.04 s 
 
 What to do about it: pass `seal=False` for large batches you do not need to seal row by row. For very large
 fracture cascades use `record="events"`. Before 0.1.2, keep very large results away from the command line (it
-needed many times the memory of its output); from 0.1.2 it needs about the output's size again. If you build
-geometry from untrusted vertex names on a version before 0.1.1, rename vertices to your own IDs (`v0`, `v1`, …)
-first.
+needed many times the memory of its output); from 0.1.2 `samya fracture` and `samya capacity-many` need one to
+two times the size of their output. If you build geometry from untrusted vertex names on a version before 0.1.1,
+rename vertices to your own IDs (`v0`, `v1`, …) first.
 
 ## The command line on large results
 
