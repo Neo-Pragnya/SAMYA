@@ -1,0 +1,701 @@
+{
+  "id": "mech-truss-loads",
+  "title": "Step through the two-bar truss",
+  "intro": "Pick a load case. Each step shows a part of one real samya.solve_equilibrium result: the load, the bar forces, the reactions and the status.",
+  "source": "scripts/docs_figures/mech_truss.py",
+  "scenarios": [
+    {
+      "id": "down",
+      "label": "120 N straight down",
+      "summary": "Load (0, -120) N on T: a -100.36 N (compression), b -100.36 N (compression).",
+      "steps": [
+        {
+          "title": "The load",
+          "text": "120 N down acts on the joint T. Before the solve the bars are at their rest length and carry nothing.",
+          "facts": [
+            [
+              "load at T",
+              "(0, -120) N"
+            ],
+            [
+              "supports",
+              "L, R"
+            ]
+          ],
+          "state": {
+            "load": [
+              0.0,
+              -120.0
+            ],
+            "T": [
+              2.0,
+              1.4916
+            ],
+            "bars": [
+              {
+                "id": "a",
+                "force": "-100.36",
+                "state": "compression"
+              },
+              {
+                "id": "b",
+                "force": "-100.36",
+                "state": "compression"
+              }
+            ],
+            "reactions": {
+              "L": [
+                "+80.45",
+                "+60.00"
+              ],
+              "R": [
+                "-80.45",
+                "+60.00"
+              ]
+            },
+            "status": "converged",
+            "phase": "load"
+          }
+        },
+        {
+          "title": "The bars answer",
+          "text": "The joint moves until the bars balance the load: a -100.36 N (compression), b -100.36 N (compression). A negative force pushes (compression), a positive one pulls (tension).",
+          "facts": [
+            [
+              "signed_force_N",
+              "a -100.36, b -100.36"
+            ],
+            [
+              "state",
+              "a compression, b compression"
+            ],
+            [
+              "energy_J",
+              "0.2518, 0.2518"
+            ],
+            [
+              "T moved to",
+              "(2.0000, 1.4916) m"
+            ]
+          ],
+          "state": {
+            "load": [
+              0.0,
+              -120.0
+            ],
+            "T": [
+              2.0,
+              1.4916
+            ],
+            "bars": [
+              {
+                "id": "a",
+                "force": "-100.36",
+                "state": "compression"
+              },
+              {
+                "id": "b",
+                "force": "-100.36",
+                "state": "compression"
+              }
+            ],
+            "reactions": {
+              "L": [
+                "+80.45",
+                "+60.00"
+              ],
+              "R": [
+                "-80.45",
+                "+60.00"
+              ]
+            },
+            "status": "converged",
+            "phase": "bars"
+          }
+        },
+        {
+          "title": "The supports push back",
+          "text": "L and R hold the truss in place. Their reactions add up to the load with the sign reversed.",
+          "facts": [
+            [
+              "reaction L",
+              "(+80.45, +60.00) N"
+            ],
+            [
+              "reaction R",
+              "(-80.45, +60.00) N"
+            ],
+            [
+              "reaction_sum_N",
+              "+0.00, +120.00"
+            ],
+            [
+              "external_sum_N",
+              "+0.00, -120.00"
+            ]
+          ],
+          "state": {
+            "load": [
+              0.0,
+              -120.0
+            ],
+            "T": [
+              2.0,
+              1.4916
+            ],
+            "bars": [
+              {
+                "id": "a",
+                "force": "-100.36",
+                "state": "compression"
+              },
+              {
+                "id": "b",
+                "force": "-100.36",
+                "state": "compression"
+              }
+            ],
+            "reactions": {
+              "L": [
+                "+80.45",
+                "+60.00"
+              ],
+              "R": [
+                "-80.45",
+                "+60.00"
+              ]
+            },
+            "status": "converged",
+            "phase": "reactions"
+          }
+        },
+        {
+          "title": "Result: converged",
+          "text": "The leftover force on T is below the threshold after 3 Newton iterations.",
+          "facts": [
+            [
+              "status",
+              "converged"
+            ],
+            [
+              "stop_reason",
+              "residual_within_tolerance"
+            ],
+            [
+              "newton_iterations",
+              "3"
+            ],
+            [
+              "total_energy_J",
+              "0.5036"
+            ],
+            [
+              "input_sha256",
+              "9ca1f4faded2b829c279bf25e203f1d2ebe4e0edce58a004965ff820c701d31a"
+            ]
+          ],
+          "verdict": {
+            "text": "converged",
+            "tone": "verdigris"
+          },
+          "state": {
+            "load": [
+              0.0,
+              -120.0
+            ],
+            "T": [
+              2.0,
+              1.4916
+            ],
+            "bars": [
+              {
+                "id": "a",
+                "force": "-100.36",
+                "state": "compression"
+              },
+              {
+                "id": "b",
+                "force": "-100.36",
+                "state": "compression"
+              }
+            ],
+            "reactions": {
+              "L": [
+                "+80.45",
+                "+60.00"
+              ],
+              "R": [
+                "-80.45",
+                "+60.00"
+              ]
+            },
+            "status": "converged",
+            "phase": "reactions"
+          }
+        }
+      ]
+    },
+    {
+      "id": "down-right",
+      "label": "120 N down and to the right",
+      "summary": "Load (90, -120) N on T: a -44.10 N (compression), b -156.50 N (compression).",
+      "steps": [
+        {
+          "title": "The load",
+          "text": "120 N down and 90 N to the right acts on the joint T. Before the solve the bars are at their rest length and carry nothing.",
+          "facts": [
+            [
+              "load at T",
+              "(90, -120) N"
+            ],
+            [
+              "supports",
+              "L, R"
+            ]
+          ],
+          "state": {
+            "load": [
+              90.0,
+              -120.0
+            ],
+            "T": [
+              2.0035,
+              1.4916
+            ],
+            "bars": [
+              {
+                "id": "a",
+                "force": "-44.10",
+                "state": "compression"
+              },
+              {
+                "id": "b",
+                "force": "-156.50",
+                "state": "compression"
+              }
+            ],
+            "reactions": {
+              "L": [
+                "+35.37",
+                "+26.33"
+              ],
+              "R": [
+                "-125.37",
+                "+93.67"
+              ]
+            },
+            "status": "converged",
+            "phase": "load"
+          }
+        },
+        {
+          "title": "The bars answer",
+          "text": "The joint moves until the bars balance the load: a -44.10 N (compression), b -156.50 N (compression). A negative force pushes (compression), a positive one pulls (tension).",
+          "facts": [
+            [
+              "signed_force_N",
+              "a -44.10, b -156.50"
+            ],
+            [
+              "state",
+              "a compression, b compression"
+            ],
+            [
+              "energy_J",
+              "0.0486, 0.6123"
+            ],
+            [
+              "T moved to",
+              "(2.0035, 1.4916) m"
+            ]
+          ],
+          "state": {
+            "load": [
+              90.0,
+              -120.0
+            ],
+            "T": [
+              2.0035,
+              1.4916
+            ],
+            "bars": [
+              {
+                "id": "a",
+                "force": "-44.10",
+                "state": "compression"
+              },
+              {
+                "id": "b",
+                "force": "-156.50",
+                "state": "compression"
+              }
+            ],
+            "reactions": {
+              "L": [
+                "+35.37",
+                "+26.33"
+              ],
+              "R": [
+                "-125.37",
+                "+93.67"
+              ]
+            },
+            "status": "converged",
+            "phase": "bars"
+          }
+        },
+        {
+          "title": "The supports push back",
+          "text": "L and R hold the truss in place. Their reactions add up to the load with the sign reversed.",
+          "facts": [
+            [
+              "reaction L",
+              "(+35.37, +26.33) N"
+            ],
+            [
+              "reaction R",
+              "(-125.37, +93.67) N"
+            ],
+            [
+              "reaction_sum_N",
+              "-90.00, +120.00"
+            ],
+            [
+              "external_sum_N",
+              "+90.00, -120.00"
+            ]
+          ],
+          "state": {
+            "load": [
+              90.0,
+              -120.0
+            ],
+            "T": [
+              2.0035,
+              1.4916
+            ],
+            "bars": [
+              {
+                "id": "a",
+                "force": "-44.10",
+                "state": "compression"
+              },
+              {
+                "id": "b",
+                "force": "-156.50",
+                "state": "compression"
+              }
+            ],
+            "reactions": {
+              "L": [
+                "+35.37",
+                "+26.33"
+              ],
+              "R": [
+                "-125.37",
+                "+93.67"
+              ]
+            },
+            "status": "converged",
+            "phase": "reactions"
+          }
+        },
+        {
+          "title": "Result: converged",
+          "text": "The leftover force on T is below the threshold after 3 Newton iterations.",
+          "facts": [
+            [
+              "status",
+              "converged"
+            ],
+            [
+              "stop_reason",
+              "residual_within_tolerance"
+            ],
+            [
+              "newton_iterations",
+              "3"
+            ],
+            [
+              "total_energy_J",
+              "0.6609"
+            ],
+            [
+              "input_sha256",
+              "e9c725d2b26ecdef725f479e8e79842fa5837844a28d5ced55c1d53d4ba42d41"
+            ]
+          ],
+          "verdict": {
+            "text": "converged",
+            "tone": "verdigris"
+          },
+          "state": {
+            "load": [
+              90.0,
+              -120.0
+            ],
+            "T": [
+              2.0035,
+              1.4916
+            ],
+            "bars": [
+              {
+                "id": "a",
+                "force": "-44.10",
+                "state": "compression"
+              },
+              {
+                "id": "b",
+                "force": "-156.50",
+                "state": "compression"
+              }
+            ],
+            "reactions": {
+              "L": [
+                "+35.37",
+                "+26.33"
+              ],
+              "R": [
+                "-125.37",
+                "+93.67"
+              ]
+            },
+            "status": "converged",
+            "phase": "reactions"
+          }
+        }
+      ]
+    },
+    {
+      "id": "up",
+      "label": "120 N straight up",
+      "summary": "Load (0, 120) N on T: a +99.65 N (tension), b +99.65 N (tension).",
+      "steps": [
+        {
+          "title": "The load",
+          "text": "120 N up acts on the joint T. Before the solve the bars are at their rest length and carry nothing.",
+          "facts": [
+            [
+              "load at T",
+              "(0, 120) N"
+            ],
+            [
+              "supports",
+              "L, R"
+            ]
+          ],
+          "state": {
+            "load": [
+              0.0,
+              120.0
+            ],
+            "T": [
+              2.0,
+              1.5083
+            ],
+            "bars": [
+              {
+                "id": "a",
+                "force": "+99.65",
+                "state": "tension"
+              },
+              {
+                "id": "b",
+                "force": "+99.65",
+                "state": "tension"
+              }
+            ],
+            "reactions": {
+              "L": [
+                "-79.56",
+                "-60.00"
+              ],
+              "R": [
+                "+79.56",
+                "-60.00"
+              ]
+            },
+            "status": "converged",
+            "phase": "load"
+          }
+        },
+        {
+          "title": "The bars answer",
+          "text": "The joint moves until the bars balance the load: a +99.65 N (tension), b +99.65 N (tension). A negative force pushes (compression), a positive one pulls (tension).",
+          "facts": [
+            [
+              "signed_force_N",
+              "a +99.65, b +99.65"
+            ],
+            [
+              "state",
+              "a tension, b tension"
+            ],
+            [
+              "energy_J",
+              "0.2482, 0.2482"
+            ],
+            [
+              "T moved to",
+              "(2.0000, 1.5083) m"
+            ]
+          ],
+          "state": {
+            "load": [
+              0.0,
+              120.0
+            ],
+            "T": [
+              2.0,
+              1.5083
+            ],
+            "bars": [
+              {
+                "id": "a",
+                "force": "+99.65",
+                "state": "tension"
+              },
+              {
+                "id": "b",
+                "force": "+99.65",
+                "state": "tension"
+              }
+            ],
+            "reactions": {
+              "L": [
+                "-79.56",
+                "-60.00"
+              ],
+              "R": [
+                "+79.56",
+                "-60.00"
+              ]
+            },
+            "status": "converged",
+            "phase": "bars"
+          }
+        },
+        {
+          "title": "The supports push back",
+          "text": "L and R hold the truss in place. Their reactions add up to the load with the sign reversed.",
+          "facts": [
+            [
+              "reaction L",
+              "(-79.56, -60.00) N"
+            ],
+            [
+              "reaction R",
+              "(+79.56, -60.00) N"
+            ],
+            [
+              "reaction_sum_N",
+              "+0.00, -120.00"
+            ],
+            [
+              "external_sum_N",
+              "+0.00, +120.00"
+            ]
+          ],
+          "state": {
+            "load": [
+              0.0,
+              120.0
+            ],
+            "T": [
+              2.0,
+              1.5083
+            ],
+            "bars": [
+              {
+                "id": "a",
+                "force": "+99.65",
+                "state": "tension"
+              },
+              {
+                "id": "b",
+                "force": "+99.65",
+                "state": "tension"
+              }
+            ],
+            "reactions": {
+              "L": [
+                "-79.56",
+                "-60.00"
+              ],
+              "R": [
+                "+79.56",
+                "-60.00"
+              ]
+            },
+            "status": "converged",
+            "phase": "reactions"
+          }
+        },
+        {
+          "title": "Result: converged",
+          "text": "The leftover force on T is below the threshold after 3 Newton iterations.",
+          "facts": [
+            [
+              "status",
+              "converged"
+            ],
+            [
+              "stop_reason",
+              "residual_within_tolerance"
+            ],
+            [
+              "newton_iterations",
+              "3"
+            ],
+            [
+              "total_energy_J",
+              "0.4965"
+            ],
+            [
+              "input_sha256",
+              "2b2477686379c3cf1691883a5ec19bab4e6ecf45269e039c38e40afa0f1c26dd"
+            ]
+          ],
+          "verdict": {
+            "text": "converged",
+            "tone": "verdigris"
+          },
+          "state": {
+            "load": [
+              0.0,
+              120.0
+            ],
+            "T": [
+              2.0,
+              1.5083
+            ],
+            "bars": [
+              {
+                "id": "a",
+                "force": "+99.65",
+                "state": "tension"
+              },
+              {
+                "id": "b",
+                "force": "+99.65",
+                "state": "tension"
+              }
+            ],
+            "reactions": {
+              "L": [
+                "-79.56",
+                "-60.00"
+              ],
+              "R": [
+                "+79.56",
+                "-60.00"
+              ]
+            },
+            "status": "converged",
+            "phase": "reactions"
+          }
+        }
+      ]
+    }
+  ]
+}

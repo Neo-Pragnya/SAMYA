@@ -1,0 +1,534 @@
+{
+  "id": "mech-fracture-sequence",
+  "title": "Step through a network cascade",
+  "intro": "Pick a weight. Each step is one round of samya.solve_fracture on the hanger network: the forces measured before anything is removed, what fractures, and what is pruned.",
+  "source": "scripts/docs_figures/mech_network.py",
+  "nodes": {
+    "S1": [
+      0.0,
+      3.0
+    ],
+    "S2": [
+      4.0,
+      3.0
+    ],
+    "S3": [
+      2.0,
+      3.0
+    ],
+    "X": [
+      2.0,
+      1.5
+    ],
+    "A": [
+      2.0,
+      0.0
+    ]
+  },
+  "scenarios": [
+    {
+      "id": "w90",
+      "label": "90 N",
+      "summary": "90 N: every cable is below its strength; one round, nothing breaks.",
+      "steps": [
+        {
+          "title": "Round 1",
+          "text": "Round 1 solves equilibrium of the cables still present (converged). No cable is over its strength. ",
+          "bars": [
+            {
+              "label": "cable a",
+              "max": 65.0,
+              "segments": [
+                {
+                  "value": 39.71,
+                  "tone": "verdigris",
+                  "label": "force 39.71 N"
+                }
+              ],
+              "limit_label": "strength 65 N"
+            },
+            {
+              "label": "cable b",
+              "max": 65.0,
+              "segments": [
+                {
+                  "value": 39.71,
+                  "tone": "verdigris",
+                  "label": "force 39.71 N"
+                }
+              ],
+              "limit_label": "strength 65 N"
+            },
+            {
+              "label": "cable c",
+              "max": 25.0,
+              "segments": [
+                {
+                  "value": 23.85,
+                  "tone": "verdigris",
+                  "label": "force 23.85 N"
+                }
+              ],
+              "limit_label": "strength 25 N"
+            },
+            {
+              "label": "cable d",
+              "max": 200.0,
+              "segments": [
+                {
+                  "value": 23.85,
+                  "tone": "verdigris",
+                  "label": "force 23.85 N"
+                }
+              ],
+              "limit_label": "strength 200 N"
+            }
+          ],
+          "facts": [
+            [
+              "equilibrium.status",
+              "converged"
+            ],
+            [
+              "removed",
+              "[]"
+            ],
+            [
+              "pruned",
+              "[]"
+            ]
+          ],
+          "state": {
+            "weight": 90.0,
+            "look": {
+              "a": "holds",
+              "b": "holds",
+              "c": "holds",
+              "d": "holds"
+            },
+            "forces": {
+              "a": "39.71",
+              "b": "39.71",
+              "c": "23.85",
+              "d": "23.85"
+            }
+          }
+        },
+        {
+          "title": "Result: equilibrium",
+          "text": "The cascade stops: no cable is overloaded any more.",
+          "facts": [
+            [
+              "state",
+              "equilibrium"
+            ],
+            [
+              "removed_batches",
+              "[]"
+            ],
+            [
+              "surviving",
+              "a, b, c, d"
+            ],
+            [
+              "unmet_load_N",
+              "0.0, 0.0"
+            ],
+            [
+              "input_sha256",
+              "7b20a3610d49513b4d175812d3f185421768a3f49d17bd1af14d8622195c2919"
+            ]
+          ],
+          "verdict": {
+            "text": "equilibrium",
+            "tone": "verdigris"
+          },
+          "state": {
+            "weight": 90.0,
+            "look": {
+              "a": "holds",
+              "b": "holds",
+              "c": "holds",
+              "d": "holds"
+            },
+            "forces": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "w100",
+      "label": "100 N",
+      "summary": "100 N: c fractures, d is pruned, and a and b carry the whole weight and hold.",
+      "steps": [
+        {
+          "title": "Round 1",
+          "text": "Round 1 solves equilibrium of the cables still present (converged). Over strength: c, so they are removed (fractured). Then d is pruned (dangling): it can no longer carry any force.",
+          "bars": [
+            {
+              "label": "cable a",
+              "max": 65.0,
+              "segments": [
+                {
+                  "value": 44.12,
+                  "tone": "verdigris",
+                  "label": "force 44.12 N"
+                }
+              ],
+              "limit_label": "strength 65 N"
+            },
+            {
+              "label": "cable b",
+              "max": 65.0,
+              "segments": [
+                {
+                  "value": 44.12,
+                  "tone": "verdigris",
+                  "label": "force 44.12 N"
+                }
+              ],
+              "limit_label": "strength 65 N"
+            },
+            {
+              "label": "cable c",
+              "max": 25.0,
+              "segments": [
+                {
+                  "value": 26.5,
+                  "tone": "carmine",
+                  "label": "force 26.50 N"
+                }
+              ],
+              "limit_label": "strength 25 N"
+            },
+            {
+              "label": "cable d",
+              "max": 200.0,
+              "segments": [
+                {
+                  "value": 26.5,
+                  "tone": "verdigris",
+                  "label": "force 26.50 N"
+                }
+              ],
+              "limit_label": "strength 200 N"
+            }
+          ],
+          "facts": [
+            [
+              "equilibrium.status",
+              "converged"
+            ],
+            [
+              "removed",
+              "c"
+            ],
+            [
+              "pruned",
+              "d (dangling)"
+            ]
+          ],
+          "state": {
+            "weight": 100.0,
+            "look": {
+              "a": "holds",
+              "b": "holds",
+              "c": "breaks",
+              "d": "pruned"
+            },
+            "forces": {
+              "a": "44.12",
+              "b": "44.12",
+              "c": "26.50",
+              "d": "26.50"
+            }
+          }
+        },
+        {
+          "title": "Round 2",
+          "text": "Round 2 solves equilibrium of the cables still present (underdetermined). No cable is over its strength. ",
+          "bars": [
+            {
+              "label": "cable a",
+              "max": 65.0,
+              "segments": [
+                {
+                  "value": 60.0,
+                  "tone": "verdigris",
+                  "label": "force 60.00 N"
+                }
+              ],
+              "limit_label": "strength 65 N"
+            },
+            {
+              "label": "cable b",
+              "max": 65.0,
+              "segments": [
+                {
+                  "value": 60.0,
+                  "tone": "verdigris",
+                  "label": "force 60.00 N"
+                }
+              ],
+              "limit_label": "strength 65 N"
+            }
+          ],
+          "facts": [
+            [
+              "equilibrium.status",
+              "underdetermined"
+            ],
+            [
+              "removed",
+              "[]"
+            ],
+            [
+              "pruned",
+              "[]"
+            ]
+          ],
+          "state": {
+            "weight": 100.0,
+            "look": {
+              "c": "gone",
+              "d": "dropped",
+              "a": "holds",
+              "b": "holds"
+            },
+            "forces": {
+              "a": "60.00",
+              "b": "60.00"
+            }
+          }
+        },
+        {
+          "title": "Result: equilibrium",
+          "text": "The cascade stops: no cable is overloaded any more.",
+          "facts": [
+            [
+              "state",
+              "equilibrium"
+            ],
+            [
+              "removed_batches",
+              "c"
+            ],
+            [
+              "surviving",
+              "a, b"
+            ],
+            [
+              "unmet_load_N",
+              "0.0, 0.0"
+            ],
+            [
+              "input_sha256",
+              "b911c725ecc11976bb86bfe34da094436cf0d25d320df14d7c5fe7d7a3687d30"
+            ]
+          ],
+          "verdict": {
+            "text": "equilibrium",
+            "tone": "verdigris"
+          },
+          "state": {
+            "weight": 100.0,
+            "look": {
+              "a": "holds",
+              "b": "holds",
+              "c": "gone",
+              "d": "dropped"
+            },
+            "forces": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "w115",
+      "label": "115 N",
+      "summary": "115 N: c fractures, d is pruned, then a and b fracture as well.",
+      "steps": [
+        {
+          "title": "Round 1",
+          "text": "Round 1 solves equilibrium of the cables still present (converged). Over strength: c, so they are removed (fractured). Then d is pruned (dangling): it can no longer carry any force.",
+          "bars": [
+            {
+              "label": "cable a",
+              "max": 65.0,
+              "segments": [
+                {
+                  "value": 50.73,
+                  "tone": "verdigris",
+                  "label": "force 50.73 N"
+                }
+              ],
+              "limit_label": "strength 65 N"
+            },
+            {
+              "label": "cable b",
+              "max": 65.0,
+              "segments": [
+                {
+                  "value": 50.73,
+                  "tone": "verdigris",
+                  "label": "force 50.73 N"
+                }
+              ],
+              "limit_label": "strength 65 N"
+            },
+            {
+              "label": "cable c",
+              "max": 25.0,
+              "segments": [
+                {
+                  "value": 30.47,
+                  "tone": "carmine",
+                  "label": "force 30.47 N"
+                }
+              ],
+              "limit_label": "strength 25 N"
+            },
+            {
+              "label": "cable d",
+              "max": 200.0,
+              "segments": [
+                {
+                  "value": 30.47,
+                  "tone": "verdigris",
+                  "label": "force 30.47 N"
+                }
+              ],
+              "limit_label": "strength 200 N"
+            }
+          ],
+          "facts": [
+            [
+              "equilibrium.status",
+              "converged"
+            ],
+            [
+              "removed",
+              "c"
+            ],
+            [
+              "pruned",
+              "d (dangling)"
+            ]
+          ],
+          "state": {
+            "weight": 115.0,
+            "look": {
+              "a": "holds",
+              "b": "holds",
+              "c": "breaks",
+              "d": "pruned"
+            },
+            "forces": {
+              "a": "50.73",
+              "b": "50.73",
+              "c": "30.47",
+              "d": "30.47"
+            }
+          }
+        },
+        {
+          "title": "Round 2",
+          "text": "Round 2 solves equilibrium of the cables still present (underdetermined). Over strength: a, b, so they are removed (fractured). ",
+          "bars": [
+            {
+              "label": "cable a",
+              "max": 65.0,
+              "segments": [
+                {
+                  "value": 68.99,
+                  "tone": "carmine",
+                  "label": "force 68.99 N"
+                }
+              ],
+              "limit_label": "strength 65 N"
+            },
+            {
+              "label": "cable b",
+              "max": 65.0,
+              "segments": [
+                {
+                  "value": 68.99,
+                  "tone": "carmine",
+                  "label": "force 68.99 N"
+                }
+              ],
+              "limit_label": "strength 65 N"
+            }
+          ],
+          "facts": [
+            [
+              "equilibrium.status",
+              "underdetermined"
+            ],
+            [
+              "removed",
+              "a, b"
+            ],
+            [
+              "pruned",
+              "[]"
+            ]
+          ],
+          "state": {
+            "weight": 115.0,
+            "look": {
+              "c": "gone",
+              "d": "dropped",
+              "a": "breaks",
+              "b": "breaks"
+            },
+            "forces": {
+              "a": "68.99",
+              "b": "68.99"
+            }
+          }
+        },
+        {
+          "title": "Result: no_load_path",
+          "text": "The cascade stops: no load path is left from A to a support.",
+          "facts": [
+            [
+              "state",
+              "no_load_path"
+            ],
+            [
+              "removed_batches",
+              "c, a, b"
+            ],
+            [
+              "surviving",
+              "[]"
+            ],
+            [
+              "unmet_load_N",
+              "0.0, -115.0"
+            ],
+            [
+              "input_sha256",
+              "0118527a480697f449c6e464255b08506cc978383a368ca931877d1e36fa38e7"
+            ]
+          ],
+          "verdict": {
+            "text": "no_load_path",
+            "tone": "carmine"
+          },
+          "state": {
+            "weight": 115.0,
+            "look": {
+              "a": "gone",
+              "b": "gone",
+              "c": "gone",
+              "d": "dropped"
+            },
+            "forces": {}
+          }
+        }
+      ]
+    }
+  ]
+}
