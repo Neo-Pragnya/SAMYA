@@ -41,8 +41,9 @@ Several entries in `fallback_routes` are allowed. Each needs an explicit entry i
 ## Capacity: new result fields
 
 `AllocationResult` gains optional `unresolved_inputs`, `constraints: tuple[Constraint, ...]`,
-`routes: tuple[RouteReport, ...]`, `bounds: Bounds`, `search: SearchStats`, `cost_total` and `cost_unit`. All
-are `None` on the single-route path.
+`routes: tuple[RouteReport, ...]`, `bounds: Bounds`, `search: SearchStats`, `cost_total` and `cost_unit`. On the
+single-route path the three tuples are empty (`()`) and `bounds`, `search`, `cost_total` and `cost_unit` are
+`None`; the JSON result has none of these keys.
 
 - `Constraint(kind, id, unit, capacity, used, slack, binding, incidences)`. `kind` is `demand`,
   `route_capacity` or `shared_resource`.
@@ -60,13 +61,29 @@ The solver name is `samya.capacity.multi-route`, and `decided_by` is one of `zer
 |---|---|---|
 | `complete` | all | everything recovered or delivered on time |
 | `partial` | all | a known part; the rest is unmet, and `limiting` says why |
-| `unknown` | capacity, logistics | the answer depends on a missing input; `bounds` brackets it |
+| `unknown` | capacity, logistics | the answer depends on a missing input; `bounds` brackets it (multi-route capacity and logistics; a single-route result has no `bounds`) |
 | `resource_limited` | capacity (multi-route) | the search budget ran out before optimality was proved |
 
 `infeasible` and `underdetermined` are not produced. See
 [multi-route allocation](../concepts/multi-route-allocation.md#statuses) for the reasons.
 
 ## `allocate_capacity_many`
+
+[`examples/batch.py`](../../examples/batch.py) runs four rows (one unknown, one not approved) and a refused
+call; [learn 10](../learn/10-scripts-and-services.md) explains it and lists the measured cost per row:
+
+<!-- include: examples/expected/batch.txt -->
+```text
+rows: 4
+row 0: {'status': 'partial', 'recovered': 15, 'unmet': 15}
+row 1: {'status': 'complete', 'recovered': 10, 'unmet': 0}
+row 2: {'status': 'unknown', 'recovered': None, 'unmet': None}
+row 3: {'status': 'partial', 'recovered': 0, 'unmet': 30}
+counts: {'complete': 1, 'partial': 2, 'unknown': 1}
+row 0 limited by: [('route_capacity', 15)]
+row 0 result_sha256: 78a0be03e29d002ff71495c5429190b5d0920329e7687e47f677e1dffda6bdf3
+refused: validation.negative_quantity at /columns/demand/1
+```
 
 Columns hold one value per row. Integer columns are Python lists of `int | None`, or packed little-endian
 int64 (`array('q')`, `bytes`, `bytearray`, `memoryview`) where `-1` (`samya.batch.NULL`) means unknown.
@@ -103,6 +120,13 @@ excluded_late, missing_inputs, unresolved_inputs, solver, input_sha256, result_s
 
 Schemas: `samya.logistics-model/1`, `samya.shipment-scenario/1` and `samya.logistics-result/1`. The solver is
 `samya.logistics.successive-shortest-paths`.
+
+`flows` and `conservation` are typed (`ArcFlow`, `Conservation`); `limiting` and `excluded_late` entries are
+mappings (`kind`, `id`, `capacity`; `arc`, `arrives`, `deadline`, `delivery`, `late_by_s`). `decided_by`,
+`bounds`, `deliveries`, `holdovers`, `network` and `tie_rule` have no attribute: read them from
+`result.to_dict()`. Worked examples:
+[`examples/logistics_flight.py`](../../examples/logistics_flight.py) and
+[`examples/applications/stock_before_deadline.py`](../../examples/applications/stock_before_deadline.py).
 
 ## Component counts
 

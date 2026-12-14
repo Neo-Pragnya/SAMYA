@@ -16,6 +16,34 @@ Every result is versioned (`samya.<kind>/1`), carries the digests of its inputs 
 and verifies against its seal. Allocation and fracture results can also be compared with another result of
 the same kind (`compare`).
 
+## Start here
+
+![Two real runs of the guide-mirror case. The mirror serves 50 reads/min at most and already carries 35. With 30 reads/min of new demand, 15 are recovered and 15 are unmet: partial. With 10, all 10 are recovered: complete.](assets/figures/capacity-fill.svg)
+
+| You are | Start with |
+|---|---|
+| new to SAMYA | the learning track, from [1. What SAMYA is](learn/01-what-samya-is.md) to [11. Where to go next](learn/11-where-next.md) |
+| deciding whether it fits your problem | [where this applies](applications/shared-rate-limit.md): a shared rate limit, a [worker fleet](applications/worker-fleet.md), [stock before a deadline](applications/stock-before-deadline.md) |
+| looking for a signature or a rule | the [Python API](reference/python-api.md), the [discrete solvers reference](reference/discrete.md) and the concept pages below |
+
+The learning track:
+
+1. [What SAMYA is, and when to use it](learn/01-what-samya-is.md)
+2. [Install SAMYA and run your first example](learn/02-first-run.md)
+3. [Reading a result](learn/03-reading-a-result.md)
+4. [Your first capacity question](learn/04-first-capacity-question.md)
+5. [Several routes and shared resources](learn/05-several-routes.md)
+6. [Moving things over time](learn/06-logistics.md)
+7. [When the answer is not "ok"](learn/07-when-not-ok.md)
+8. [Checking a seal](learn/08-checking-a-seal.md)
+9. [The command line](learn/09-command-line.md)
+10. [From a script or a service](learn/10-scripts-and-services.md)
+11. [Where to go next](learn/11-where-next.md)
+
+Also: [glossary](learn/glossary.md), [FAQ](learn/faq.md), [troubleshooting](learn/troubleshooting.md). Every
+code block in the track is a checked example from [`examples/`](../examples/), and every figure is drawn from a
+real run.
+
 ## Contents
 
 - Concepts

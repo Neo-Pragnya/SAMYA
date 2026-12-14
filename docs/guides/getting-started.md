@@ -1,5 +1,10 @@
 # Getting started
 
+This page is the short version for readers who know Python. If you are new to SAMYA, the
+[learning track](../learn/01-what-samya-is.md) explains the same steps slowly, with every output checked.
+
+![A terminal installs samya with pip, prints samya 0.1.0 for samya --version, then runs python first_run.py in the examples folder: status partial, decided by capacity_bound, recovered 15 reads/min, unmet 15 reads/min, limited by route_capacity 'mirror' with 15 available, and the input and result digests.](../assets/flows/first-run.svg)
+
 ## Install
 
 ```bash
@@ -37,7 +42,23 @@ print(r.limiting[0].kind, r.limiting[0].id)   # route_capacity mirror
 ```
 
 Change `used=35` to `used=None` and the status becomes `unknown`, with `missing_inputs` naming
-`routes/mirror/used`. `examples/guide_mirror.py` runs this and a shared-resource variant.
+`routes/mirror/used`. [`examples/guide_mirror.py`](../../examples/guide_mirror.py) runs this and a
+shared-resource variant; its checked output:
+
+<!-- include: examples/expected/guide_mirror.txt -->
+```text
+guide-mirror: partial, recovered 15, unmet 15 (limited by route_capacity:mirror=15)
+guide-mirror-shared-index: partial, recovered 6, unmet 24 (limited by shared_resource:index=6)
+```
+
+## Several routes and logistics
+
+- Several fallbacks that share a limit: [`examples/several_routes.py`](../../examples/several_routes.py)
+  ([learn 5](../learn/05-several-routes.md)).
+- Goods that must arrive by a deadline: [`examples/logistics_flight.py`](../../examples/logistics_flight.py)
+  ([learn 6](../learn/06-logistics.md)).
+- Many single-route questions at once: [`examples/batch.py`](../../examples/batch.py)
+  ([learn 10](../learn/10-scripts-and-services.md)).
 
 ## Fracture: three cables sharing a load
 
@@ -71,4 +92,5 @@ samya compare --baseline before.json --candidate after.json
 ```
 
 Exit code 0 on success, 2 on a validation or unsupported-input error (the error is printed as JSON on
-stderr). See [the CLI reference](../reference/cli.md).
+stderr). See [the CLI reference](../reference/cli.md); runnable files are in
+[`examples/cli/`](../../examples/cli/) ([learn 9](../learn/09-command-line.md)).

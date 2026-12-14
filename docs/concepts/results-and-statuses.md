@@ -1,6 +1,10 @@
 # Results and statuses
 
-SAMYA keeps "zero", "unknown" and "not modelled" apart, and every status says what decided it.
+SAMYA keeps "zero", "unknown" and "not modelled" apart, and every status says what decided it. This page is the
+reference; [learn 3](../learn/03-reading-a-result.md) and [learn 7](../learn/07-when-not-ok.md) teach the same
+ground with worked runs.
+
+![Four real runs of 30 reads/min on the guide mirror (15 spare). Index not modelled: partial, recovered 15. Index headroom 6: partial, recovered 6. Index headroom 0: partial, recovered 0. Index headroom null: unknown, recovered null, missing resources/index/headroom.](../assets/figures/tri-state.svg)
 
 ## Measurements (capacity)
 
@@ -12,18 +16,35 @@ SAMYA keeps "zero", "unknown" and "not modelled" apart, and every status says wh
 
 A route's `capacity` and `used` are required, but may be `null`. A measurement may be an object
 `{"value": …, "observed_at": "…Z", "note": …}`; when the scenario has `as_of`, the result reports its age.
+For example, `Measurement(None, observed_at="2026-03-02T11:45:00Z", note="expired")` with `as_of`
+`2026-03-02T12:00:00Z` gives `unknown`, and `missing_inputs` reports reason `expired`, `age_s` 900
+([`examples/when_not_ok.py`](../../examples/when_not_ok.py)).
 
 ## Allocation status
 
-| Status | When | `decided_by` |
-|---|---|---|
-| `complete` | all displaced demand fits (also when demand is zero) | `zero_demand` or `capacity_bound` |
-| `partial` | some or none of it fits; `unmet` > 0; `limiting` names the binding limit | `ineligible` or `capacity_bound` |
-| `unknown` | a measurement needed to decide is `null`; `missing_inputs` lists it | `missing_measurement` |
+| Status | When | `decided_by`, one route | `decided_by`, several routes |
+|---|---|---|---|
+| `complete` | all displaced demand fits (also when demand is zero) | `zero_demand` or `capacity_bound` | `zero_demand` or `optimum` |
+| `partial` | some or none of it fits; `unmet` > 0; `limiting` names the binding limit | `ineligible` or `capacity_bound` | `no_eligible_route` or `optimum` |
+| `unknown` | a measurement needed to decide is `null`; `missing_inputs` lists it | `missing_measurement` | `missing_measurement`, with `bounds` |
+| `resource_limited` | the search stopped at `max_search_nodes`; the best allocation found and `bounds` are reported | not produced | `budget_exhausted` |
+
+Every leaf below is a real run, with the status and `decided_by` it returned:
+
+![The capacity decision map. Five checks in order: demand zero, fallback approved, every needed number measured, search finished within its budget, all demand fits. Leaves: demand 0 gives complete, zero_demand; mirror not approved gives partial, ineligible; used null gives unknown, missing_measurement; eight routes with a budget of 5 nodes give resource_limited, budget_exhausted, bounds 26 to 29; demand 10 gives complete, capacity_bound; demand 30 gives partial, capacity_bound.](../assets/figures/status-map.svg)
+
+<!-- explainer: statuses -->
 
 Evaluation order: zero demand, eligibility, missing measurements, then bounds (route spare capacity and every
 shared-resource headroom; the smallest binds). An ineligible fallback gives
 `partial` with nothing recovered, whatever its measurements say.
+
+## Logistics status
+
+`solve_logistics` returns `complete` (every unit of supply arrives on time), `partial` or `unknown` (a `null`
+capacity changes the on-time total; `bounds` holds both totals). `decided_by` is `optimum` or
+`missing_measurement`. `complete` compares with the whole supply, not with a delivery's `quantity`: see
+[stock before a deadline](../applications/stock-before-deadline.md).
 
 ## Fracture state
 

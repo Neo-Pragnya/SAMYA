@@ -4,6 +4,29 @@
 model uses any multi-route feature (`uses`, `cost`, `latency_ms`, a concurrency resource). With one fallback and
 none of these features it keeps the single-route path, and its results are byte-identical to that path's results.
 
+![Thirty reads/min leave lost route A. Mirror B takes 10 and mirror C takes 1. The shared index is full at 12 of 12 calls/min and binds; C keeps 9 reads/min of its own spare. 19 reads/min are unmet. Status partial, decided by optimum.](../assets/figures/multi-route.svg)
+
+The run behind the figure is [`examples/several_routes.py`](../../examples/several_routes.py); its output:
+
+<!-- include: examples/expected/several_routes.txt -->
+```text
+status: partial (optimum)
+recovered 11, unmet 19
+  route B: spare 10, takes 10
+  route C: spare 10, takes 1
+  constraint demand 'demand': used 11 of 30 reads/min (slack 19)
+  constraint route_capacity 'B': used 10 of 10 reads/min (binding)
+  constraint route_capacity 'C': used 1 of 10 reads/min (slack 9)
+  constraint shared_resource 'index': used 12 of 12 index-calls/min (binding)
+status: unknown (missing_measurement)
+  missing: resources/index/headroom (unknown)
+  recovered is at least 0, at most 20
+```
+
+[Learn 5](../learn/05-several-routes.md) walks through it. Worked cases: a shared provider rate limit with
+route costs ([shared rate limit](../applications/shared-rate-limit.md)) and a concurrency resource
+([worker fleet](../applications/worker-fleet.md)).
+
 ## The model
 
 - **Routes** have `capacity` and `used` (spare = capacity − used), optional `cost` per unit (in the model's
