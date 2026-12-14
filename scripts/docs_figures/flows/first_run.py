@@ -13,7 +13,7 @@ SPECS = [
             },
             {
                 "title": "Check the version",
-                "text": "The samya command is on your PATH after the install.",
+                "text": "The samya command is on your PATH; it prints the version you installed.",
             },
             {
                 "title": "Run the example",
@@ -26,19 +26,18 @@ SPECS = [
         ],
         "session": [
             {
-                "cmd": "pip install samya",
+                "cmd": "pip install --quiet samya",
                 "step": 0,
-                "out": [
-                    "Collecting samya",
-                    "…",
-                    "Downloading samya-0.1.0-cp311-abi3-macosx_11_0_arm64.whl (1.1 MB)",
-                    "…",
-                    "Installing collected packages: samya",
-                    {"text": "Successfully installed samya-0.1.0", "tone": "ok"},
-                ],
+                "out": [],
                 "check": False,
-                "captured": "a clean pip install in a new venv on macOS arm64, Python 3.13, 2026-12-13; it needs "
-                "the network, so the check does not re-run it",
+                "captured": "pip prints nothing when a quiet install succeeds (checked in a new venv with a "
+                "current pip, 2026-12-13); it needs the network, so the check does not re-run it",
+            },
+            {
+                "cmd": "",
+                "step": 0,
+                "note": "--quiet: no output means it worked",
+                "pause": 0.8,
             },
             {"cmd": "samya --version", "step": 1, "out": ["samya 0.1.1"]},
             {"cmd": "cd examples", "step": 2},

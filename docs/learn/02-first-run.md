@@ -16,14 +16,16 @@ Every command and every line of output in that animation is real. The test suite
 
 ## Step 1: install
 
-<!-- not-run: installing needs the network; the output shown in the animation above is a real capture -->
+<!-- not-run: installing needs the network; with --quiet a successful install prints nothing -->
 ```bash
-pip install samya
+pip install --quiet samya
 ```
 
-`pip` downloads one file, a **wheel**: a ready-built package for your platform. On a Mac with Apple silicon it
-was `samya-0.1.0-cp311-abi3-macosx_11_0_arm64.whl` (1.1 MB). The `cp311-abi3` part means one wheel serves
-Python 3.11 and every later version. SAMYA has no other dependencies, so nothing else is installed.
+`pip` downloads one file, a **wheel**: a ready-built package for your platform, with a name such as
+`samya-<version>-cp311-abi3-<platform>.whl`. The `cp311-abi3` part means one wheel serves Python 3.11 and every
+later version. SAMYA has no other dependencies, so nothing else is installed. With `--quiet`, pip prints nothing
+when the install works. (An older pip may add a notice that a newer pip exists; that is about pip, not SAMYA.)
+Leave out `--quiet` to see each step pip takes.
 
 If you prefer a virtual environment (a private folder of packages for one project), create one first:
 
@@ -31,7 +33,7 @@ If you prefer a virtual environment (a private folder of packages for one projec
 ```bash
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install samya
+pip install --quiet samya
 ```
 
 ## Step 2: check that it works
