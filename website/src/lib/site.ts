@@ -15,7 +15,8 @@ export const site = {
   install: "pip install samya",
   version: "0.1.0",
   ctas: [
-    { label: "Get started →", href: "docs/guides/getting-started/" },
+    { label: "Start learning →", href: "docs/learn/01-what-samya-is/" },
+    { label: "Get started", href: "docs/guides/getting-started/" },
     { label: "Python API", href: "docs/reference/python-api/" },
     { label: "GitHub", href: "https://github.com/Neo-Pragnya/SAMYA" },
   ],
@@ -260,7 +261,8 @@ export const NOT_DONE: { title: string; text: string }[] = [
  * - CLI commands: subcommands registered in python/samya/cli.py (_COMMANDS, its update, _SINGLE and
  *   conformance-adapter) = 13, the same 13 listed in the README.
  * - Rust and Python tests: `#[test]` functions in crates/ (115, proptest blocks included) plus `def test_`
- *   functions in tests/ (169) = 284. Parametrized cases and the 41 Gherkin scenarios in acceptance/ are not counted.
+ *   functions in tests/ (175, of which 5 check the documentation in tests/test_docs_figures.py) = 290, recounted
+ *   on 2026-12-13 with `grep -rE '^\s*#\[test\]' crates` and `grep -rE '^\s*(async )?def test_' tests`. Parametrized cases and the 41 Gherkin scenarios in acceptance/ are not counted.
  */
 export const STATS: { label: string; value: string; tint: string }[] = [
   { label: "Acceptance criteria, each with passing named tests", value: "41", tint: "verdigris" },
@@ -268,7 +270,7 @@ export const STATS: { label: string; value: string; tint: string }[] = [
   { label: "Public API functions", value: "16", tint: "indigo" },
   { label: "Versioned record schemas", value: "24", tint: "saffron" },
   { label: "CLI commands", value: "13", tint: "graphite" },
-  { label: "Rust and Python test functions", value: "284", tint: "verdigris" },
+  { label: "Rust and Python test functions", value: "290", tint: "verdigris" },
 ];
 
 /**

@@ -62,6 +62,57 @@ const capacity = [
     <CablesFigure><a href={docHref(base, "guides/getting-started")}>Getting started</a></CablesFigure>
   </section>
 
+  <section class="sm-minute" aria-labelledby="minute-h">
+    <h2 id="minute-h" data-reveal>How it works, in one minute</h2>
+    <ol class="sm-minute-steps">
+      <li class="card" data-reveal>
+        <strong>1. Describe what exists</strong>
+        <span>A model: routes, what each can carry and already carries, and shared limits. A number nobody measured
+        is <code>None</code>, never 0.</span>
+      </li>
+      <li class="card" data-reveal style="--d:.05s">
+        <strong>2. Say what happened</strong>
+        <span>A scenario: which route was lost, how much demand moved, and which fallbacks you approve.</span>
+      </li>
+      <li class="card" data-reveal style="--d:.1s">
+        <strong>3. Read a sealed answer</strong>
+        <span>A status, what was recovered and unmet, the limit that decided it, and SHA-256 digests of the inputs
+        and the result.</span>
+      </li>
+    </ol>
+    <figure class="sm-minute-figure" data-reveal>
+      <img
+        src={`${base}docs/assets/flows/first-run.svg`}
+        width="1200"
+        height="698"
+        loading="lazy"
+        alt="A terminal installs samya with pip, prints samya 0.1.0, then runs python first_run.py: status partial, decided by capacity_bound, recovered 15 reads/min, unmet 15 reads/min, limited by route_capacity 'mirror' with 15 available, and the input and result digests."
+      />
+      <figcaption class="hint">
+        Real commands and their real output; the test suite re-runs them. The same run, explained line by line:{" "}
+        <a href={docHref(base, "learn/02-first-run")}>Install and first run</a>.
+      </figcaption>
+    </figure>
+  </section>
+
+  <section class="sm-paths" aria-labelledby="paths-h">
+    <h2 id="paths-h" data-reveal>Where to start</h2>
+    <div class="grid-cards">
+      <a class="card feature t-verdigris" href={docHref(base, "learn/01-what-samya-is")} data-reveal>
+        <strong>New to SAMYA</strong>
+        <p>Eleven short pages, from what SAMYA is to running it in a service. Every example is checked.</p>
+      </a>
+      <a class="card feature t-saffron" href={docHref(base, "applications/shared-rate-limit")} data-reveal style="--d:.05s">
+        <strong>Deciding if it fits</strong>
+        <p>Three worked cases: a shared rate limit, a worker fleet with a connection limit, stock before a deadline.</p>
+      </a>
+      <a class="card feature t-indigo" href={docHref(base, "reference/python-api")} data-reveal style="--d:.1s">
+        <strong>Integrating it</strong>
+        <p>Signatures, statuses, schemas and the command line, with the rules each solver follows.</p>
+      </a>
+    </div>
+  </section>
+
   <section aria-labelledby="stats-h">
     <h2 id="stats-h" class="sr-only">Counted from the repository</h2>
     <div class="stats">

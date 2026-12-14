@@ -720,3 +720,33 @@ svg.dfx {
 .explainer-pool {
   margin-top: 2rem;
 }
+
+/* Landing page: "How it works, in one minute" and "Where to start". */
+.sm-minute-steps {
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1rem;
+}
+.sm-minute-steps li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.sm-minute-figure {
+  margin: 1.5rem 0 0;
+}
+.sm-minute-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 16px;
+}
+:root[data-theme="dark"] .sm-minute-figure img {
+  filter: brightness(0.92);
+}
+.sm-paths .feature strong {
+  font-size: 1.05rem;
+}
