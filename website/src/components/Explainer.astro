@@ -328,6 +328,13 @@ const pct = (n: number) => `${n.toFixed(3)}%`;
   .ex-seg.hatched {
     background: repeating-linear-gradient(135deg, var(--carmine-soft) 0 6px, var(--carmine) 6px 9px);
   }
+  /* A hatched segment keeps its own colour: an open range (indigo) is not unmet demand (carmine). */
+  .ex-seg.hatched.t-indigo {
+    background: repeating-linear-gradient(135deg, var(--indigo-soft) 0 6px, var(--indigo) 6px 9px);
+  }
+  .ex-seg.hatched.t-saffron {
+    background: repeating-linear-gradient(135deg, var(--saffron-soft) 0 6px, var(--saffron) 6px 9px);
+  }
   .ex-limit {
     position: absolute;
     top: -8px;
