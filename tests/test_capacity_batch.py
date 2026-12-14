@@ -80,6 +80,25 @@ def test_unsealed_rows_are_sealed_on_request() -> None:
     }
 
 
+def test_unsealed_sealed_json_is_written_by_the_core(monkeypatch: pytest.MonkeyPatch) -> None:
+    """On an unsealed batch, ``sealed_json(i)`` is the core's canonical text (the same writer as a sealed batch),
+    not a re-serialisation in Python: it never calls ``json.dumps`` and equals the sealed batch's row."""
+    cols = ([30, 30, 0], [50, None, 5], [35, 35, 9], [True, True, False])
+    sealed = samya.allocate_capacity_many(*cols)
+    unsealed = samya.allocate_capacity_many(*cols, seal=False)
+
+    class NoDumps:
+        loads = staticmethod(json.loads)
+
+        @staticmethod
+        def dumps(*args: object, **kwargs: object) -> str:
+            raise AssertionError("sealed_json must not re-serialise in Python")
+
+    monkeypatch.setattr(samya.batch, "json", NoDumps)
+    for i in range(3):
+        assert unsealed.sealed_json(i) == sealed.sealed_json(i)
+
+
 def test_packed_columns_and_zero_copy_views() -> None:
     """Packed int64 columns (bytes or array('q')) give the same answers as lists; outputs are memoryviews."""
     c = generated(1000, seed=3)

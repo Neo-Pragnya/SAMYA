@@ -97,6 +97,9 @@ and existing tests pass unchanged, except the deliberate changes listed under Ch
 - **Elastic experiment.** A sample point far outside the mesh overflowed an integer in the cell lookup, which
   panicked in a debug build. Such a point is now discarded like any other point outside the mesh. Output is
   unchanged for every point 0.1.0 handled.
+- **`CapacityBatch.sealed_json` on an unsealed batch** wrote the row with Python's `json.dumps`. It now returns
+  the core's canonical text, the same writer as a sealed batch and `allocate_capacity`, so the two cannot drift
+  apart. The bytes are the same as before (capacity results hold no floats).
 - **Release downloads.** The release workflows downloaded every artifact of the run into `dist/`, acceptance
   and scan reports included. They now download only the `wheels-*` artifacts.
 
