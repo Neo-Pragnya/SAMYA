@@ -127,8 +127,13 @@ fn locate(mesh: &Mesh, spec: &lattice::Spec, q: [f64; 2]) -> Option<(u32, [f64; 
     if cells_x == 0 || cells_y == 0 || !q[0].is_finite() || !q[1].is_finite() {
         return None;
     }
-    let r0 = (q[1] / row_h).floor() as i64;
-    let c0 = (q[0] / h).floor() as i64;
+    let (rf, cf) = ((q[1] / row_h).floor(), (q[0] / h).floor());
+    // Only cells r0-1..=r0+1 are searched, so a point whose cell is more than one beyond the grid lies in no
+    // triangle. Leaving early also keeps the integer arithmetic below in range for every finite point.
+    if !(rf >= -1.0 && rf <= cells_y as f64 && cf >= -1.0 && cf <= cells_x as f64) {
+        return None;
+    }
+    let (r0, c0) = (rf as i64, cf as i64);
     let mut best: Option<(u32, [f64; 3])> = None;
     for r in (r0 - 1)..=(r0 + 1) {
         for c in (c0 - 1)..=(c0 + 1) {
@@ -966,6 +971,27 @@ mod tests {
         let pushed = run(&manifest(0.5, false)).expect("runs");
         assert_ne!(pushed["run_id"], r["run_id"]);
         assert_eq!(pushed["geometry"]["within_tolerance"], false);
+    }
+
+    /// Review #20: sample points near the ends of binary64 lie outside the mesh. They are discarded like any
+    /// other point outside it, with no integer overflow (0.1.0 panicked here in a debug build).
+    #[test]
+    fn samples_far_outside_the_mesh_are_discarded_without_overflow() {
+        for (mean, std) in [
+            ([1e308, 1e308], [1.0, 1.0]),
+            ([-1e308, 4.0], [1.0, 1.0]),
+            ([4.0, 3.5], [1e308, 1e308]),
+            ([1.7e308, -1.7e308], [1e300, 1e300]),
+        ] {
+            let mut m = manifest(0.0, false);
+            m["samples"] = json!({"count": 50, "seed": 5, "mean_m": mean, "std_m": std});
+            let r = run(&m).expect("a valid manifest runs");
+            assert_eq!(
+                r["mass"]["discarded_mass"].as_f64(),
+                Some(1.0),
+                "{mean:?} {std:?}"
+            );
+        }
     }
 
     /// SAM-ELASTIC-AC03

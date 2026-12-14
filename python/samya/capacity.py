@@ -19,7 +19,7 @@ from enum import Enum, StrEnum
 from typing import Any
 
 from samya._bridge import call_text
-from samya._common import Solver, SourceRef, sources_from
+from samya._common import Solver, SourceRef, document_reader, sources_from, to_document
 
 __all__ = [
     "ABSENT",
@@ -119,6 +119,7 @@ class Use:
         return out
 
     @classmethod
+    @document_reader("use")
     def from_dict(cls, data: Mapping[str, Any]) -> Use:
         occ: Quantity | Absent = (
             _quantity_from(data["occupancy_s"]) if "occupancy_s" in data else ABSENT
@@ -138,6 +139,7 @@ class LatencyComponent:
         return {"component": self.component, "value": _quantity_json(self.value), "kind": self.kind}
 
     @classmethod
+    @document_reader("latency component")
     def from_dict(cls, data: Mapping[str, Any]) -> LatencyComponent:
         return cls(str(data["component"]), _quantity_from(data.get("value")), str(data["kind"]))
 
@@ -171,6 +173,7 @@ class Route:
         return out
 
     @classmethod
+    @document_reader("route")
     def from_dict(cls, data: Mapping[str, Any]) -> Route:
         latency = data.get("latency_ms")
         return cls(
@@ -208,6 +211,7 @@ class Resource:
         return out
 
     @classmethod
+    @document_reader("resource")
     def from_dict(cls, data: Mapping[str, Any]) -> Resource:
         return cls(
             id=str(data["id"]),
@@ -262,6 +266,7 @@ class CapacityModel:
         return json.dumps(self.to_dict(), sort_keys=True)
 
     @classmethod
+    @document_reader("capacity model")
     def from_dict(cls, data: Mapping[str, Any]) -> CapacityModel:
         window = data.get("window")
         return cls(
@@ -319,6 +324,7 @@ class OutageScenario:
         return json.dumps(self.to_dict(), sort_keys=True)
 
     @classmethod
+    @document_reader("outage scenario")
     def from_dict(cls, data: Mapping[str, Any]) -> OutageScenario:
         return cls(
             scenario_id=str(data["scenario_id"]),
@@ -398,6 +404,7 @@ class Constraint:
     incidences: tuple[Incidence, ...] = ()
 
     @classmethod
+    @document_reader("constraint")
     def from_dict(cls, data: Mapping[str, Any]) -> Constraint:
         return cls(
             kind=str(data["kind"]),
@@ -489,10 +496,12 @@ class AllocationResult:
         return json.dumps(self._raw, sort_keys=True)
 
     @classmethod
+    @document_reader("allocation result")
     def from_dict(cls, data: Mapping[str, Any]) -> AllocationResult:
         return cls._from_owned(json.loads(json.dumps(data)))
 
     @classmethod
+    @document_reader("allocation result")
     def _from_owned(cls, data: Mapping[str, Any]) -> AllocationResult:
         """Build from a freshly decoded result that nothing else holds (no defensive copy)."""
         bounds = data.get("bounds")
@@ -557,5 +566,9 @@ def allocate_capacity(model: CapacityModel, scenario: OutageScenario) -> Allocat
     ``AllocationStatus.UNKNOWN`` when a missing measurement could change the recovered total, and
     ``AllocationStatus.RESOURCE_LIMITED`` when the search budget runs out.
     """
-    raw = call_text("allocate_capacity", {"model": model.to_dict(), "scenario": scenario.to_dict()})
+    request = {
+        "model": to_document(model, CapacityModel, "model"),
+        "scenario": to_document(scenario, OutageScenario, "scenario"),
+    }
+    raw = call_text("allocate_capacity", request)
     return AllocationResult._from_owned(raw)

@@ -292,6 +292,8 @@ struct History<N> {
     state: FractureState,
     solves: u64,
     budget_stop: bool,
+    /// Set when a digit budget stopped the big-integer run before its first solve.
+    digit_stop: Option<DigitStop>,
 }
 
 /// A kinetic event: recompute the node once `x > a/b` (strict) or `x >= a/b` (not strict). `b > 0`.
@@ -553,6 +555,7 @@ fn run<N: Int>(sc: &Scaled<N>, scenario: &FractureScenario) -> Option<History<N>
         state,
         solves,
         budget_stop,
+        digit_stop: None,
     })
 }
 
@@ -787,6 +790,10 @@ fn render<N: Int>(
     c.begin_object();
     c.key("backend");
     c.string("exact-parallel");
+    if let Some(d) = &h.digit_stop {
+        c.key("digit_budget");
+        c.value(&d.to_json());
+    }
     c.key("equilibrium_solves");
     c.uint(h.solves);
     c.key("max_equilibrium_solves");
@@ -794,13 +801,17 @@ fn render<N: Int>(
         Some(v) => c.uint(v),
         None => c.null(),
     }
-    if h.budget_stop {
+    if h.budget_stop || h.digit_stop.is_some() {
         c.key("pending_active");
         let mut v = Vec::with_capacity(n * 10);
         ids_array(&mut v, &st.ids, alive_ids());
         c.raw(&v);
         c.key("reason");
-        c.string("equilibrium solve budget exhausted before equilibrium was established for the active set");
+        c.string(if h.budget_stop {
+            "equilibrium solve budget exhausted before equilibrium was established for the active set"
+        } else {
+            "exact digit budget exceeded before the first equilibrium solve"
+        });
     }
     c.end_object();
     c.key("extension_m");
@@ -962,10 +973,156 @@ pub enum Width {
     Big,
 }
 
+/// A digit budget that stopped the big-integer run, with what was reached.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct DigitStop {
+    /// The budget that was exceeded: `max_denominator_digits` or `max_scaled_digits`.
+    limit: &'static str,
+    max_denominator_digits: u64,
+    max_scaled_digits: u64,
+    /// Decimal digits of the common stiffness and strength denominators, or of the partial denominator at
+    /// the point where it passed `max_denominator_digits` (then a lower bound).
+    stiffness_digits: u64,
+    strength_digits: u64,
+    /// `members × (stiffness_digits + strength_digits)`, when both denominators were within their budget.
+    scaled_digits: Option<u64>,
+}
+
+impl DigitStop {
+    fn to_json(&self) -> Value {
+        json!({
+            "limit": self.limit,
+            "max_denominator_digits": self.max_denominator_digits,
+            "max_scaled_digits": self.max_scaled_digits,
+            "reached": {
+                "denominator_digits": {"stiffness": self.stiffness_digits, "strength": self.strength_digits},
+                "scaled_digits": self.scaled_digits,
+            },
+        })
+    }
+}
+
+/// Exact number of decimal digits of a positive integer (1 for zero).
+fn decimal_digits(x: &BigInt) -> u64 {
+    let bits = x.bits();
+    if bits <= 1 {
+        return 1;
+    }
+    // 2^(bits-1) <= x < 2^bits, so the digit count is floor((bits-1) log10 2) + 1 or one more. Start a
+    // little low (float rounding) and step up while x reaches the next power of ten.
+    let mut d = (((bits - 1) as f64 * std::f64::consts::LOG10_2) - 1e-6)
+        .floor()
+        .max(0.0) as u64
+        + 1;
+    while x.magnitude() >= &num_bigint::BigUint::from(10u32).pow(d as u32) {
+        d += 1;
+    }
+    d
+}
+
+/// Whether `x` has more than `limit` decimal digits; decided from its bit length unless that is too close.
+fn more_digits_than(x: &BigInt, limit: u64) -> bool {
+    let bits = x.bits().max(1);
+    // digits(x) <= floor(bits log10 2) + 1 and >= floor((bits-1) log10 2) + 1.
+    let high = (bits as f64 * std::f64::consts::LOG10_2).floor() as u64 + 2;
+    let low = ((bits - 1) as f64 * std::f64::consts::LOG10_2).floor() as u64;
+    if high <= limit {
+        false
+    } else if low > limit {
+        true
+    } else {
+        decimal_digits(x) > limit
+    }
+}
+
+/// Least common multiple of the denominators of `values`, stopping as soon as it has more than `limit`
+/// digits. Returns the multiple (or the partial one) and whether the limit was passed.
+fn bounded_lcm<'a>(values: impl Iterator<Item = &'a BigInt>, limit: u64) -> (BigInt, bool) {
+    let mut d = BigInt::one();
+    for den in values {
+        if One::is_one(den) {
+            continue;
+        }
+        d = d.lcm(den);
+        if more_digits_than(&d, limit) {
+            return (d, true);
+        }
+    }
+    (d, false)
+}
+
+/// The digit budgets of the big-integer run: `None` when the run may go ahead.
+///
+/// The machine-integer run is never budgeted: its numbers fit 128 bits, so its cost per member is bounded. On
+/// big integers, every member's stiffness and strength are scaled to the common denominators, which grow with
+/// the number of members times the digits per member; the budgets bound both before any of that work.
+fn digit_budget(model: &ParallelModel, scenario: &FractureScenario) -> Option<DigitStop> {
+    use super::fracture::{DEFAULT_MAX_DENOMINATOR_DIGITS, DEFAULT_MAX_SCALED_DIGITS};
+    let max_den = scenario
+        .max_denominator_digits
+        .unwrap_or(DEFAULT_MAX_DENOMINATOR_DIGITS);
+    let max_scaled = scenario
+        .max_scaled_digits
+        .unwrap_or(DEFAULT_MAX_SCALED_DIGITS);
+    let (dk, k_over) = bounded_lcm(model.members.iter().map(|m| m.stiffness.denom()), max_den);
+    let (dt, t_over) = bounded_lcm(model.members.iter().map(|m| m.strength.denom()), max_den);
+    let (k_digits, t_digits) = (decimal_digits(&dk), decimal_digits(&dt));
+    let stop = |limit, scaled| DigitStop {
+        limit,
+        max_denominator_digits: max_den,
+        max_scaled_digits: max_scaled,
+        stiffness_digits: k_digits,
+        strength_digits: t_digits,
+        scaled_digits: scaled,
+    };
+    if k_over || t_over {
+        return Some(stop("max_denominator_digits", None));
+    }
+    let scaled = (model.members.len() as u64).saturating_mul(k_digits + t_digits);
+    (scaled > max_scaled).then(|| stop("max_scaled_digits", Some(scaled)))
+}
+
+/// The `resource_limited` result of a run stopped by a digit budget: no round was solved.
+fn render_digit_stop(
+    model: &ParallelModel,
+    scenario: &FractureScenario,
+    stop: DigitStop,
+) -> Option<Rendered> {
+    let n = model.members.len();
+    let v = match &scenario.control {
+        Control::Force(f) => f,
+        Control::Extension(e) => e,
+    };
+    let sc = Scaled {
+        k: vec![<BigInt as Zero>::zero(); n],
+        s: vec![<BigInt as Zero>::zero(); n],
+        dk: BigInt::one(),
+        dt: BigInt::one(),
+        vn: v.numer().clone(),
+        vd: v.denom().clone(),
+    };
+    let h = History {
+        rounds: Vec::new(),
+        removed_at: vec![NEVER; n],
+        over_from: vec![NEVER; n],
+        state: FractureState::ResourceLimited,
+        solves: 0,
+        budget_stop: false,
+        digit_stop: Some(stop),
+    };
+    render(model, scenario, &sc, &h)
+}
+
 /// Solve and render, trying machine integers first.
 pub fn solve_rendered(model: &ParallelModel, scenario: &FractureScenario) -> (Rendered, Width) {
     if let Some(r) = solve_n::<i128>(model, scenario) {
         return (r, Width::Machine);
+    }
+    if let Some(stop) = digit_budget(model, scenario) {
+        match render_digit_stop(model, scenario, stop) {
+            Some(r) => return (r, Width::Big),
+            None => unreachable_render(),
+        }
     }
     // Big integers never overflow, so this always produces a result.
     match solve_n::<BigInt>(model, scenario) {
@@ -1107,6 +1264,19 @@ mod tests {
             &scenario,
         );
         assert_eq!(width, Width::Machine);
+    }
+
+    #[test]
+    fn decimal_digit_counts_are_exact() {
+        for k in [1u32, 2, 9, 18, 19, 20, 38, 39, 300, 4096, 20_000] {
+            let p = BigInt::from(10u32).pow(k);
+            assert_eq!(decimal_digits(&p), u64::from(k) + 1, "10^{k}");
+            assert_eq!(decimal_digits(&(&p - 1)), u64::from(k), "10^{k} - 1");
+            assert!(more_digits_than(&p, u64::from(k)));
+            assert!(!more_digits_than(&(&p - 1), u64::from(k)));
+        }
+        assert_eq!(decimal_digits(&BigInt::one()), 1);
+        assert_eq!(decimal_digits(&BigInt::from(9u8)), 1);
     }
 
     #[test]

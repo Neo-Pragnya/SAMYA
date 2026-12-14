@@ -20,11 +20,14 @@ from samya._common import (
     ExactNumber,
     Solver,
     SourceRef,
+    converted,
+    document_reader,
     encode_json,
     exact_to_json,
     fraction_or_none,
     parse_fraction,
     sources_from,
+    to_document,
 )
 from samya._parts import LazyList, call_parts, request_text
 
@@ -164,6 +167,7 @@ class Member:
         return out
 
     @classmethod
+    @document_reader("member")
     def from_dict(cls, data: Mapping[str, Any]) -> Member:
         return cls(
             id=str(data["id"]),
@@ -228,6 +232,7 @@ class ElasticModel:
         return encode_json(self.to_dict())
 
     @classmethod
+    @document_reader("elastic model")
     def from_dict(cls, data: Mapping[str, Any]) -> ElasticModel:
         units = data.get("units", {})
         return cls(
@@ -292,8 +297,9 @@ class Tolerance:
 
 @dataclass(frozen=True)
 class LoadScenario:
-    """A frozen load case. Fracture uses ``control``/``protocol``/``overload_rule``/``max_equilibrium_solves``;
-    member evaluation uses ``loads`` and ``tolerance``."""
+    """A frozen load case. Fracture uses ``control``/``protocol``/``overload_rule``/``max_equilibrium_solves``
+    and the digit budgets ``max_denominator_digits``/``max_scaled_digits`` (``None``: the core's defaults,
+    20,000 and 10^8); member evaluation uses ``loads`` and ``tolerance``."""
 
     scenario_id: str
     control: Control | None = None
@@ -305,6 +311,8 @@ class LoadScenario:
     tolerance: Tolerance | None = None
     model_sha256: str | None = None
     schema: str = LOAD_SCENARIO_SCHEMA
+    max_denominator_digits: int | None = None
+    max_scaled_digits: int | None = None
 
     def to_dict(self) -> dict[str, Any]:
         out: dict[str, Any] = {"schema": self.schema, "scenario_id": self.scenario_id}
@@ -316,8 +324,17 @@ class LoadScenario:
             out["protocol"] = self.protocol.value
         if self.overload_rule is not None:
             out["overload_rule"] = self.overload_rule.value
-        if self.max_equilibrium_solves is not None:
-            out["budget"] = {"max_equilibrium_solves": self.max_equilibrium_solves}
+        budget = {
+            key: value
+            for key, value in (
+                ("max_equilibrium_solves", self.max_equilibrium_solves),
+                ("max_denominator_digits", self.max_denominator_digits),
+                ("max_scaled_digits", self.max_scaled_digits),
+            )
+            if value is not None
+        }
+        if budget:
+            out["budget"] = budget
         if self.record is not None:
             out["record"] = self.record.value
         if self.loads:
@@ -332,6 +349,7 @@ class LoadScenario:
         return json.dumps(self.to_dict(), sort_keys=True)
 
     @classmethod
+    @document_reader("load scenario")
     def from_dict(cls, data: Mapping[str, Any]) -> LoadScenario:
         c = data.get("control")
         t = data.get("tolerance")
@@ -349,6 +367,8 @@ class LoadScenario:
             ),
             model_sha256=data.get("model_sha256"),
             schema=str(data.get("schema", LOAD_SCENARIO_SCHEMA)),
+            max_denominator_digits=budget.get("max_denominator_digits"),
+            max_scaled_digits=budget.get("max_scaled_digits"),
         )
 
 
@@ -376,6 +396,7 @@ class FractureRound:
     overloaded_count: int | None = None
 
     @classmethod
+    @document_reader("fracture round")
     def from_dict(cls, r: Mapping[str, Any]) -> FractureRound:
         active = r.get("active")
         count = r.get("overloaded_count")
@@ -446,6 +467,7 @@ class FractureResult:
         return json.dumps(self.to_dict(), sort_keys=True)
 
     @classmethod
+    @document_reader("fracture result")
     def from_dict(cls, data: Mapping[str, Any]) -> FractureResult:
         head = {k: v for k, v in data.items() if k != "rounds"}
         return cls._build(_raw_copy(head), list(data["rounds"]))
@@ -547,6 +569,7 @@ class MemberReport:
         return next(n for n in self.nodes if n.id == node_id)
 
     @classmethod
+    @document_reader("member report")
     def from_dict(cls, data: Mapping[str, Any]) -> MemberReport:
         return cls(
             status=BalanceStatus(data["status"]),
@@ -622,7 +645,10 @@ def solve_fracture(
             "a LoadScenario drives the exact parallel-member engine; give a network model a NetworkScenario",
             "/scenario",
         )
-    text = request_text(model=model.wire_json, scenario=encode_json(scenario.to_dict()))
+    scenario_doc = to_document(scenario, LoadScenario, "scenario")
+    text = request_text(
+        model=converted("model", lambda: model.wire_json), scenario=encode_json(scenario_doc)
+    )
     head, rounds = call_parts("solve_fracture", text)
     if rounds is None:
         return FractureResult.from_dict(head)
@@ -631,5 +657,9 @@ def solve_fracture(
 
 def evaluate_members(model: ElasticModel, scenario: LoadScenario) -> MemberReport:
     """Member forces, energy, free residual and support reactions of a network at its given positions."""
-    raw = call("evaluate_members", {"model": model.to_dict(), "scenario": scenario.to_dict()})
+    request = {
+        "model": to_document(model, ElasticModel, "model"),
+        "scenario": to_document(scenario, LoadScenario, "scenario"),
+    }
+    raw = call("evaluate_members", request)
     return MemberReport.from_dict(raw)

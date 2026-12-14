@@ -76,7 +76,7 @@ lists the unknowns in `unresolved_inputs`. Different totals give status `unknown
 
 ## Statuses
 
-`complete` (everything on time), `partial`, `unknown`, `resource_limited` (from 0.1.1).
+`complete` (everything on time), `partial`, `unknown`, `resource_limited` (since 0.1.1).
 
 The flow solves count the arcs their shortest-path searches examine. The scenario's `max_flow_work` (default
 10^8) caps that count over both solves; once it is passed no new search starts, and the result is

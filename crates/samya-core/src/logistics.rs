@@ -108,6 +108,9 @@ pub struct Delivery {
     pub quantity: Option<u64>,
 }
 
+/// Arcs the flow solves' shortest-path searches may examine when the scenario does not set `max_flow_work`.
+pub const DEFAULT_MAX_FLOW_WORK: u64 = 100_000_000;
+
 /// A validated shipment scenario.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ShipmentScenario {
@@ -121,6 +124,8 @@ pub struct ShipmentScenario {
     pub tie_order: Vec<String>,
     /// Evaluation instant for observation ages.
     pub as_of: Option<String>,
+    /// Work budget of the flow solves (`None`: [`DEFAULT_MAX_FLOW_WORK`]).
+    pub max_flow_work: Option<u64>,
     /// Digest of the scenario document.
     pub sha256: String,
 }
@@ -370,6 +375,7 @@ pub fn parse_scenario(doc: &Value, model: &LogisticsModel) -> Result<ShipmentSce
             "deliveries",
             "tie_order",
             "as_of",
+            "max_flow_work",
         ],
         path,
     )?;
@@ -502,12 +508,28 @@ pub fn parse_scenario(doc: &Value, model: &LogisticsModel) -> Result<ShipmentSce
     if let Some(t) = &as_of {
         parse_utc(t, &child(path, "as_of"))?;
     }
+    let max_flow_work = match o.get("max_flow_work") {
+        None => None,
+        Some(v) => {
+            let wp = child(path, "max_flow_work");
+            let w = nonneg_int(v, &wp)?;
+            if w == 0 {
+                return Err(SamyaError::new(
+                    ErrorCode::Domain,
+                    wp,
+                    "the flow work budget must be positive",
+                ));
+            }
+            Some(w)
+        }
+    };
     Ok(ShipmentScenario {
         scenario_id: req_str(o, "scenario_id", path)?.to_owned(),
         supply,
         deliveries,
         tie_order,
         as_of,
+        max_flow_work,
         sha256: digest(doc),
     })
 }
@@ -686,17 +708,32 @@ fn exact_total(v: i128) -> Value {
 pub fn solve_body(model: &LogisticsModel, scenario: &ShipmentScenario) -> Map<String, Value> {
     let supply_total: u64 = scenario.supply.iter().map(|s| s.quantity).sum();
     let unknowns = unknown_inputs(model, scenario);
+    let max_work = scenario.max_flow_work.unwrap_or(DEFAULT_MAX_FLOW_WORK);
     let mut b = build(model, scenario, Mode::Pessimistic);
-    let pess = b.net.min_cost_max_flow(b.source, b.sink);
-    let opt_flow = if unknowns.is_empty() {
+    let pess = b.net.min_cost_max_flow_within(b.source, b.sink, max_work);
+    let (mut work_done, mut limited) = (pess.work, pess.limited);
+    let opt_flow = if unknowns.is_empty() || limited {
         pess.flow
     } else {
         let mut o = build(model, scenario, Mode::Optimistic);
-        o.net.min_cost_max_flow(o.source, o.sink).flow
+        let r =
+            o.net
+                .min_cost_max_flow_within(o.source, o.sink, max_work - pess.work.min(max_work));
+        work_done += r.work;
+        limited = r.limited;
+        r.flow
     };
-    let known = pess.flow == opt_flow;
+    // A budget-limited solve decides nothing: its flow is a lower bound, the supply an upper bound.
+    let known = !limited && pess.flow == opt_flow;
+    let opt_flow = if limited {
+        supply_total as i64
+    } else {
+        opt_flow
+    };
     let on_time = pess.flow as u64;
-    let status = if !known {
+    let status = if limited {
+        "resource_limited"
+    } else if !known {
         "unknown"
     } else if on_time == supply_total {
         "complete"
@@ -881,7 +918,9 @@ pub fn solve_body(model: &LogisticsModel, scenario: &ShipmentScenario) -> Map<St
     r.insert("status".into(), json!(status));
     r.insert(
         "decided_by".into(),
-        json!(if known {
+        json!(if limited {
+            "work_budget"
+        } else if known {
             "optimum"
         } else {
             "missing_measurement"
@@ -917,6 +956,12 @@ pub fn solve_body(model: &LogisticsModel, scenario: &ShipmentScenario) -> Map<St
             "tie_rank_sum": if known { exact_total(pess.cost.1) } else { Value::Null },
         }),
     );
+    if limited {
+        r.insert(
+            "budget".into(),
+            json!({"max_flow_work": max_work, "work_done": work_done}),
+        );
+    }
     r.insert("flows".into(), Value::Array(flow_rows));
     r.insert("holdovers".into(), Value::Array(holdover_rows));
     r.insert("vertex_capacities".into(), Value::Array(vertex_rows));

@@ -62,7 +62,7 @@ The solver name is `samya.capacity.multi-route`, and `decided_by` is one of `zer
 | `complete` | all | everything recovered or delivered on time |
 | `partial` | all | a known part; the rest is unmet, and `limiting` says why |
 | `unknown` | capacity, logistics | the answer depends on a missing input; `bounds` brackets it (multi-route capacity and logistics; a single-route result has no `bounds`) |
-| `resource_limited` | capacity (multi-route), logistics (from 0.1.1) | the search or flow work budget ran out before optimality was proved; `bounds` brackets the answer |
+| `resource_limited` | capacity (multi-route), logistics | the search or flow work budget ran out before optimality was proved; `bounds` brackets the answer |
 
 `infeasible` and `underdetermined` are not produced. See
 [multi-route allocation](../concepts/multi-route-allocation.md#statuses) for the reasons.
@@ -115,7 +115,7 @@ sealed.
 Inputs: `LogisticsModel(model_id, quantity_unit, cost_unit, facilities, arcs, vertex_capacities=())`,
 `Facility(id, storage=ABSENT)`, `Arc(id, source, depart, target, arrive, capacity, cost=0, kind="transport")`
 (JSON keys `from` and `to`), `VertexCapacity(facility, at, capacity)`,
-`ShipmentScenario(scenario_id, quantity_unit, supply, deliveries, tie_order=None, as_of=None, model_sha256=None, schema=..., max_flow_work=None)` (`max_flow_work` from 0.1.1),
+`ShipmentScenario(scenario_id, quantity_unit, supply, deliveries, tie_order=None, as_of=None, model_sha256=None, schema=..., max_flow_work=None)`,
 `Supply(id, facility, at, quantity)` and `Delivery(id, facility, deadline, quantity=None)`. Times are UTC
 `YYYY-MM-DDTHH:MM:SSZ`. Capacities are integers, or `None` for unknown.
 

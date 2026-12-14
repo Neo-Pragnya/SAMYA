@@ -4,6 +4,78 @@ All notable changes to SAMYA are documented here.
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [SemVer](https://semver.org/).
 
+## [0.1.1] - 2026-12-14
+
+A patch release from the 0.1.0 review. Every result inside 0.1.0's limits keeps its bytes: all golden vectors
+and existing tests pass unchanged, except the deliberate changes listed under Changed.
+
+### Added
+
+- **Work budgets on three paths that had none.** The exact fracture run reads `budget.max_denominator_digits`
+  (default 20,000) and `budget.max_scaled_digits` (default 100,000,000) from the load scenario
+  (`LoadScenario(max_denominator_digits=..., max_scaled_digits=...)`); when the big-integer run would exceed
+  either, it stops `resource_limited` before the first equilibrium solve with `diagnostics.digit_budget`
+  naming the limit and the digits reached. Logistics reads `max_flow_work` (default 100,000,000;
+  `ShipmentScenario(max_flow_work=...)`), shared by the pessimistic and optimistic flow solves. A value of 0
+  for any of these keys is `validation.domain`. The costed multi-route search already had `max_search_nodes`;
+  a test now pins it on a search that grows with demand. Measured: 50 members with long denominators took
+  115 s and now stop in 0.05 s; 20,000 logistics arcs took 52 s and now stop in 3.1 s.
+- **`.github/workflows/wheels.yml`** (reusable, and runnable by hand) builds the sdist and the five abi3 wheels
+  from the lock file. It installs each wheel into a clean environment on its own platform (Linux aarch64 on a
+  native arm64 runner), then runs `scripts/py_compat.py --wheel` on Python 3.11 and the conformance vectors
+  on 3.12. A wheel that does not import fails the build. `release-pypi.yml` and `release-testpypi.yml` call it.
+- **Dependabot holds `num-bigint` below 0.5.** num-rational 0.4.2, the latest release, still requires
+  num-bigint 0.4.
+
+### Changed
+
+- **Schema names take only `samya.<kind>/<major>`.** Before: `/1.4`, `/1.x`, `/1.` and `/01` were read as
+  major 1 and accepted, and a major too large for 64 bits was `validation.schema`. After: those spellings are
+  `validation.schema`, and any decimal major other than 1, however large, is `unsupported.schema_version`.
+- **Logistics can now return `resource_limited`.** Before: every solve ran to the end, whatever it cost. After:
+  a solve that exceeds `max_flow_work` returns `status: "resource_limited"`, `decided_by: "work_budget"`, null
+  plan fields, `bounds` with the flow reached and the total supply, a top-level
+  `budget: {max_flow_work, work_done}` (present only on a limited result) and the unknowns in
+  `missing_inputs`. Results that finish within the default budget are byte-identical.
+- **Exact fracture can stop on its digit budget.** Before: the big-integer run had no limit. After: a run
+  past either digit budget is `resource_limited` (see Added). In every fracture result's `diagnostics`, the
+  key `digit_budget` sits between `backend` and `equilibrium_solves` and is written only on a digit stop.
+  `pending_active` and `reason` are now written for both kinds of stop.
+- **Malformed documents and arguments raise `ValidationError`.** Before: `from_dict()` on a malformed
+  document, or a public function given an argument of the wrong type, raised a bare `KeyError`, `TypeError`,
+  `ValueError` or `AttributeError` (207 such cases in the review probe). After: `ValidationError`, code
+  `validation.field` unless a more specific code applies, with `path` naming the argument (`/model`,
+  `/scenario`, `/columns/<name>`) and `details.exception` naming the exception replaced.
+  `docs/reference/python-api.md` states the rule.
+- **`repr()` never raises.** Before: `repr()` of an object that held an integer longer than Python's
+  integer-to-text limit raised `ValueError`. After: such integers and fractions are shown as
+  `<integer of about N digits>`; every other `repr()` is unchanged.
+- **The native batch call returns the sealed text in pieces.** Before: `_native.capacity_batch` returned
+  `sealed` as one `bytes`. After: it returns a `list[bytes]` of pieces of at most 8,192 rows. `CapacityBatch`
+  joins them on demand, so its public behaviour and every sealed row are byte-identical. Peak memory for
+  10^6 sealed rows fell from 3.73 GB to 1.27 GB (`/usr/bin/time -l`).
+- **A tighter multi-route upper bound.** Before: a route whose capacity was known but whose `used` was unknown
+  counted as able to carry the whole demand in `bounds.recovered_at_most`. After: it counts as carrying at most
+  its capacity (`used` is never negative). This changes `bounds.recovered_at_most`, and `search.nodes`, which
+  adds the optimistic solve's nodes, in `unknown` and `resource_limited` multi-route results with such a route.
+  Statuses are unchanged. A brute-force comparison over 4,000 random cases found no difference from the exact
+  optimum with every unknown at its most.
+- **The development tools are a dependency group.** Before: `pyproject.toml` declared them as the `dev` extra,
+  so the published metadata listed `Provides-Extra: dev` and its `Requires-Dist` lines. After:
+  `[dependency-groups] dev`, so the wheel and sdist metadata list no extra and no `Requires-Dist`.
+  `make install` runs `uv sync`, which installs the group.
+
+### Fixed
+
+- **Geometry vertex index.** It used a fixed, invertible hash, so crafted vertex names made lookups quadratic
+  (10,000 names: 1.12 s, against 43 ms for ordinary names). It now uses the standard library's keyed hasher.
+  Output is unchanged.
+- **Elastic experiment.** A sample point far outside the mesh overflowed an integer in the cell lookup, which
+  panicked in a debug build. Such a point is now discarded like any other point outside the mesh. Output is
+  unchanged for every point 0.1.0 handled.
+- **Release downloads.** The release workflows downloaded every artifact of the run into `dist/`, acceptance
+  and scan reports included. They now download only the `wheels-*` artifacts.
+
 ## [0.1.0] - 2026-12-13
 
 First release.
@@ -120,4 +192,5 @@ First release.
 - Benchmark scripts and their committed results under `benchmarks/`, summarized in `benchmarks/README.md`,
   including every case where SAMYA is slower than a pure-Python implementation of the same algorithm.
 
+[0.1.1]: https://github.com/Neo-Pragnya/SAMYA/releases/tag/v0.1.1
 [0.1.0]: https://github.com/Neo-Pragnya/SAMYA/releases/tag/v0.1.0

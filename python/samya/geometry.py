@@ -16,7 +16,7 @@ from typing import Any
 
 from samya import _native
 from samya._bridge import call_text
-from samya._common import Solver, encode_json
+from samya._common import Solver, converted, document_reader, encode_json, to_document
 from samya.errors import error_from_payload
 
 __all__ = [
@@ -159,10 +159,12 @@ class ComponentResult:
         return json.dumps(self._raw, sort_keys=True)
 
     @classmethod
+    @document_reader("component result")
     def from_dict(cls, data: Mapping[str, Any]) -> ComponentResult:
         return cls._from_owned(json.loads(json.dumps(data)))
 
     @classmethod
+    @document_reader("component result")
     def _from_owned(cls, data: dict[str, Any]) -> ComponentResult:
         """Build from a document nobody else holds (freshly decoded from the core): no defensive copy."""
         return cls(
@@ -193,7 +195,11 @@ class ComponentResult:
 
 def component_counts(graph: DistanceGraph, query: ThresholdQuery) -> ComponentResult:
     """Count connected components at each threshold, with the 0-dimensional persistence summary."""
-    raw = call_text("component_counts", {"graph": graph.to_dict(), "query": query.to_dict()})
+    request = {
+        "graph": to_document(graph, DistanceGraph, "graph"),
+        "query": to_document(query, ThresholdQuery, "query"),
+    }
+    raw = call_text("component_counts", request)
     return ComponentResult._from_owned(raw)
 
 
@@ -226,9 +232,11 @@ def component_counts_columns(
     otherwise, or the given string.
     """
     if not isinstance(query, ThresholdQuery):
-        query = ThresholdQuery(tuple(query), partitions=False)
+        thresholds = query
+        query = converted("query", lambda: ThresholdQuery(tuple(thresholds), partitions=False))
     if not isinstance(vertices, int):
-        vertices = list(vertices)
+        names = vertices
+        vertices = converted("vertices", lambda: list(names))
     if isinstance(distance, (list, tuple)) and distance and isinstance(distance[0], (str, Decimal)):
         distance = [str(d) for d in distance]
     elif isinstance(distance, tuple):

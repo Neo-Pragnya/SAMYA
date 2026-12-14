@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from samya._bridge import call
+from samya._common import document_reader, to_document
 from samya.capacity import AllocationResult
 from samya.mechanics import FractureResult
 
@@ -35,6 +36,7 @@ class Comparison:
         return json.loads(json.dumps(self._raw))  # type: ignore[no-any-return]
 
     @classmethod
+    @document_reader("comparison")
     def from_dict(cls, data: Mapping[str, Any]) -> Comparison:
         return cls(
             kind=str(data["kind"]),
@@ -56,5 +58,10 @@ Result = AllocationResult | FractureResult
 
 def compare(baseline: Result, candidate: Result) -> Comparison:
     """Compare two results of the same kind. Each result's ``result_sha256`` is verified first."""
-    raw = call("compare", {"baseline": baseline.to_dict(), "candidate": candidate.to_dict()})
+    kinds = (AllocationResult, FractureResult)
+    request = {
+        "baseline": to_document(baseline, kinds, "baseline"),
+        "candidate": to_document(candidate, kinds, "candidate"),
+    }
+    raw = call("compare", request)
     return Comparison.from_dict(raw)

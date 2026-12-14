@@ -66,48 +66,15 @@ jobs:
         run: make install verify
 
   wheels:
-    name: wheels (${{ matrix.os }})
+    name: wheels
     needs: [plan, gates]
     if: needs.plan.outputs.on_pypi != 'true'
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: true
-      matrix:
-        # ubuntu: manylinux2014 x86_64 + aarch64 (zig) and the sdist; macos-latest: arm64;
-        # macos-15-intel: x86_64; windows-latest: x86_64.
-        os: [ubuntu-latest, macos-latest, macos-15-intel, windows-latest]
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@e58605a9b6da7c637471fab8847a5e5a6b8df081
-        with:
-          version: "latest"
-          enable-cache: false
-
-      - name: Build (Linux, manylinux2014 via zig, both architectures, and the sdist)
-        if: runner.os == 'Linux'
-        run: |
-          rustup target add x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu
-          for t in x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu; do
-            uvx --with ziglang maturin build --release --zig --target "$t" --compatibility manylinux2014 --out dist
-          done
-          uvx maturin sdist --out dist
-
-      - name: Build (macOS, Windows)
-        if: runner.os != 'Linux'
-        shell: bash
-        run: uvx maturin build --release --out dist
-
-      - name: Upload
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: dist-${{ matrix.os }}
-          path: dist/
-          if-no-files-found: error
+    permissions:
+      contents: read
+    # sdist + manylinux2014 x86_64 and aarch64, macOS arm64 and x86_64, Windows x86_64; each wheel is installed
+    # and run on its own platform there, and a wheel that does not import fails the release.
+    # ./ is the reusable-workflow form actionlint accepts; it cannot resolve the $/ form zizmor suggests.
+    uses: ./.github/workflows/wheels.yml # zizmor: ignore[self-repository]
 
   acceptance:
     name: acceptance gate (exact wheel)
@@ -128,6 +95,7 @@ jobs:
       - name: Download the built files
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
+          pattern: wheels-*
           path: dist
           merge-multiple: true
 
@@ -189,6 +157,7 @@ jobs:
       - name: Download the built files
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
+          pattern: wheels-*
           path: dist
           merge-multiple: true
 
@@ -244,6 +213,7 @@ jobs:
       - name: Download the built files
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
+          pattern: wheels-*
           path: dist
           merge-multiple: true
 
@@ -267,6 +237,7 @@ jobs:
       - name: Download the built files
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
+          pattern: wheels-*
           path: dist
           merge-multiple: true
 
@@ -307,6 +278,7 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         continue-on-error: true
         with:
+          pattern: wheels-*
           path: dist
           merge-multiple: true
 

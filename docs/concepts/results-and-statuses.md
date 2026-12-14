@@ -54,7 +54,7 @@ flow work budget `max_flow_work` runs out: the plan fields are `null`, `bounds` 
 |---|---|
 | `equilibrium` | the survivors carry the load without any overload |
 | `no_load_path` | every member was removed; reaction is 0 |
-| `resource_limited` | the equilibrium-solve budget ran out before a decision, or a digit budget stopped the exact engine before its first solve (`diagnostics.digit_budget`, from 0.1.1); `reaction_N` and `surviving` are `null` |
+| `resource_limited` | the equilibrium-solve budget ran out before a decision, or a digit budget stopped the exact engine before its first solve (`diagnostics.digit_budget`); `reaction_N` and `surviving` are `null` |
 
 Options: `protocol` is `batch` (remove every overloaded member each round) or `sequential_largest_overload`
 (remove the one with the largest absolute overload, smallest ID on ties). `overload_rule` is `strict` (fail when

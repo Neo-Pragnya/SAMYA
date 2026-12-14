@@ -90,6 +90,25 @@ pub struct Output {
     pub offsets: Option<Vec<u64>>,
 }
 
+/// Rows per piece of sealed text in [`ChunkedOutput`] (the last piece may hold fewer).
+pub const SEALED_PIECE_ROWS: usize = 8192;
+
+/// Batch output with the sealed text in pieces of [`SEALED_PIECE_ROWS`] rows, so that a caller copying it
+/// elsewhere (into Python objects) can release each piece as it goes instead of holding the text twice.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ChunkedOutput {
+    /// Status code per row (index into [`STATUS_CODES`]).
+    pub status: Vec<u8>,
+    /// Recovered per row (`-1` unknown).
+    pub recovered: Vec<i64>,
+    /// Unmet per row (`-1` unknown).
+    pub unmet: Vec<i64>,
+    /// With `seal`: the sealed result texts, concatenated within each piece. No row spans two pieces.
+    pub sealed: Option<Vec<Vec<u8>>>,
+    /// With `seal`: `n + 1` byte offsets into the concatenation of every piece.
+    pub offsets: Option<Vec<u64>>,
+}
+
 fn quantity(col: &str, i: usize, v: i64, nullable: bool) -> Result<Option<u64>> {
     if v >= 0 {
         return Ok(Some(v as u64));
@@ -279,6 +298,26 @@ fn check_options(options: &Options) -> Result<()> {
 
 /// Solve every row. Invalid input anywhere is a validation error naming the first offending row.
 pub fn allocate_columns(cols: &Columns<'_>, options: &Options) -> Result<Output> {
+    let out = allocate_columns_chunked(cols, options)?;
+    let sealed = out.sealed.map(|pieces| {
+        let mut blob = Vec::with_capacity(pieces.iter().map(Vec::len).sum());
+        for piece in pieces {
+            blob.extend_from_slice(&piece);
+        }
+        blob
+    });
+    Ok(Output {
+        status: out.status,
+        recovered: out.recovered,
+        unmet: out.unmet,
+        sealed,
+        offsets: out.offsets,
+    })
+}
+
+/// [`allocate_columns`] with the sealed text in pieces. Each row's text is written straight into its piece
+/// (no per-row string outlives its row), so the pieces hold the sealed text once.
+pub fn allocate_columns_chunked(cols: &Columns<'_>, options: &Options) -> Result<ChunkedOutput> {
     check_options(options)?;
     check_lengths(cols)?;
     let n = cols.demand.len();
@@ -321,24 +360,42 @@ pub fn allocate_columns(cols: &Columns<'_>, options: &Options) -> Result<Output>
         }
     }
     let (sealed, offsets) = if options.seal {
-        let texts: Vec<String> = (0..n)
-            .into_par_iter()
-            .with_min_len(64)
-            .map(|i| row_sealed(&row(cols, i)?, i, options))
-            .collect::<Result<Vec<_>>>()?;
-        let total: usize = texts.iter().map(String::len).sum();
-        let mut blob = Vec::with_capacity(total);
-        let mut offsets = Vec::with_capacity(n + 1);
-        offsets.push(0u64);
-        for t in &texts {
-            blob.extend_from_slice(t.as_bytes());
-            offsets.push(blob.len() as u64);
+        // Pieces are written one after another, each piece's rows in parallel. A piece is large enough that
+        // the allocator returns its memory to the system when the caller releases it.
+        let mut pieces: Vec<(Vec<u8>, Vec<u32>)> =
+            Vec::with_capacity(n.div_ceil(SEALED_PIECE_ROWS));
+        for p in 0..n.div_ceil(SEALED_PIECE_ROWS) {
+            let rows = p * SEALED_PIECE_ROWS..((p + 1) * SEALED_PIECE_ROWS).min(n);
+            let texts: Vec<String> = rows
+                .into_par_iter()
+                .with_min_len(64)
+                .map(|i| row_sealed(&row(cols, i)?, i, options))
+                .collect::<Result<Vec<_>>>()?;
+            let mut text = Vec::with_capacity(texts.iter().map(String::len).sum());
+            let mut lengths = Vec::with_capacity(texts.len());
+            for t in texts {
+                text.extend_from_slice(t.as_bytes());
+                lengths.push(t.len() as u32);
+            }
+            pieces.push((text, lengths));
         }
-        (Some(blob), Some(offsets))
+        let mut offsets = Vec::with_capacity(n + 1);
+        let mut at = 0u64;
+        offsets.push(at);
+        for (_, lengths) in &pieces {
+            for &len in lengths {
+                at += u64::from(len);
+                offsets.push(at);
+            }
+        }
+        (
+            Some(pieces.into_iter().map(|(text, _)| text).collect()),
+            Some(offsets),
+        )
     } else {
         (None, None)
     };
-    Ok(Output {
+    Ok(ChunkedOutput {
         status,
         recovered,
         unmet,

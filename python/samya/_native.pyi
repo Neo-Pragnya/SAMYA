@@ -19,8 +19,10 @@ def capacity_batch(
     headroom: bytes | list[Any] | None,
     modeled: bytes | list[Any] | None,
     options_json: str,
-) -> tuple[str, bytes | None, bytes | None, bytes | None, bytes | None, bytes | None]:
-    """Batch capacity allocation: ``(envelope_json, status, recovered, unmet, sealed, offsets)``."""
+) -> tuple[str, bytes | None, bytes | None, bytes | None, list[bytes] | None, bytes | None]:
+    """Batch capacity allocation: ``(envelope_json, status, recovered, unmet, sealed, offsets)``.
+
+    ``sealed`` is the rows' sealed texts in pieces of whole rows; ``offsets`` index their concatenation."""
 
 # --- mechanics ---
 def execute_parts(operation: str, request_json: str) -> tuple[str, list[str] | None]:

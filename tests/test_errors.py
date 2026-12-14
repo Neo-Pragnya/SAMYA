@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+from typing import Any
 
 import pytest
 
@@ -14,6 +15,34 @@ from samya.errors import SamyaError, error_from_payload
 
 def test_unsupported_schema_major_is_rejected_first() -> None:
     model = dataclasses.replace(guide_model(), schema="samya.capacity-model/2", routes=())
+    with pytest.raises(samya.UnsupportedVersionError) as exc:
+        samya.allocate_capacity(model, outage())
+    assert exc.value.code == "unsupported.schema_version"
+    assert exc.value.details["supported_major"] == 1
+
+
+@pytest.mark.parametrize(
+    "schema",
+    [
+        "samya.capacity-model/01",
+        "samya.capacity-model/1.1",
+        "samya.capacity-model/1.x",
+        "samya.capacity-model/1.",
+        "samya.capacity-model/+1",
+        "samya.capacity-model/ 1",
+    ],
+)
+def test_schema_names_take_only_the_documented_form(schema: str) -> None:
+    """`samya.<kind>/<major>` exactly: no leading zero, no minor part (review #17)."""
+    with pytest.raises(samya.ValidationError) as exc:
+        samya.allocate_capacity(dataclasses.replace(guide_model(), schema=schema), outage())
+    assert exc.value.code == "validation.schema"
+
+
+@pytest.mark.parametrize("major", ["2", "18446744073709551616", "9" * 400])
+def test_a_major_of_any_size_is_an_unsupported_version(major: str) -> None:
+    """A major beyond 64 bits is a newer major, not a malformed name (review #17)."""
+    model = dataclasses.replace(guide_model(), schema=f"samya.capacity-model/{major}")
     with pytest.raises(samya.UnsupportedVersionError) as exc:
         samya.allocate_capacity(model, outage())
     assert exc.value.code == "unsupported.schema_version"
@@ -186,3 +215,98 @@ def test_unknown_enum_values_are_typed_errors() -> None:
     with pytest.raises(samya.ValidationError) as exc:
         samya.solve_fracture(samya.build_lattice(good), scenario)
     assert exc.value.code == "validation.field"
+
+
+def _public_classes_with_from_dict() -> list[type]:
+    import inspect
+
+    return [
+        getattr(samya, n)
+        for n in samya.__all__
+        if inspect.isclass(getattr(samya, n)) and hasattr(getattr(samya, n), "from_dict")
+    ]
+
+
+@pytest.mark.parametrize("cls", _public_classes_with_from_dict(), ids=lambda c: c.__name__)
+@pytest.mark.parametrize("doc", [{}, [], None, {"schema": 5}], ids=["empty", "list", "none", "bad"])
+def test_from_dict_on_a_malformed_document_is_a_validation_error(cls: Any, doc: Any) -> None:
+    """Review #18: no KeyError, TypeError, ValueError or AttributeError escapes ``from_dict``."""
+    with pytest.raises(samya.ValidationError) as exc:
+        cls.from_dict(doc)
+    assert exc.value.code == "validation.field"
+
+
+def test_from_dict_names_the_missing_or_mistyped_key() -> None:
+    doc = samya.solve_fracture(three_cables(), load(samya.Control.force("10.5"))).to_dict()
+    refused = 0
+    for key in doc:
+        incomplete = {k: v for k, v in doc.items() if k != key}
+        try:
+            samya.FractureResult.from_dict(incomplete)
+        except samya.ValidationError as exc:
+            assert exc.code == "validation.field"
+            assert key in exc.message
+            refused += 1
+    assert refused > 10
+    mistyped = dict(doc, protocol={"x": 1})
+    with pytest.raises(samya.ValidationError, match=r"[Pp]rotocol"):
+        samya.FractureResult.from_dict(mistyped)
+
+
+_ENTRY_POINTS: list[tuple[str, int]] = [
+    ("allocate_capacity", 2),
+    ("solve_fracture", 2),
+    ("evaluate_members", 2),
+    ("compare", 2),
+    ("solve_logistics", 2),
+    ("component_counts", 2),
+    ("evaluate_benchmark", 2),
+    ("build_lattice", 1),
+    ("solve_equilibrium", 2),
+    ("solve_network_fracture", 2),
+    ("run_elastic_experiment", 1),
+    ("display_elastic_run", 2),
+    ("allocate_capacity_many", 4),
+    ("component_counts_columns", 5),
+]
+
+
+@pytest.mark.parametrize(("name", "arity"), _ENTRY_POINTS)
+@pytest.mark.parametrize("value", [None, 3, "x", object()], ids=["none", "int", "str", "object"])
+def test_wrong_argument_types_are_validation_errors(name: str, arity: int, value: Any) -> None:
+    """Review #18: an argument of the wrong type is a malformed request, not an AttributeError."""
+    with pytest.raises(samya.ValidationError) as exc:
+        getattr(samya, name)(*([value] * arity))
+    assert exc.value.code.startswith("validation.")
+
+
+def test_one_wrong_argument_names_itself() -> None:
+    with pytest.raises(samya.ValidationError) as exc:
+        samya.allocate_capacity(guide_model(), None)  # type: ignore[arg-type]
+    assert (exc.value.code, exc.value.path) == ("validation.field", "/scenario")
+    with pytest.raises(samya.ValidationError) as exc:
+        samya.allocate_capacity(None, outage())  # type: ignore[arg-type]
+    assert exc.value.path == "/model"
+
+
+@pytest.mark.parametrize(("field", "value"), [("routes", None), ("routes", 5), ("resources", 7)])
+def test_wrong_field_types_are_validation_errors(field: str, value: Any) -> None:
+    model = dataclasses.replace(guide_model(), **{field: value})
+    with pytest.raises(samya.ValidationError) as exc:
+        samya.allocate_capacity(model, outage())
+    assert (exc.value.code, exc.value.path) == ("validation.field", "/model")
+
+
+def test_repr_never_raises_and_shortens_long_numbers() -> None:
+    """Review #18: ``repr()`` of a result holding fractions beyond CPython's 4300-digit text limit."""
+    model = samya.ElasticModel.parallel(
+        "long",
+        (samya.Member("A", "1/" + "7" * 4000, 1), samya.Member("B", "1/" + "3" * 3999 + "1", 1)),
+    )
+    r = samya.solve_fracture(model, load(samya.Control.force("1")))
+    text = repr(r)
+    assert text.startswith("FractureResult(state=")
+    assert "digits" in text and len(text) < 20_000
+    assert repr(samya.Member("A", 10**5000, 1)).startswith("Member(id='A', stiffness=<integer of ")
+    ordinary = samya.solve_fracture(three_cables(), load(samya.Control.force("10.5")))
+    assert "reaction_n=Fraction(0, 1)" in repr(ordinary)

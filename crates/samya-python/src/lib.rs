@@ -94,7 +94,7 @@ type BatchReturn<'py> = (
     Option<Bound<'py, PyBytes>>,
     Option<Bound<'py, PyBytes>>,
     Option<Bound<'py, PyBytes>>,
-    Option<Bound<'py, PyBytes>>,
+    Option<Bound<'py, PyList>>,
     Option<Bound<'py, PyBytes>>,
 );
 
@@ -166,7 +166,7 @@ fn capacity_batch<'py>(
             headroom: h.as_deref(),
             modeled: m.as_deref(),
         };
-        samya_core::threads::install(|| batch::allocate_columns(&cols, &options))
+        samya_core::threads::install(|| batch::allocate_columns_chunked(&cols, &options))
             .map(|out| (out, batch::header(d.len(), &options)))
     });
     let (out, header) = match outcome {
@@ -174,7 +174,18 @@ fn capacity_batch<'py>(
         Err(err) => return Ok(fail(err)),
     };
     let envelope = format!(r#"{{"ok":true,"result":{header}}}"#);
-    let sealed = out.sealed.as_deref().map(|b| PyBytes::new(py, b));
+    // One Python bytes object per piece, each piece released as soon as it is copied: the sealed text is held
+    // about once, not as Rust text and a Python copy side by side.
+    let sealed = match out.sealed {
+        Some(pieces) => {
+            let list = PyList::empty(py);
+            for piece in pieces {
+                list.append(PyBytes::new(py, &piece))?;
+            }
+            Some(list)
+        }
+        None => None,
+    };
     let offsets = match &out.offsets {
         Some(o) => Some(PyBytes::new_with(py, o.len() * 8, |buf| {
             for (dst, x) in buf.chunks_exact_mut(8).zip(o) {

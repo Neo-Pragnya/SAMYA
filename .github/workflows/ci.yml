@@ -108,6 +108,6 @@ jobs:
 
       - name: Same results on every platform
         run: |
-          uv sync --all-extras --python 3.12
+          uv sync --python 3.12
           uv run pytest -q -p no:cacheprovider
           uv run python conformance/run.py --suite all

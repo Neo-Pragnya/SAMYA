@@ -16,7 +16,7 @@ from functools import cached_property
 from typing import Any
 
 from samya._bridge import call
-from samya._common import encode_json, enum_value
+from samya._common import argument, converted, document_reader, encode_json, enum_value, to_document
 from samya.mechanics import ElasticModel, OverloadRule, Protocol, Record, Tolerance, Topology
 
 __all__ = [
@@ -107,7 +107,7 @@ class Lattice:
 
 def build_lattice(lattice: Lattice) -> ElasticModel:
     """Expand a lattice into the equivalent explicit network model (for inspection or export)."""
-    raw = call("build_lattice", {"model": lattice.to_dict()})
+    raw = call("build_lattice", {"model": to_document(lattice, Lattice, "lattice")})
     return ElasticModel.from_dict(raw["model"])
 
 
@@ -259,6 +259,7 @@ class EquilibriumResult:
         return json.dumps(self._raw, sort_keys=True)
 
     @classmethod
+    @document_reader("equilibrium result")
     def from_dict(cls, data: Mapping[str, Any]) -> EquilibriumResult:
         n, m = data["nodes"], data["members"]
         return cls(
@@ -296,10 +297,13 @@ def solve_equilibrium(model: NetworkModel, scenario: NetworkScenario) -> Equilib
     """Static equilibrium of a network (1D, 2D or 3D) under nodal loads, supports and prescribed
     displacements. Never raises for a mechanical outcome: an unsupported part, a mechanism or an exhausted
     iteration budget is reported in ``status`` with the partial state and its residuals."""
-    raw = call(
-        "solve_equilibrium",
-        {"model": _model_dict(model), "scenario": scenario.to_dict(fracture=False)},
-    )
+    argument(model, (ElasticModel, Lattice), "model")
+    argument(scenario, NetworkScenario, "scenario")
+    request = {
+        "model": converted("model", lambda: _model_dict(model)),
+        "scenario": converted("scenario", lambda: scenario.to_dict(fracture=False)),
+    }
+    raw = call("solve_equilibrium", request)
     return EquilibriumResult.from_dict(raw)
 
 
@@ -319,6 +323,7 @@ class NetworkRound:
     ``reason`` (``dangling`` or ``unsupported_part``). They are not fractured and not surviving."""
 
     @classmethod
+    @document_reader("network round")
     def from_dict(cls, r: Mapping[str, Any]) -> NetworkRound:
         active = r.get("active")
         return cls(
@@ -360,6 +365,7 @@ class NetworkFractureResult:
         return json.dumps(self._raw, sort_keys=True)
 
     @classmethod
+    @document_reader("network fracture result")
     def from_dict(cls, data: Mapping[str, Any]) -> NetworkFractureResult:
         surviving = data.get("surviving")
         return cls(
@@ -385,5 +391,10 @@ def solve_network_fracture(model: NetworkModel, scenario: NetworkScenario) -> Ne
     """The fracture cascade on a network: solve equilibrium, remove overloaded members by the protocol,
     re-solve, until no member is overloaded, no load path remains or the budget is spent. ``solve_fracture``
     calls this for a :class:`NetworkScenario`."""
-    raw = call("solve_fracture", {"model": _model_dict(model), "scenario": scenario.to_dict()})
+    argument(model, (ElasticModel, Lattice), "model")
+    request = {
+        "model": converted("model", lambda: _model_dict(model)),
+        "scenario": to_document(scenario, NetworkScenario, "scenario"),
+    }
+    raw = call("solve_fracture", request)
     return NetworkFractureResult.from_dict(raw)
