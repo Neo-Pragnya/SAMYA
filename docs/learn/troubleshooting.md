@@ -129,7 +129,7 @@ The multi-route search hit `max_search_nodes` before it could prove the best spl
 Raise the budget if you need the proved best (a search that ran out after proving it reports `partial` or
 `complete` with `decided_by: "proved_by_bounds"` instead) ([page 7](07-when-not-ok.md#3-the-search-ran-out-of-budget)). From 0.1.1 a logistics result can be
 `resource_limited` too (`decided_by: "work_budget"`): the plan fields are `null` and `budget` shows the work done
-against `max_flow_work`; raise it, or split the network ([page 7](07-when-not-ok.md#4-logistics-the-flow-work-budget-ran-out-from-011)).
+against `max_flow_work`; raise it, or split the network ([page 7](07-when-not-ok.md#4-logistics-the-flow-work-budget-ran-out)).
 
 **A logistics result is `partial` although the delivery got everything it asked for.**
 `complete` means every unit of supply arrived on time. Supply left at the origins counts as unmet by the cutoff
