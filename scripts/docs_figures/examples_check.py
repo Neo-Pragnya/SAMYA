@@ -28,6 +28,7 @@ HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
+from digests import pairs_from, refresh_prose, unbacked_digests  # noqa: E402
 from samya_run import EXAMPLES, REPO, normalize, run_command  # noqa: E402
 
 INCLUDE = re.compile(
@@ -171,6 +172,28 @@ def check_markdown(path: Path, update: bool) -> list[str]:
     return problems
 
 
+def _update_pass(found: list[Path], pairs: dict[str, str]) -> bool:
+    """Run every example and write its expected output; True when any file changed.
+
+    Digests that changed between the old and the new output are added to ``pairs`` (old -> new).
+    """
+    changed = False
+    for example in found:
+        shown, _ = run_example(example)
+        exp = expected_path(example)
+        before = exp.read_text(encoding="utf-8").replace("\r\n", "\n") if exp.exists() else None
+        if before == shown:
+            continue
+        if before is not None:
+            for old, new in pairs_from(before, shown).items():
+                pairs.setdefault(old, new)
+        exp.parent.mkdir(parents=True, exist_ok=True)
+        with exp.open("w", encoding="utf-8", newline="\n") as fh:
+            fh.write(shown)
+        changed = True
+    return changed
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -181,16 +204,27 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     problems: list[str] = []
     found = examples()
+    if args.update:
+        # Some examples read another example's saved output (check_seal.py reads cli/expected/capacity.txt),
+        # so rewrite until a pass changes nothing.
+        pairs: dict[str, str] = {}
+        for _ in range(3):
+            if not _update_pass(found, pairs):
+                break
+        else:
+            problems.append(
+                "expected outputs still change after 3 passes: an example is not deterministic"
+            )
+        for rel in refresh_prose(pairs):
+            print(f"carried changed digests into {rel}")
     for example in found:
         shown, run_problems = run_example(example)
         problems += run_problems
         exp = expected_path(example)
         rel = exp.relative_to(REPO)
         if args.update:
-            exp.parent.mkdir(parents=True, exist_ok=True)
-            with exp.open("w", encoding="utf-8", newline="\n") as fh:
-                fh.write(shown)
-        elif not exp.exists():
+            continue
+        if not exp.exists():
             problems.append(f"{rel}: missing (run make examples-update and commit it)")
         elif exp.read_text(encoding="utf-8").replace("\r\n", "\n") != shown:
             problems.append(f"{rel}: the example now prints something else:\n{shown}")
@@ -201,6 +235,7 @@ def main(argv: list[str] | None = None) -> int:
     md_files = [*sorted((REPO / "docs").rglob("*.md")), REPO / "README.md"]
     for md in md_files:
         problems += check_markdown(md, args.update)
+    problems += unbacked_digests()
     for p in problems:
         print(p)
     print(

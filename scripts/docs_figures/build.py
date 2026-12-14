@@ -6,6 +6,8 @@
                                                       # lint every SVG and re-run every walkthrough command
                                                       # (make docs-figures-check); exit 1 on any difference
     python scripts/docs_figures/build.py --only capacity-fill --only first-run
+    python scripts/docs_figures/build.py --update-flows   # rewrite changed output lines in flows/*.py from
+                                                      # real runs, then write everything (make docs-regen)
 
 Outputs (all owned by this kit; a file there that no generator writes is reported as stale):
     docs/assets/figures/<name>.svg     from @figure("<name>") functions in fig_*.py / mech_*.py
@@ -26,7 +28,7 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
 from check_svg import check_svg  # noqa: E402
-from flows import load_specs, render_spec, verify_spec  # noqa: E402
+from flows import load_specs, render_spec, update_specs, verify_spec  # noqa: E402
 from registry import DATA, FIGURES  # noqa: E402
 from samya_run import REPO  # noqa: E402
 
@@ -92,7 +94,23 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument(
         "--only", action="append", help="limit to these figure, walkthrough or data names"
     )
+    ap.add_argument(
+        "--update-flows",
+        action="store_true",
+        help="first rewrite walkthrough output lines whose values changed (review the diff)",
+    )
     args = ap.parse_args(argv)
+    if args.update_flows:
+        if args.check:
+            ap.error("--update-flows writes files; it cannot be combined with --check")
+        changed, left = update_specs()
+        for rel in changed:
+            print(f"updated {rel}")
+        if left:
+            for p in left:
+                print(p)
+            print("walkthroughs still differ from real runs: edit the specs above by hand")
+            return 1
     only = set(args.only) if args.only else None
     outputs = generate(only)
     problems = lint(outputs)

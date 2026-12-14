@@ -2,7 +2,7 @@
         test coverage traceability conformance spec-conformance verify build build-check wheel dist dist-linux \
         py-compat py-compat-wheel acceptance acceptance-wheel acceptance-dist conformance-wheel scan scan-dist \
         sbom trivy-scan security bench docs-site docs-check clean release-paths-check publish-testpypi publish-pypi \
-        docs-figures docs-figures-check examples-check examples-update
+        docs-figures docs-figures-check examples-check examples-update docs-regen
 
 UV ?= uv
 CARGO ?= cargo
@@ -206,6 +206,15 @@ examples-check:
 	$(DOCS_PY) scripts/docs_figures/examples_check.py
 examples-update:
 	$(DOCS_PY) scripts/docs_figures/examples_check.py --update
+
+# After a code change (a merge, a version bump): regenerate every example output, walkthrough, figure and explainer
+# data file from the package built from this tree, carry changed digests into the prose, then run both checks.
+# Examples first: the compare walkthrough and check_seal.py read saved example outputs. Review the diff after.
+docs-regen:
+	$(DOCS_PY) scripts/docs_figures/examples_check.py --update
+	$(DOCS_PY) scripts/docs_figures/build.py --update-flows
+	$(DOCS_PY) scripts/docs_figures/examples_check.py
+	$(DOCS_PY) scripts/docs_figures/build.py --check
 
 clean:
 	rm -rf build dist .pytest_cache .mypy_cache .ruff_cache htmlcov coverage.xml .coverage scan-report scan-dist \

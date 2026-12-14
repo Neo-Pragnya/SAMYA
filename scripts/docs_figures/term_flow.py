@@ -4,7 +4,7 @@
 Vendored from the living-diagrams skill (Skills/living-diagrams/scripts/term_flow.py, MIT, Neo Pragnya) for the
 SAMYA docs figure kit. Changes from the skill copy, all for legibility: the step-rail text and the terminal title
 are 13 px (the kit's minimum text size), the step numbers are 13 px too, rail text and the subtitle may take their own colour (theme key
-"rail_muted", for light cards), a wrapped output line keeps its indentation (continuations get two more spaces), and the file is formatted with ruff. Render through scripts/docs_figures/flows.py, which also checks
+"rail_muted", for light cards), a wrapped output line keeps its indentation (continuations get two more spaces; wrapped step-rail text does not), and the file is formatted with ruff. Render through scripts/docs_figures/flows.py, which also checks
 that every command still prints what the spec shows.
 
 The left panel is a terminal that types each command and prints its (real) output. The right panel is a rail of
@@ -97,7 +97,7 @@ def _tone(line: str | dict[str, str]) -> tuple[str, str]:
     return line, "plain"
 
 
-def _wrap(text: str, width: int) -> list[str]:
+def _wrap(text: str, width: int, hang: str = "  ") -> list[str]:
     if len(text) <= width:
         return [text]  # keep indentation and column spacing exactly
     lead = text[: len(text) - len(text.lstrip(" "))]  # a wrapped line keeps its indentation
@@ -105,7 +105,7 @@ def _wrap(text: str, width: int) -> list[str]:
     for w in words:
         if cur.strip() and len(cur) + len(w) + 1 > width:
             lines.append(cur)
-            cur = lead + "  " + w
+            cur = lead + hang + w
         else:
             cur = f"{cur} {w}" if cur.strip() else cur + w
     if cur.strip():
@@ -351,7 +351,9 @@ def render(spec: dict[str, Any]) -> str:
     )
 
     # --- step rail -----------------------------------------------------------------------------------------
-    most_lines = max(len(_wrap(st.get("text", ""), int((rail_w - 64) / 7.2))[:3]) for st in steps)
+    most_lines = max(
+        len(_wrap(st.get("text", ""), int((rail_w - 64) / 7.2), "")[:3]) for st in steps
+    )
     card_h = max(
         58.0 + 17 * max(0, most_lines - 1) + 6, (term_h - (len(steps) - 1) * 10) / len(steps)
     )
@@ -360,7 +362,7 @@ def render(spec: dict[str, Any]) -> str:
         on = step_on.get(k, 0.0)
         done = step_done.get(k, on + 1.0)
         cls_card, cls_tick, cls_num = f"s{k}", f"t{k}", f"n{k}"
-        text_lines = _wrap(step.get("text", ""), int((rail_w - 64) / 7.2))[:3]
+        text_lines = _wrap(step.get("text", ""), int((rail_w - 64) / 7.2), "")[:3]
         body.append(
             f'<g class="{cls_card}">'
             f'<rect x="{rail_x}" y="{y:.1f}" width="{rail_w}" height="{card_h:.1f}" rx="10" fill="{theme["card"]}" stroke="{theme["line"]}"/>'
