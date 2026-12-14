@@ -64,6 +64,23 @@ and existing tests pass unchanged, except the deliberate changes listed under Ch
   so the published metadata listed `Provides-Extra: dev` and its `Requires-Dist` lines. After:
   `[dependency-groups] dev`, so the wheel and sdist metadata list no extra and no `Requires-Dist`.
   `make install` runs `uv sync`, which installs the group.
+- **A multi-route search whose bounds prove its answer is decided.** Before: whenever `max_search_nodes` ran
+  out the status was `resource_limited`, even when the search had already reached an allocation whose total
+  equalled the upper bound (for example two routes with spare 14 and 10, demand 30, budget 2: bounds 24 to 24).
+  After: if the search itself reached the incumbent, its total equals the root upper bound, and its cost equals
+  the least cost of that total within the routes' own limits, the incumbent is the optimum, ties included, and
+  the status is `complete` or `partial` with `decided_by: "proved_by_bounds"` (a new value) and
+  `search.exhausted: true`. With unknown inputs, the optimistic solve then counts as finished when its own total
+  equals its bound, so such a result can be `unknown` instead of `resource_limited`. Equal bounds alone do not
+  qualify: they prove the total, not the cost or the route order. Only results that were `resource_limited` can
+  change. A brute-force comparison found no difference in 48,000 budget-limited runs (2,779 of them proved by
+  bounds), nor against the full-budget answer for budgets 1 to 6 on 4,000 random cases with unknown inputs.
+- **`search.nodes` stops at the budget.** Before: the node that found the budget spent was counted, so an
+  exhausted search reported `max_search_nodes + 1` nodes for that solve. After: the search stops before that
+  node and reports at most `max_search_nodes` per solve. The budget applies to each solve: with an unknown input
+  there are two, and `nodes` is their sum (at most twice the budget). Only results whose search ran out change
+  (`resource_limited`, and the results above that are now proved by bounds): `search.nodes` is one lower per
+  exhausted solve. Which nodes run, and every other field, are unchanged.
 
 ### Fixed
 

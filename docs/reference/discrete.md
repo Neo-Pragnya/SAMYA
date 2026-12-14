@@ -52,7 +52,8 @@ are `None` on the single-route path.
 - `Bounds(recovered_at_least, recovered_at_most)`, and `SearchStats(nodes, budget, exhausted)`.
 
 The solver name is `samya.capacity.multi-route`, and `decided_by` is one of `zero_demand`, `no_eligible_route`,
-`missing_measurement`, `budget_exhausted` or `optimum`.
+`missing_measurement`, `budget_exhausted`, `optimum` or `proved_by_bounds` (the budget ran out after the search
+reached an allocation its bounds prove optimal; since 0.1.1).
 
 ## Statuses
 

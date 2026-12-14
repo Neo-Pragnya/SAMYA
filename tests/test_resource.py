@@ -202,6 +202,114 @@ def test_search_budget_gives_resource_limited() -> None:
     assert r.bounds is not None and r.bounds.recovered_at_most >= r.bounds.recovered_at_least
 
 
+def test_search_nodes_never_exceed_the_budget_of_a_solve() -> None:
+    """``search.nodes`` counts the nodes the search ran: it stops at ``max_search_nodes`` and never reads one
+    more. With an unknown input there are two solves, each with the whole budget, and ``nodes`` is their sum."""
+    import dataclasses
+
+    r = samya.allocate_capacity(mirrors(), dataclasses.replace(lost_a(), max_search_nodes=1))
+    assert r.search is not None and r.search.exhausted
+    assert (r.search.nodes, r.search.budget) == (1, 1)
+    model = samya.CapacityModel(
+        "m", "reads/min", tuple(Route(f"r{i}", None if i == 0 else 3, 0) for i in range(4))
+    )
+    names = tuple(route.id for route in model.routes)
+    unknown = samya.allocate_capacity(
+        model,
+        samya.OutageScenario(
+            "s", 20, "reads/min", names, dict.fromkeys(names, True), max_search_nodes=1
+        ),
+    )
+    assert unknown.search is not None and unknown.search.exhausted
+    assert unknown.search.nodes <= 2 * unknown.search.budget
+
+
+def test_equal_bounds_reached_by_the_search_decide_the_status() -> None:
+    """When the budget runs out after the search has reached an allocation that its bounds prove optimal (the
+    total equals the upper bound, the cost equals the least cost of that total, and the search has passed every
+    allocation that the route order prefers), the status is decided: ``decided_by`` is ``proved_by_bounds``
+    and the allocation is the one a larger budget returns."""
+    import dataclasses
+
+    two = samya.CapacityModel("m", "reads/min", (Route("B", 14, 0), Route("C", 10, 0)))
+    scenario = samya.OutageScenario("six", 30, "reads/min", ("B", "C"), {"B": True, "C": True})
+    full = samya.allocate_capacity(two, scenario)
+    tight = samya.allocate_capacity(two, dataclasses.replace(scenario, max_search_nodes=2))
+    assert (full.status, full.decided_by) == (AllocationStatus.PARTIAL, "optimum")
+    assert (tight.status, tight.decided_by) == (AllocationStatus.PARTIAL, "proved_by_bounds")
+    assert tight.search is not None and tight.search.exhausted and tight.search.nodes == 2
+    assert tight.bounds == full.bounds == samya.Bounds(24, 24)
+    assert (by_route(tight), tight.recovered, tight.unmet, tight.limiting) == (
+        by_route(full),
+        full.recovered,
+        full.unmet,
+        full.limiting,
+    )
+    shared = samya.allocate_capacity(mirrors(), dataclasses.replace(lost_a(), max_search_nodes=2))
+    assert (shared.status, shared.decided_by, by_route(shared)) == (
+        AllocationStatus.PARTIAL,
+        "proved_by_bounds",
+        {"B": 10, "C": 1},
+    )
+
+
+@settings(max_examples=200, deadline=None)
+@given(
+    st.integers(1, 14),
+    st.lists(st.tuples(st.integers(0, 5), st.integers(0, 2)), min_size=2, max_size=4),
+    st.lists(
+        st.tuples(st.integers(0, 9), st.lists(st.integers(0, 3), min_size=4, max_size=4)),
+        max_size=2,
+    ),
+    st.integers(1, 8),
+)
+def test_a_decided_status_under_a_small_budget_is_the_enumerated_optimum(
+    demand: int,
+    routes: list[tuple[int, int]],
+    rows: list[tuple[int, list[int]]],
+    budget: int,
+) -> None:
+    """Whatever the budget, a result that is not ``resource_limited`` (decided by the search or proved by its
+    bounds) is the brute-force optimum, ties included, and ``search.nodes`` never exceeds the budget."""
+    n = len(routes)
+    ids = [f"r{i}" for i in range(n)]
+    model = samya.CapacityModel(
+        "random",
+        "reads/min",
+        tuple(
+            Route(
+                ids[i],
+                spare,
+                0,
+                uses=tuple(
+                    Use(f"j{k}", coefs[i]) for k, (_, coefs) in enumerate(rows) if coefs[i] > 0
+                ),
+                cost=cost,
+            )
+            for i, (spare, cost) in enumerate(routes)
+        ),
+        tuple(Resource(f"j{k}", h) for k, (h, _) in enumerate(rows)),
+        cost_unit="usd",
+    )
+    scenario = samya.OutageScenario(
+        "s", demand, "reads/min", tuple(ids), dict.fromkeys(ids, True), max_search_nodes=budget
+    )
+    r = samya.allocate_capacity(model, scenario)
+    assert r.search is not None and r.search.nodes <= budget
+    if r.status is AllocationStatus.RESOURCE_LIMITED:
+        assert r.decided_by == "budget_exhausted"
+        return
+    expected = _brute(
+        demand,
+        [s for s, _ in routes],
+        [c for _, c in routes],
+        [(h, coefs[:n]) for h, coefs in rows],
+    )
+    assert tuple(a.recovered for a in r.allocations) == expected
+    assert r.decided_by in ("optimum", "proved_by_bounds")
+    assert r.decided_by == ("proved_by_bounds" if r.search.exhausted else "optimum")
+
+
 def test_single_route_documents_keep_the_single_route_path() -> None:
     """A one-route problem with single-route fields only is answered by the single-route solver."""
     model = samya.CapacityModel("m", "reads/min", (Route("B", 50, 35),))
@@ -402,7 +510,7 @@ def test_costed_search_that_grows_with_demand_stops_at_its_node_budget() -> None
         r = solve(demand)
         assert r.search is not None and r.bounds is not None
         assert r.status is AllocationStatus.RESOURCE_LIMITED
-        assert r.search.exhausted and r.search.nodes == 10**6 + 1
+        assert r.search.exhausted and r.search.nodes == 10**6
         assert r.bounds.recovered_at_least == r.bounds.recovered_at_most == demand
     assert solve(10**5, budget=1000).status is AllocationStatus.RESOURCE_LIMITED
 
