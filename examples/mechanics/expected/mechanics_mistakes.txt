@@ -1,0 +1,12 @@
+a binary float as an exact strength
+  code:    validation.invalid_number
+  path:    /model/members/0/strength
+  message: 3.5 is a binary floating-point number; write exact values as an integer or a decimal string
+a network member without a rest length
+  code:    validation.field
+  path:    /model/members/0/rest_length
+  message: missing required field `rest_length`
+a convergence rule of zero
+  code:    validation.domain
+  path:    /scenario/tolerance
+  message: absolute_N + relative * reference_force_N must be positive for a floating-point solve

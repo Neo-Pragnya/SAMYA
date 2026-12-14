@@ -1,0 +1,13 @@
+1. all known: verdict retain_baseline
+  wins 9, losses 1, ties 0, abstained 0, missing 0 (population 10)
+  win_rate 9/10, coverage 1/1, aggregate_change -11
+  negative_results: [('i10', '-20')]
+2. i10 abstains: verdict adopt
+  wins 9, losses 0, ties 0, abstained 1, missing 0 (population 10)
+  win_rate 1/1, coverage 9/10, aggregate_change 9
+  negative_results: []
+3. i09 saw the future: verdict retain_baseline
+  wins 8, losses 1, ties 0, abstained 1, missing 0 (population 10)
+  win_rate 8/9, coverage 9/10, aggregate_change -12
+  negative_results: [('i10', '-20')]
+  excluded feature: queue_depth on i09, late by 300 s

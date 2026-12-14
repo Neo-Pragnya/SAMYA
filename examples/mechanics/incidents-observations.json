@@ -1,0 +1,57 @@
+{
+  "benchmark_id": "recovery-2026q1",
+  "evaluated_at": "2026-03-01T00:00:00Z",
+  "schema": "samya.benchmark-observations/1",
+  "units": [
+    {
+      "baseline": 100,
+      "candidate": 101,
+      "id": "i01"
+    },
+    {
+      "baseline": 100,
+      "candidate": 101,
+      "id": "i02"
+    },
+    {
+      "baseline": 100,
+      "candidate": 101,
+      "id": "i03"
+    },
+    {
+      "baseline": 100,
+      "candidate": 101,
+      "id": "i04"
+    },
+    {
+      "baseline": 100,
+      "candidate": 101,
+      "id": "i05"
+    },
+    {
+      "baseline": 100,
+      "candidate": 101,
+      "id": "i06"
+    },
+    {
+      "baseline": 100,
+      "candidate": 101,
+      "id": "i07"
+    },
+    {
+      "baseline": 100,
+      "candidate": 101,
+      "id": "i08"
+    },
+    {
+      "baseline": 100,
+      "candidate": 101,
+      "id": "i09"
+    },
+    {
+      "baseline": 100,
+      "candidate": 80,
+      "id": "i10"
+    }
+  ]
+}

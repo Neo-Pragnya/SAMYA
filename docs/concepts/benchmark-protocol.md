@@ -4,10 +4,22 @@
 the missing-data rule, the leakage policy and the adoption thresholds are all declared in a manifest before
 any outcome is read.
 
+In plain words: you have a simple method you use today (the **baseline**) and a new one you might adopt (the
+**candidate**). You write down, before looking at any results, which cases count (the **population**, for
+example ten incidents), how to score them, and what the candidate must achieve to be adopted. Then SAMYA
+compares the two case by case (a **paired** comparison) and tells you `adopt` or `retain_baseline`, keeping
+every loss in the report. The written-down rules are the **manifest**; the measured outcomes are the
+**observations**.
+
+## In one picture
+
+![A terminal in examples/mechanics runs samya benchmark with incidents-manifest.json and incidents-observations.json. The report's adoption check min_aggregate_change has met false, observed -11, required 0, so the verdict is retain_baseline, with aggregate_change -11; the loss is kept, negative_results lists i10 with improvement -20. Then python benchmark_compare.py prints three cases: all known gives retain_baseline; when i10 abstains the verdict is adopt, with wins 9, losses 0, abstained 1, win_rate 1/1, coverage 9/10, aggregate_change 9; when i09 used a late feature it gives retain_baseline and lists the excluded feature queue_depth on i09, late by 300 s.](../assets/flows/mech-benchmark-cli.svg)
+
 ## The manifest (`samya.benchmark-manifest/1`)
 
-- `population`: the unit IDs (incidents, scenarios), frozen at `frozen_at`. Each unit counts once, in every
-  denominator, whatever happens to it.
+- `population`: the unit IDs (incidents, scenarios), frozen at `frozen_at`. Each unit counts once, whatever
+  happens to it: it stays in `counts.population` and in the coverage denominator. The win rate's denominator is
+  the compared units only (see the report below).
 - `decision_unit`: what one unit is (for example `incident`); win rates count these, not requests.
 - `cutoff`: the default scenario cut-off. A unit may override it.
 - `baseline` and `candidate`: IDs and descriptions.
@@ -39,7 +51,10 @@ detected.
 
 - `counts`: population, compared, wins, losses, ties, abstained, missing.
 - `win_rate` and `coverage` as reduced fractions with their numerators and denominators. Abstentions stay
-  in the denominator, so 5 abstentions out of 10 give coverage 5/10.
+  in the coverage denominator, so 5 abstentions out of 10 give coverage 5/10. The win rate is
+  `wins / compared` (`{"wins", "compared", "fraction"}`): abstentions are not in its denominator, so 9 wins with
+  one abstention out of 10 give a win rate of 9/9, written reduced as `1/1`. Coverage is
+  `supported / population` (`{"supported", "population", "fraction"}`).
 - `aggregate_change` (the sum of improvements) and the worst and best unit changes.
 - `units`: every unit's outcome. `negative_results`: every loss, kept in full. A candidate that loses is never
   dropped from the artifact.
@@ -56,3 +71,150 @@ change of −11, keeps the loss in `negative_results`, and gives the verdict `re
 `min_aggregate_change` of 0.
 
 The report computes no uncertainty interval: there is no resampling. It gives paired counts and sums only.
+
+### The example, run three ways
+
+[`examples/mechanics/benchmark_compare.py`](../../examples/mechanics/benchmark_compare.py) runs the case above,
+then the same case with the losing incident abstaining, then with a late feature:
+
+<!-- include: examples/mechanics/benchmark_compare.py -->
+```python
+"""Did a candidate method beat a simple baseline on a frozen set of ten incidents? Three versions of the answer.
+
+The candidate completes one more request than the baseline on nine incidents and 20 fewer on the tenth. The
+manifest (the rules) is frozen before any outcome is read; here it adopts the candidate only if the summed
+change is at least 0. The numbers are synthetic.
+
+1. All ten outcomes known.
+2. Incident i10 has no candidate outcome (the candidate abstained).
+3. On incident i09 the candidate used a feature observed after the incident's cut-off (it saw the future).
+
+    python benchmark_compare.py
+"""
+
+import samya
+
+manifest = samya.BenchmarkManifest(
+    benchmark_id="recovery-2026q1",
+    frozen_at="2026-01-01T00:00:00Z",
+    population=tuple(f"i{n:02d}" for n in range(1, 11)),
+    cutoff="2026-02-01T00:00:00Z",
+    baseline_id="eligible-spare-headroom",
+    candidate_id="multi-route",
+    metric="eligible_completions",
+    metric_unit="requests",
+    leakage_policy="exclude",
+    adoption_rule=samya.AdoptionRule(min_aggregate_change="0"),
+)
+
+
+def observe(units: list[samya.UnitObservation]) -> samya.BenchmarkObservations:
+    return samya.BenchmarkObservations(benchmark_id="recovery-2026q1", units=tuple(units))
+
+
+gains = [samya.UnitObservation(f"i{n:02d}", 100, 101) for n in range(1, 10)]
+late = samya.Feature("queue_depth", observed_at="2026-02-01T00:05:00Z")
+cases = {
+    "1. all known": [*gains, samya.UnitObservation("i10", 100, 80)],
+    "2. i10 abstains": [*gains, samya.UnitObservation("i10", 100, None, abstain_reason="timeout")],
+    "3. i09 saw the future": [
+        *gains[:8],
+        samya.UnitObservation("i09", 100, 101, features=(late,)),
+        samya.UnitObservation("i10", 100, 80),
+    ],
+}
+
+for label, units in cases.items():
+    r = samya.evaluate_benchmark(manifest, observe(units))
+    print(f"{label}: verdict {r.verdict}")
+    print(
+        f"  wins {r.wins}, losses {r.losses}, ties {r.ties}, abstained {r.abstained}, missing {r.missing}"
+        f" (population {r.population})"
+    )
+    print(
+        f"  win_rate {r.win_fraction}, coverage {r.coverage}, aggregate_change {r.aggregate_change}"
+    )
+    print(f"  negative_results: {[(n.unit, n.improvement) for n in r.negative_results]}")
+    for f in r.excluded_features:
+        print(f"  excluded feature: {f['feature']} on {f['unit']}, late by {f['late_by_s']} s")
+```
+
+<!-- include: examples/mechanics/expected/benchmark_compare.txt -->
+```text
+1. all known: verdict retain_baseline
+  wins 9, losses 1, ties 0, abstained 0, missing 0 (population 10)
+  win_rate 9/10, coverage 1/1, aggregate_change -11
+  negative_results: [('i10', '-20')]
+2. i10 abstains: verdict adopt
+  wins 9, losses 0, ties 0, abstained 1, missing 0 (population 10)
+  win_rate 1/1, coverage 9/10, aggregate_change 9
+  negative_results: []
+3. i09 saw the future: verdict retain_baseline
+  wins 8, losses 1, ties 0, abstained 1, missing 0 (population 10)
+  win_rate 8/9, coverage 9/10, aggregate_change -12
+  negative_results: [('i10', '-20')]
+  excluded feature: queue_depth on i09, late by 300 s
+```
+
+Reading it:
+
+1. **All known**: 9 wins, 1 loss of 20, aggregate −11. The single check `min_aggregate_change` 0 is not met:
+   `retain_baseline`. The loss is kept in `negative_results`.
+2. **i10 abstains**: the losing incident has no candidate value, so it is not compared. The aggregate is now
+   +9 and the verdict is `adopt`. The win rate reads `1/1` (9 of 9 compared) while coverage reads `9/10`.
+3. **i09 saw the future**: under `leakage_policy` `exclude`, i09 becomes an abstention and the late feature is
+   listed with `late_by_s` 300. The loss on i10 still decides: `retain_baseline`.
+
+### An abstention can flip the verdict: declare `min_coverage`
+
+Case 2 is the trap. With only `min_aggregate_change` declared, one abstention on the unit the candidate would
+have lost removes that loss from the sum and flips the verdict to `adopt`. The report does not hide it
+(`abstained` 1, coverage 9/10), but the verdict alone does. Declare a coverage requirement as well. Runs done
+for this page on case 2's observations:
+
+| `adoption_rule` | `min_coverage` check | Verdict |
+|---|---|---|
+| `min_aggregate_change="0"` | not declared | `adopt` |
+| `min_aggregate_change="0", min_coverage="1/1"` | observed `9/10`, required `1/1`, not met | `retain_baseline` |
+| `min_aggregate_change="0", min_coverage="9/10"` | observed `9/10`, required `9/10`, met | `adopt` |
+
+`min_coverage` and `min_win_fraction` are fraction text `"p/q"` with `0 ≤ p ≤ q`; `"1"` is refused with
+`validation.invalid_number`. The `fall_back_to_baseline` missing-data rule is the other guard: it also reports
+`aggregate_under_fallback`, which scores abstentions as the baseline.
+
+## Verdicts and what each asks you to do
+
+| Verdict | What to do |
+|---|---|
+| `adopt` | Every declared check is met and the candidate does not underperform. Still read `abstained`, `coverage` and `negative_results` before acting. |
+| `retain_baseline` | At least one check failed (`adoption.checks` says which, with `observed` and `required`), or the aggregate change is negative. Keep the baseline; the report keeps the evidence. |
+
+A late feature under `leakage_policy` `reject` gives no verdict: the run fails with
+`validation.temporal_leakage`.
+
+## Common mistakes
+
+- **Declaring only `min_aggregate_change`.** Abstentions can then remove losses from the sum; add
+  `min_coverage`.
+- **Reading `win_rate` as wins out of the population.** It is wins out of compared units.
+- **Writing `min_coverage="1"`.** Rates are fraction text: `"1/1"`.
+- **Expecting leakage checks on undeclared features.** Only features listed with `observed_at` are checked.
+- **Reading the aggregate as significant.** There is no interval; with ten units, one unit can decide.
+
+## Where this applies
+
+Deciding whether a new method (a routing rule, a forecasting model, a recovery plan) should replace a simple
+one, on a fixed set of past cases, with the rules fixed before the outcomes are read and every loss kept in
+the record.
+
+## What you learned
+
+- The manifest fixes the population, metric, missing-data rule, leakage policy and adoption checks in advance.
+- The report gives paired counts, the aggregate change, every loss and a verdict.
+- `win_rate` divides by compared units, `coverage` by the population; declare `min_coverage` so abstentions
+  cannot flip the verdict.
+
+## Next
+
+- [Component counts](component-counts.md): the other analysis tool in this area.
+- [Open questions](../open-questions.md#geometry-and-benchmarking): decisions this release makes.

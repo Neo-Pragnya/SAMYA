@@ -1,0 +1,163 @@
+---
+// The two-bar truss under three recorded load cases (samya.solve_equilibrium). Data:
+// website/src/data/mech/truss-loads.json (scripts/docs_figures/mech_truss.py). The picture colours each bar by the
+// recorded state and writes the recorded force; the geometry is the model's (the joint moves only millimetres).
+import Explainer from "../../Explainer.astro";
+import data from "../../../data/mech/truss-loads.json";
+import type { ExplainerData } from "../../../lib/explainer";
+
+interface Bar {
+  id: string;
+  force: string;
+  state: string;
+}
+interface TrussState {
+  load: [number, number];
+  bars: Bar[];
+  reactions: Record<string, string[]>;
+  phase: string;
+}
+
+const d = data as unknown as ExplainerData;
+const first = d.scenarios[0];
+const st = first.steps[first.steps.length - 1].state as unknown as TrussState;
+// L (0, 0), R (4, 0), T (2, 1.5) at 100 px per metre
+const L = [100, 240];
+const R = [500, 240];
+const T = [300, 90];
+const tip = (load: [number, number]) => [T[0] - load[0] * 0.5, T[1] + load[1] * 0.5];
+const tail = tip(st.load);
+---
+
+<Explainer data={d}>
+  <svg
+    slot="visual"
+    class="mech-vis"
+    viewBox="0 0 600 340"
+    data-mech-truss
+    data-phase={st.phase}
+    role="img"
+    aria-label="Two bars from the supports L and R meet at the joint T, where the load acts."
+  >
+    <defs>
+      <marker id="mv-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+        <path d="M0 0 L10 5 L0 10 Z" class="mv-head"></path>
+      </marker>
+    </defs>
+    {
+      st.bars.map((b, i) => {
+        const end = i === 0 ? L : R;
+        return (
+          <g data-bar={b.id} class={`mv-${b.state}`}>
+            <line x1={end[0]} y1={end[1]} x2={T[0]} y2={T[1]} class="mv-line" />
+            <text x={(end[0] + T[0]) / 2 + (i === 0 ? -16 : 16)} y={(end[1] + T[1]) / 2 + 2} text-anchor={i === 0 ? "end" : "start"} class="mv-force">
+              {b.id} {b.force} N
+            </text>
+          </g>
+        );
+      })
+    }
+    <circle cx={T[0]} cy={T[1]} r="7" class="mv-joint"></circle>
+    <line data-load x1={tail[0]} y1={tail[1]} x2={T[0]} y2={T[1]} class="mv-arrow" marker-end="url(#mv-head)"></line>
+    <polygon points={`${L[0]},${L[1]} ${L[0] - 14},${L[1] + 20} ${L[0] + 14},${L[1] + 20}`} class="mv-pin"></polygon>
+    <polygon points={`${R[0]},${R[1]} ${R[0] - 14},${R[1] + 20} ${R[0] + 14},${R[1] + 20}`} class="mv-pin"></polygon>
+    <text x={L[0] - 22} y={L[1] + 4} text-anchor="end">L</text>
+    <text x={R[0] + 22} y={R[1] + 4}>R</text>
+    <text x={T[0] + 14} y={T[1] - 12}>T</text>
+    <text data-react="L" x="30" y="298" class="mv-react">L pushes back ({st.reactions.L.join(", ")}) N</text>
+    <text data-react="R" x="30" y="328" class="mv-react">R pushes back ({st.reactions.R.join(", ")}) N</text>
+  </svg>
+</Explainer>
+
+<script>
+  import type { ExplainerStepEvent } from "../../../lib/explainer";
+
+  type TrussState = { load: [number, number]; bars: { id: string; force: string; state: string }[]; reactions: Record<string, string[]>; phase: string };
+  const T = [300, 90];
+
+  for (const root of document.querySelectorAll<HTMLElement>("[data-explainer-root]")) {
+    const svg = root.querySelector<SVGSVGElement>("[data-mech-truss]");
+    if (!svg) continue;
+    const draw = (st: TrussState | undefined) => {
+      if (!st) return;
+      svg.dataset.phase = st.phase;
+      for (const b of st.bars) {
+        const g = svg.querySelector<SVGGElement>(`[data-bar="${b.id}"]`);
+        if (!g) continue;
+        g.setAttribute("class", `mv-${b.state}`);
+        g.querySelector("text")!.textContent = `${b.id} ${b.force} N`;
+      }
+      const load = svg.querySelector("[data-load]")!;
+      load.setAttribute("x1", String(T[0] - st.load[0] * 0.5));
+      load.setAttribute("y1", String(T[1] + st.load[1] * 0.5));
+      for (const n of ["L", "R"]) {
+        svg.querySelector(`[data-react="${n}"]`)!.textContent = `${n} pushes back (${st.reactions[n].join(", ")}) N`;
+      }
+    };
+    root.addEventListener("explainer:step", (e) => draw((e as CustomEvent<ExplainerStepEvent>).detail.step.state as unknown as TrussState));
+    // The base explainer may announce its first step before this listener exists: draw that step here as well.
+    const raw = root.querySelector<HTMLScriptElement>("script.ex-data")?.textContent;
+    if (raw) draw((JSON.parse(raw) as { scenarios: { steps: { state?: unknown }[] }[] }).scenarios[0].steps[0].state as TrussState);
+  }
+</script>
+
+<style is:global>
+  [data-mech-truss] .mv-line {
+    stroke-width: 8;
+    stroke-linecap: round;
+    stroke: var(--graphite);
+    transition: stroke 0.35s ease;
+  }
+  [data-mech-truss] .mv-force {
+    font-weight: 700;
+    opacity: 0;
+    transition: opacity 0.35s ease;
+  }
+  [data-mech-truss]:not([data-phase="load"]) .mv-compression .mv-line {
+    stroke: var(--carmine);
+  }
+  [data-mech-truss]:not([data-phase="load"]) .mv-tension .mv-line {
+    stroke: var(--verdigris);
+  }
+  [data-mech-truss]:not([data-phase="load"]) .mv-force {
+    opacity: 1;
+  }
+  [data-mech-truss] .mv-compression .mv-force {
+    fill: var(--carmine-ink);
+  }
+  [data-mech-truss] .mv-tension .mv-force {
+    fill: var(--verdigris-ink);
+  }
+  [data-mech-truss] .mv-joint {
+    fill: var(--ink);
+  }
+  [data-mech-truss] .mv-arrow {
+    stroke: var(--indigo);
+    stroke-width: 4;
+  }
+  [data-mech-truss] .mv-head {
+    fill: var(--indigo);
+  }
+  [data-mech-truss] .mv-pin {
+    fill: var(--graphite-soft);
+    stroke: var(--graphite);
+    stroke-width: 2;
+  }
+  [data-mech-truss] .mv-react {
+    fill: var(--saffron-ink);
+    font-weight: 600;
+    opacity: 0;
+    transition: opacity 0.35s ease;
+  }
+  [data-mech-truss][data-phase="reactions"] .mv-react {
+    opacity: 1;
+  }
+  .ex-still [data-mech-truss] * {
+    transition: none !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-mech-truss] * {
+      transition: none !important;
+    }
+  }
+</style>

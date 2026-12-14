@@ -1,0 +1,140 @@
+---
+// The hanger network cascade, stepped round by round for three recorded weights (samya.solve_fracture with a
+// NetworkScenario). Data: website/src/data/mech/fracture-sequence.json (scripts/docs_figures/mech_network.py).
+// Each cable is drawn the way the recorded round describes it: holds, breaks (fractured), pruned, or gone.
+import Explainer from "../../Explainer.astro";
+import data from "../../../data/mech/fracture-sequence.json";
+import type { ExplainerData } from "../../../lib/explainer";
+
+interface SeqState {
+  weight: number;
+  look: Record<string, string>;
+  forces: Record<string, string>;
+}
+
+const d = data as unknown as ExplainerData & { nodes: Record<string, [number, number]> };
+const first = d.scenarios[0];
+const st = first.steps[first.steps.length - 1].state as unknown as SeqState;
+const ENDS: Record<string, [string, string]> = { a: ["S1", "A"], b: ["S2", "A"], c: ["S3", "X"], d: ["X", "A"] };
+const at = (n: string) => [100 + d.nodes[n][0] * 100, 330 - d.nodes[n][1] * 100];
+const label = (m: string, s: SeqState) =>
+  s.look[m] === "pruned" ? `${m} pruned` : s.forces[m] ? `${m} ${s.forces[m]} N` : m;
+const tagAt = (m: string) => {
+  const [a, b] = ENDS[m].map(at);
+  const dx = m === "a" ? -12 : 12;
+  return [(a[0] + b[0]) / 2 + dx, (a[1] + b[1]) / 2];
+};
+---
+
+<Explainer data={d}>
+  <svg
+    slot="visual"
+    class="mech-vis"
+    viewBox="0 0 600 420"
+    data-mech-seq
+    data-ends={JSON.stringify(ENDS)}
+    role="img"
+    aria-label="The hanger: cables a and b from the supports S1 and S2 to the joint A, and a second path from A through X (cable d) up to S3 (cable c)."
+  >
+    <rect x="80" y="20" width="440" height="10" rx="2" class="mv-support"></rect>
+    {
+      Object.entries(ENDS).map(([m, [p, q]]) => {
+        const [a, b] = [at(p), at(q)];
+        return <line data-cable={m} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} class={`mv-c mv-${st.look[m]}`} />;
+      })
+    }
+    {
+      ["X", "A"].map((n) => (
+        <g>
+          <circle cx={at(n)[0]} cy={at(n)[1]} r="7" class="mv-joint" />
+          <text x={at(n)[0] - 14} y={at(n)[1] + 5} text-anchor="end">{n}</text>
+        </g>
+      ))
+    }
+    {
+      Object.keys(ENDS).map((m) => (
+        <text data-tag={m} x={tagAt(m)[0]} y={tagAt(m)[1]} text-anchor={m === "a" ? "end" : "start"} class={`mv-t mv-${st.look[m]}`}>
+          {label(m, st)}
+        </text>
+      ))
+    }
+    <text data-weight x={at("A")[0] + 14} y={at("A")[1] + 40} class="mv-load">{st.weight} N</text>
+    <line x1={at("A")[0]} y1={at("A")[1] + 10} x2={at("A")[0]} y2={at("A")[1] + 52} class="mv-weight"></line>
+  </svg>
+</Explainer>
+
+<script>
+  import type { ExplainerStepEvent } from "../../../lib/explainer";
+
+  type SeqState = { weight: number; look: Record<string, string>; forces: Record<string, string> };
+
+  for (const root of document.querySelectorAll<HTMLElement>("[data-explainer-root]")) {
+    const svg = root.querySelector<SVGSVGElement>("[data-mech-seq]");
+    if (!svg) continue;
+    const draw = (st: SeqState | undefined) => {
+      if (!st) return;
+      for (const line of svg.querySelectorAll<SVGLineElement>("[data-cable]")) {
+        line.setAttribute("class", `mv-c mv-${st.look[line.dataset.cable!]}`);
+      }
+      for (const t of svg.querySelectorAll<SVGTextElement>("[data-tag]")) {
+        const m = t.dataset.tag!;
+        t.setAttribute("class", `mv-t mv-${st.look[m]}`);
+        t.textContent = st.look[m] === "pruned" ? `${m} pruned` : st.forces[m] ? `${m} ${st.forces[m]} N` : m;
+      }
+      svg.querySelector("[data-weight]")!.textContent = `${st.weight} N`;
+    };
+    root.addEventListener("explainer:step", (e) => draw((e as CustomEvent<ExplainerStepEvent>).detail.step.state as unknown as SeqState));
+    // The base explainer may announce its first step before this listener exists: draw that step here as well.
+    const raw = root.querySelector<HTMLScriptElement>("script.ex-data")?.textContent;
+    if (raw) draw((JSON.parse(raw) as { scenarios: { steps: { state?: unknown }[] }[] }).scenarios[0].steps[0].state as SeqState);
+  }
+</script>
+
+<style is:global>
+  [data-mech-seq] .mv-c {
+    stroke-width: 5;
+    stroke-linecap: round;
+  }
+  [data-mech-seq] .mv-c.mv-holds {
+    stroke: var(--verdigris);
+  }
+  [data-mech-seq] .mv-c.mv-breaks {
+    stroke: var(--carmine);
+    stroke-dasharray: 26 12;
+  }
+  [data-mech-seq] .mv-c.mv-pruned {
+    stroke: var(--graphite);
+    stroke-dasharray: 2 8;
+  }
+  [data-mech-seq] .mv-c.mv-gone,
+  [data-mech-seq] .mv-c.mv-dropped {
+    stroke: var(--line);
+    stroke-dasharray: 8 8;
+  }
+  [data-mech-seq] .mv-t {
+    font-weight: 700;
+  }
+  [data-mech-seq] .mv-t.mv-holds {
+    fill: var(--verdigris-ink);
+  }
+  [data-mech-seq] .mv-t.mv-breaks {
+    fill: var(--carmine-ink);
+  }
+  [data-mech-seq] .mv-t.mv-pruned,
+  [data-mech-seq] .mv-t.mv-gone,
+  [data-mech-seq] .mv-t.mv-dropped {
+    fill: var(--muted);
+    font-weight: 400;
+  }
+  [data-mech-seq] .mv-joint {
+    fill: var(--ink);
+  }
+  [data-mech-seq] .mv-weight {
+    stroke: var(--indigo);
+    stroke-width: 4;
+  }
+  [data-mech-seq] .mv-load {
+    fill: var(--indigo-ink);
+    font-weight: 600;
+  }
+</style>

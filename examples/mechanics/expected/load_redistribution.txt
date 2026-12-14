@@ -1,0 +1,22 @@
+1. normal load, 18000 N, all four hangers:
+  round 1: H1 5400, H2 5400, H3 3600, H4 3600
+  -> equilibrium; surviving ['H1', 'H2', 'H3', 'H4']; the supports carry 18000 N
+2. normal load, 18000 N, H1 missing:
+  round 1: H2 54000/7 ~ 7714.3 (breaks), H3 36000/7 ~ 5142.9 (breaks), H4 36000/7 ~ 5142.9
+  round 2: H4 18000 (breaks)
+  -> no_load_path; surviving []; the supports carry 0 N
+   a lighter load, 14000 N, H1 missing:
+  round 1: H2 6000, H3 4000, H4 4000
+  -> equilibrium; surviving ['H2', 'H3', 'H4']; the supports carry 14000 N
+3. exactly 20000 N, all four:
+  round 1: H1 6000, H2 6000, H3 4000, H4 4000
+  -> equilibrium; surviving ['H1', 'H2', 'H3', 'H4']; the supports carry 20000 N
+   20000.5 N, all four:
+  round 1: H1 6000.15 (breaks), H2 6000.15, H3 4000.1, H4 4000.1
+  round 2: H2 120003/14 ~ 8571.6 (breaks), H3 40001/7 ~ 5714.4 (breaks), H4 40001/7 ~ 5714.4
+  round 3: H4 20000.5 (breaks)
+  -> no_load_path; surviving []; the supports carry 0 N
+4. on a jack, held at the stretch of 20000.5 N (0.0200005 m):
+  round 1: H1 6000.15 (breaks), H2 6000.15, H3 4000.1, H4 4000.1
+  round 2: H2 6000.15, H3 4000.1, H4 4000.1
+  -> equilibrium; surviving ['H2', 'H3', 'H4']; the supports carry 14000.35 N
