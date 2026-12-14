@@ -32,7 +32,18 @@ classifiers = [
 # No runtime dependencies: the standard library and the package's own native module only.
 dependencies = []
 
-[project.optional-dependencies]
+[project.scripts]
+samya = "samya.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/Neo-Pragnya/SAMYA"
+Documentation = "https://neo-pragnya.github.io/SAMYA/"
+Repository = "https://github.com/Neo-Pragnya/SAMYA"
+Issues = "https://github.com/Neo-Pragnya/SAMYA/issues"
+Changelog = "https://github.com/Neo-Pragnya/SAMYA/blob/main/CHANGELOG.md"
+
+# Development tools: a dependency group, so the published metadata names no `dev` extra.
+[dependency-groups]
 dev = [
   "hypothesis>=6.100",
   "maturin>=1.7,<2",
@@ -46,16 +57,6 @@ dev = [
   "types-pyyaml>=6",
   "ziglang>=0.13",
 ]
-
-[project.scripts]
-samya = "samya.cli:main"
-
-[project.urls]
-Homepage = "https://github.com/Neo-Pragnya/SAMYA"
-Documentation = "https://neo-pragnya.github.io/SAMYA/"
-Repository = "https://github.com/Neo-Pragnya/SAMYA"
-Issues = "https://github.com/Neo-Pragnya/SAMYA/issues"
-Changelog = "https://github.com/Neo-Pragnya/SAMYA/blob/main/CHANGELOG.md"
 
 [tool.maturin]
 manifest-path = "crates/samya-python/Cargo.toml"

@@ -86,7 +86,7 @@ jobs:
 
       - name: pip-audit (blocking on known CVEs)
         run: |
-          uv sync --all-extras
+          uv sync
           uv run --with pip-audit pip-audit --skip-editable
 
   secrets:

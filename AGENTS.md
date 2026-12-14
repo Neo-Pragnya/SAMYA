@@ -29,7 +29,7 @@ Instructions for coding assistants and contributors. Read these before changing 
 ## Commands
 
 ```bash
-make install            # uv sync --all-extras (builds the extension)
+make install            # uv sync (builds the extension)
 make verify             # every gate, Rust and Python, plus the wheel on Python 3.11
 make acceptance-wheel   # the built wheel in clean venvs: conformance suites + capability scenarios
 make bench              # benchmarks/results.md
