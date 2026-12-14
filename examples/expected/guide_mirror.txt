@@ -1,0 +1,2 @@
+guide-mirror: partial, recovered 15, unmet 15 (limited by route_capacity:mirror=15)
+guide-mirror-shared-index: partial, recovered 6, unmet 24 (limited by shared_resource:index=6)

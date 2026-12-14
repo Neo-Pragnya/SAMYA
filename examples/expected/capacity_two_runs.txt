@@ -1,0 +1,2 @@
+demand 30: partial, recovered 15, unmet 15
+demand 10: complete, recovered 10, unmet 0

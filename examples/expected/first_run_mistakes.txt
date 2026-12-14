@@ -1,0 +1,12 @@
+a float where an integer belongs
+  code:    validation.invalid_number
+  path:    /model/routes/0/capacity
+  message: must be an integer that fits in 64 bits, found 50.0
+demand in another unit
+  code:    validation.units
+  path:    /scenario/unit
+  message: demand is in `reads/s` but the model is in `reads/min`; convert before allocating
+eligibility left out
+  code:    validation.field
+  path:    /scenario/eligibility
+  message: eligibility of fallback route `mirror` must be stated explicitly
