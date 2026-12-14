@@ -1,0 +1,183 @@
+---
+// The bundle cascade, stepped round by round for five recorded runs of samya.solve_fracture.
+// Data: website/src/data/mech/bundle-cascade.json (scripts/docs_figures/mech_bundle.py). The picture only places
+// the recorded values: which strands are present, which are over strength, and how far the plate has moved.
+import Explainer from "../../Explainer.astro";
+import data from "../../../data/mech/bundle-cascade.json";
+import type { ExplainerData } from "../../../lib/explainer";
+
+interface Strand {
+  id: string;
+  force: string;
+  strength: string;
+  overloaded: boolean;
+}
+interface BundleState {
+  extension: number;
+  extension_m: string;
+  strands: Strand[];
+  gone: string[];
+  load: string;
+  mode: string;
+  final?: string;
+}
+
+const d = data as unknown as ExplainerData;
+const first = d.scenarios[0];
+const st = first.steps[first.steps.length - 1].state as unknown as BundleState;
+const X: Record<string, number> = { A: 200, B: 300, C: 400 };
+const plateY = (e: number) => 150 + e * 80;
+const present = new Map(st.strands.map((s) => [s.id, s]));
+---
+
+<Explainer data={d}>
+  <svg
+    slot="visual"
+    class="mech-vis"
+    viewBox="130 0 340 300"
+    data-mech-bundle
+    role="img"
+    aria-label="The rope: a fixed support at the top, strands A, B and C, and the plate with its load at the bottom."
+  >
+    <rect class="mv-support" x="150" y="30" width="300" height="10" rx="2"></rect>
+    {
+      ["A", "B", "C"].map((id) => {
+        const s = present.get(id);
+        const cls = !s ? "mv-gone" : s.overloaded ? "mv-over" : "mv-ok";
+        return (
+          <g data-strand={id} class={cls}>
+            <line x1={X[id]} y1="40" x2={X[id]} y2={s ? plateY(st.extension) : 70} class="mv-line" />
+            <text x={X[id] + 10} y="70" class="mv-force">{s ? s.force && `${s.force} N` : `${id} gone`}</text>
+            <text x={X[id] + 10} y="92" class="mv-name">{s ? `${id} ≤ ${s.strength}` : ""}</text>
+          </g>
+        );
+      })
+    }
+    <rect class="mv-plate" data-plate x="170" y={plateY(st.extension)} width="260" height="10" rx="2"></rect>
+    <text class="mv-load" data-load x="300" y={plateY(st.extension) + 34} text-anchor="middle">
+      {st.mode === "force" ? `load ${st.load}` : `held at ${st.load}`} · plate moved {st.extension_m} m
+    </text>
+  </svg>
+</Explainer>
+
+<script>
+  import type { ExplainerStepEvent } from "../../../lib/explainer";
+
+  type Strand = { id: string; force: string; strength: string; overloaded: boolean };
+  type BundleState = { extension: number; extension_m: string; strands: Strand[]; gone: string[]; load: string; mode: string };
+  const plateY = (e: number) => 150 + e * 80;
+
+  for (const root of document.querySelectorAll<HTMLElement>("[data-explainer-root]")) {
+    const svg = root.querySelector<SVGSVGElement>("[data-mech-bundle]");
+    if (!svg) continue;
+    const draw = (st: BundleState | undefined) => {
+      if (!st) return;
+      const y = plateY(st.extension);
+      const present = new Map(st.strands.map((s) => [s.id, s]));
+      for (const g of svg.querySelectorAll<SVGGElement>("[data-strand]")) {
+        const id = g.dataset.strand!;
+        const s = present.get(id);
+        g.setAttribute("class", !s ? "mv-gone" : s.overloaded ? "mv-over" : "mv-ok");
+        g.querySelector("line")!.setAttribute("y2", String(s ? y : 70));
+        const [force, name] = g.querySelectorAll("text");
+        force.textContent = s ? (s.force ? `${s.force} N` : "") : `${id} gone`;
+        name.textContent = s ? `${id} ≤ ${s.strength}` : "";
+      }
+      svg.querySelector("[data-plate]")!.setAttribute("y", String(y));
+      const load = svg.querySelector("[data-load]")!;
+      load.setAttribute("y", String(y + 34));
+      load.textContent = `${st.mode === "force" ? `load ${st.load}` : `held at ${st.load}`} · plate moved ${st.extension_m} m`;
+    };
+    root.addEventListener("explainer:step", (e) => draw((e as CustomEvent<ExplainerStepEvent>).detail.step.state as unknown as BundleState));
+    // The base explainer may announce its first step before this listener exists: draw that step here as well.
+    const raw = root.querySelector<HTMLScriptElement>("script.ex-data")?.textContent;
+    if (raw) draw((JSON.parse(raw) as { scenarios: { steps: { state?: unknown }[] }[] }).scenarios[0].steps[0].state as BundleState);
+  }
+</script>
+
+<style is:global>
+  .mech-vis {
+    display: block;
+    width: 100%;
+    max-width: 640px;
+    height: auto;
+    margin: 0.4rem auto 0.8rem;
+    font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  }
+  .mech-vis[data-mech-bundle] {
+    max-width: 440px;
+  }
+  .mech-vis text {
+    font-size: 15px;
+    fill: var(--ink);
+  }
+  /* On a phone the 600-unit pictures shrink to about half size: write their labels larger in picture units. */
+  @media (max-width: 640px) {
+    .mech-vis text,
+    .mech-vis .mv-gone .mv-force,
+    .mech-vis .mv-name {
+      font-size: 22px;
+    }
+    .mech-vis[data-mech-bundle] text,
+    .mech-vis[data-mech-bundle] .mv-gone .mv-force,
+    .mech-vis[data-mech-bundle] .mv-name {
+      font-size: 15px;
+    }
+  }
+  .mv-support {
+    fill: var(--graphite);
+  }
+  .mv-plate {
+    fill: var(--indigo);
+  }
+  .mech-vis .mv-load {
+    fill: var(--indigo-ink);
+    font-weight: 600;
+  }
+  .mv-line {
+    stroke-width: 5;
+    stroke-linecap: round;
+  }
+  .mv-ok .mv-line {
+    stroke: var(--verdigris);
+  }
+  .mv-over .mv-line {
+    stroke: var(--carmine);
+    stroke-dasharray: 24 10;
+  }
+  .mv-gone .mv-line {
+    stroke: var(--graphite);
+    stroke-width: 3;
+    stroke-dasharray: 4 4;
+  }
+  .mech-vis .mv-ok .mv-force {
+    fill: var(--verdigris-ink);
+    font-weight: 700;
+  }
+  .mech-vis .mv-over .mv-force {
+    fill: var(--carmine-ink);
+    font-weight: 700;
+  }
+  .mech-vis .mv-gone .mv-force,
+  .mech-vis .mv-name {
+    fill: var(--muted);
+    font-size: 14px;
+  }
+  .mech-vis line,
+  .mech-vis rect,
+  .mech-vis text {
+    transition: y 0.4s ease, y2 0.4s ease;
+  }
+  .ex-still .mech-vis line,
+  .ex-still .mech-vis rect,
+  .ex-still .mech-vis text {
+    transition: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mech-vis line,
+    .mech-vis rect,
+    .mech-vis text {
+      transition: none;
+    }
+  }
+</style>
