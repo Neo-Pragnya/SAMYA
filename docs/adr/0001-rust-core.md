@@ -2,6 +2,14 @@
 
 Status: accepted (0.1.0)
 
+**In plain words.** Every calculation and every input check in SAMYA is written once, in Rust, and the Python
+package is a thin, typed wrapper around it. Python, the command line and the conformance tests all send the
+same JSON text to the same Rust function, so there is one way to get an answer. Fracture uses exact fractions,
+because rounding could change which member breaks; that costs speed. The Rust core wins it back on large
+fracture problems, but one small capacity problem per call is slower than plain Python, as the measurements
+below say. The price is building a wheel for each
+platform.
+
 ## Context
 
 SAMYA's solvers must give the same answer on every platform and every run, because results are sealed with a

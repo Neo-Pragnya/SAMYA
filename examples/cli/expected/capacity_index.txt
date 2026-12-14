@@ -1,0 +1,42 @@
+{
+  "allocations": [
+    {
+      "recovered": 6,
+      "route": "mirror"
+    }
+  ],
+  "assumptions": [
+    "one approved fallback route; eligibility supplied by the caller",
+    "equal cost per request; every request on the route consumes one unit of each listed shared resource",
+    "integer rates in one unit over one frozen window",
+    "no observation window declared in the model"
+  ],
+  "decided_by": "capacity_bound",
+  "demand": 30,
+  "eligibility_ref": null,
+  "input_sha256": "15acfba05e870b31b403480cfdbabe97b5c92828ee21bfe419a8c3ed963f84b7",
+  "limiting": [
+    {
+      "available": 6,
+      "id": "index",
+      "kind": "shared_resource"
+    }
+  ],
+  "lost_route": "primary",
+  "missing_inputs": [],
+  "model_id": "guide-mirror",
+  "model_sha256": "c4be18d5760f4910daf970d1a316568503003719ee559068344d02fcb13356a1",
+  "recovered": 6,
+  "result_sha256": "aecc19cd5b7375b1bff725a0ab7d16cb78fd6ee4e58b8f008ef61b8844a74cd4",
+  "scenario_id": "primary-lost",
+  "scenario_sha256": "1c5769907e6ee8a708c0adcbfe677b23dd23118ef1ceaa62136a5daa29ac81a7",
+  "schema": "samya.allocation-result/1",
+  "solver": {
+    "name": "samya.capacity.single-route",
+    "version": "0.1.1"
+  },
+  "status": "partial",
+  "unit": "reads/min",
+  "unmet": 24,
+  "window": null
+}

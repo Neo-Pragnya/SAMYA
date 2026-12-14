@@ -64,10 +64,10 @@ def main() -> int:
     print(f"pages: {len(pages)}  internal links checked: {checked}")
     print(f"broken links: {sum(broken.values())}")
     for k, v in broken.most_common(20):
-        print(f"  {v}× {k}")
+        print(f"  {v}x {k}")
     print(f"missing anchors: {sum(anchors.values())}")
     for k, v in anchors.most_common(20):
-        print(f"  {v}× {k}")
+        print(f"  {v}x {k}")
     return 1 if broken or anchors else 0
 
 

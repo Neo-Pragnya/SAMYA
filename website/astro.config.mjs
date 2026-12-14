@@ -2,12 +2,21 @@ import { defineConfig } from "astro/config";
 import { unified } from "@astrojs/markdown-remark";
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import process from "node:process";
+import { cpSync, existsSync, readFileSync, rmSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { remarkDocLinks } from "./src/lib/remark-doc-links";
 import { remarkCallouts } from "./src/lib/remark-callouts";
 import { remarkMermaid } from "./src/lib/remark-mermaid";
+import { remarkExplainers } from "./src/lib/remark-explainers";
 import { rehypeClassNames } from "./src/lib/rehype-class-names";
 
 const site = "https://neo-pragnya.github.io";
+
+// The package version has one source, [workspace.package] version in Cargo.toml (maturin reads it too). The site
+// shows it through import.meta.env.SAMYA_VERSION; `make docs-check` checks the built landing page shows it.
+const cargo = readFileSync(fileURLToPath(new URL("../Cargo.toml", import.meta.url)), "utf8");
+const samyaVersion = /^\[workspace\.package\][^[]*?^version = "([^"]+)"/m.exec(cargo)?.[1];
+if (!samyaVersion) throw new Error("no [workspace.package] version in ../Cargo.toml");
 const base = process.env.SITE_BASE ?? "/";
 
 // Inline styles are allowed only in the shape Shiki writes (colour custom properties and a few typography
@@ -34,6 +43,22 @@ const sanitizeSchema = {
     ],
     code: [...(defaultSchema.attributes?.code ?? []), ["className", /^language-[\w-]+$/]],
     span: [...(defaultSchema.attributes?.span ?? []), ["className", /^line$/], ["style", SHIKI_STYLE]],
+    div: [...(defaultSchema.attributes?.div ?? []), ["className", /^explainer-slot$/], ["dataExplainer", /^[a-z0-9/-]+$/]],
+  },
+};
+
+// docs/assets/ (figures, walkthroughs) is served at <base>docs/assets/: the folder is copied into public/ before
+// every dev or build run (public/docs/ is git-ignored), and remark-doc-links points Markdown images there. The
+// README's absolute image URLs use the same paths on GitHub Pages.
+const docsAssets = {
+  name: "samya-docs-assets",
+  hooks: {
+    "astro:config:setup": () => {
+      const from = fileURLToPath(new URL("../docs/assets/", import.meta.url));
+      const to = fileURLToPath(new URL("./public/docs/assets/", import.meta.url));
+      rmSync(to, { recursive: true, force: true });
+      if (existsSync(from)) cpSync(from, to, { recursive: true });
+    },
   },
 };
 
@@ -41,11 +66,13 @@ export default defineConfig({
   site,
   base,
   trailingSlash: "always",
+  integrations: [docsAssets],
+  vite: { define: { "import.meta.env.SAMYA_VERSION": JSON.stringify(samyaVersion) } },
   markdown: {
     // Light and dark code themes; global.css switches between them with the site theme.
     shikiConfig: { themes: { light: "github-light", dark: "github-dark" }, defaultColor: false },
     processor: unified({
-      remarkPlugins: [remarkDocLinks, remarkCallouts, remarkMermaid],
+      remarkPlugins: [remarkDocLinks, remarkCallouts, remarkMermaid, remarkExplainers],
       rehypePlugins: [rehypeClassNames, [rehypeSanitize, sanitizeSchema]],
     }),
   },

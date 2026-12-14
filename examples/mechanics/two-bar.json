@@ -1,0 +1,17 @@
+{
+  "schema": "samya.elastic-model/1",
+  "model_id": "two-bar",
+  "units": {"force": "N", "length": "m"},
+  "topology": "network",
+  "dimension": 2,
+  "nodes": [
+    {"id": "L", "position": [0.0, 0.0]},
+    {"id": "R", "position": [4.0, 0.0]},
+    {"id": "T", "position": [2.0, 1.5]}
+  ],
+  "supports": [{"node": "L"}, {"node": "R"}],
+  "members": [
+    {"id": "a", "law": "spring", "from": "L", "to": "T", "rest_length": 2.5, "stiffness": 20000.0},
+    {"id": "b", "law": "spring", "from": "R", "to": "T", "rest_length": 2.5, "stiffness": 20000.0}
+  ]
+}

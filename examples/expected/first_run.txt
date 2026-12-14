@@ -1,0 +1,7 @@
+status:     partial
+decided by: capacity_bound
+recovered:  15 reads/min
+unmet:      15 reads/min
+limited by: route_capacity 'mirror', 15 available
+input:      82c8a001772b5c8adbd6ab747074fd2730cba1838ce27bdebca14e48e6e9eeda
+result:     76e600937e0386fa874739da8c9196f330d0a62e190be9387c24c831f3d2804e

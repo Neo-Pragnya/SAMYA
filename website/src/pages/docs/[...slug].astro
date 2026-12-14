@@ -4,6 +4,7 @@ import Glyph from "../../components/Glyph.astro";
 import Layout from "../../components/Layout.astro";
 import Mermaid from "../../components/Mermaid.astro";
 import { hasMermaid } from "../../lib/remark-mermaid";
+import { EXPLAINERS, explainersIn } from "../../lib/explainers";
 import { DOC_NAV, DOC_TITLES, docHref, site } from "../../lib/site";
 
 export async function getStaticPaths() {
@@ -27,13 +28,22 @@ const h1 = headings.find((h) => h.depth === 1)?.text;
 const title = entry.data.title ?? DOC_TITLES[entry.id] ?? h1 ?? titleOf(entry.id);
 const listed = new Set(DOC_NAV.flatMap((s) => s.items));
 const extra = all.map((d) => d.id).filter((id) => !listed.has(id)).sort();
-const nav = extra.length ? [...DOC_NAV, { section: "More", items: extra, shapes: "square>triangle", tint: "graphite" }] : DOC_NAV;
+// Sections whose pages do not exist yet are left out of the sidebar.
+const nav = (extra.length ? [...DOC_NAV, { section: "More", items: extra, shapes: "square>triangle", tint: "graphite" }] : DOC_NAV).filter(
+  (s) => s.items.some((id) => byId.has(id)),
+);
 const flat = nav.flatMap((s) => s.items).filter((id) => byId.has(id));
 const index = flat.indexOf(entry.id);
 const prev = index > 0 ? flat[index - 1] : undefined;
 const next = index >= 0 && index < flat.length - 1 ? flat[index + 1] : undefined;
 const section = nav.find((s) => s.items.includes(entry.id));
 const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
+// Explainers the page places with <!-- explainer: name --> (an unknown name fails the build).
+const explainers = explainersIn(entry.body).map((name) => {
+  const Component = EXPLAINERS[name];
+  if (!Component) throw new Error(`${entry.id}: no explainer named "${name}" in src/components/explainers/`);
+  return { name, Component };
+});
 ---
 
 <Layout title={title} description={entry.data.description ?? `${site.name} documentation: ${title}`} wide>
@@ -69,6 +79,17 @@ const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
       <p class="eyebrow">{section?.section ?? "Docs"}</p>
       {!h1 && <h1>{title}</h1>}
       <Content />
+      {
+        explainers.length > 0 && (
+          <div class="explainer-pool">
+            {explainers.map(({ name, Component }) => (
+              <div data-explainer-for={name}>
+                <Component />
+              </div>
+            ))}
+          </div>
+        )
+      }
       {hasMermaid(entry.body) && <Mermaid />}
       <nav class="pager" aria-label="Previous and next">
         {prev ? <a class="card" href={docHref(base, prev)}><small>← Previous</small>{titleOf(prev)}</a> : <span />}
@@ -95,3 +116,16 @@ const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
     }
   </div>
 </Layout>
+
+<script>
+  // On a narrow screen the sidebar starts closed, so the page's own text comes first.
+  const sidebar = document.querySelector<HTMLDetailsElement>(".doc-sidebar details");
+  if (sidebar && window.matchMedia("(max-width: 899px)").matches) sidebar.open = false;
+
+  // Move each rendered explainer into the slot its Markdown comment marked. Without JavaScript the explainers
+  // stay at the end of the article, showing their finished answer.
+  for (const holder of document.querySelectorAll<HTMLElement>("[data-explainer-for]")) {
+    const slot = document.querySelector<HTMLElement>(`.explainer-slot[data-explainer="${holder.dataset.explainerFor}"]`);
+    if (slot) slot.replaceWith(holder);
+  }
+</script>

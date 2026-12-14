@@ -1,0 +1,9 @@
+status: partial (optimum)
+recovered 240, unmet 60 requests/min
+  west: spare 150, takes 60, cost 3 each
+  south: spare 180, takes 180, cost 1 each
+cost: 360 cents
+limited by: route_capacity 'south', 180 available
+limited by: shared_resource 'provider', 240 available
+with 330 calls/min: complete, recovered 300, unmet 0
+changed: ('status', 'recovered', 'unmet', 'limiting')

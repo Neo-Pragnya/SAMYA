@@ -1,0 +1,13 @@
+fracture, protocol and overload_rule written out
+  input_sha256: 08dd22ffad6dc945...
+fracture, both left to their defaults
+  input_sha256: 9d3f51c5f228d7b3...
+  same cascade: True
+no-fracture control built in Python
+  run_id: 274067e869721e13...  broken bonds: 0
+no-fracture control edited from crowding-50.json
+  run_id: 0b092110781b8285...  broken bonds: 0
+smallest load scenario, as written
+  digest: e6ca568c17786d18226e909f1bf6e4c2ac0a710a9b2fc685b69c2870beefcd8e
+the same with "protocol": "batch" written out
+  digest: a7cd6592a4949e2865daf3bbb382aef28a5941def439fb420fb14598269381d9

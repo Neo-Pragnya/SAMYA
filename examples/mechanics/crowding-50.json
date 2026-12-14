@@ -1,0 +1,58 @@
+{
+  "schema": "samya.elastic-experiment/1",
+  "experiment_id": "crowding-50",
+  "lattice": {
+    "schema": "samya.lattice/1",
+    "model_id": "mesh-10",
+    "units": {
+      "force": "N",
+      "length": "m",
+      "stiffness": "N/m"
+    },
+    "kind": "triangulated",
+    "nx": 10,
+    "ny": 10,
+    "spacing_m": 1.0,
+    "law": "spring",
+    "stiffness": 100.0,
+    "prestrain": 0.0,
+    "supports": "perimeter",
+    "strength": {
+      "min": 1.0,
+      "max": 8.0,
+      "seed": 11
+    }
+  },
+  "samples": {
+    "count": 400,
+    "seed": 5,
+    "mean_m": [
+      4.5,
+      4.5
+    ],
+    "std_m": [
+      1.2,
+      1.0
+    ]
+  },
+  "crowding": {
+    "pressure_N": 50.0
+  },
+  "fracture": {
+    "enabled": true,
+    "protocol": "batch",
+    "overload_rule": "strict"
+  },
+  "tolerance": {
+    "absolute_N": 1e-09,
+    "relative": 1e-09,
+    "reference_force_N": 1.0
+  },
+  "solver": {
+    "method": "newton_cg",
+    "max_iterations": 200,
+    "max_linear_iterations": 20000
+  },
+  "geometry_tolerance_m": 1e-09,
+  "inverted_triangle_rule": "invalidate"
+}

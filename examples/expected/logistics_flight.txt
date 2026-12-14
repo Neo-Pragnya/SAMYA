@@ -1,0 +1,11 @@
+status: partial
+on time: 20 of 30 pallets
+unmet by cutoff: 10
+cost: 680 usd
+  early-flight: carries 12
+  ground: carries 8
+  late-flight: carries 0
+  late-flight is not used: it arrives 900 s after the deadline
+  12 wait at ORIGIN from 08:00:00 to 09:00:00
+limited by: arc 'early-flight' (capacity 12)
+limited by: arc 'ground' (capacity 8)

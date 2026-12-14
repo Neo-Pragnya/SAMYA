@@ -3,6 +3,10 @@
 `solve_logistics` answers: of the goods waiting at their origins, how many reach their destinations by the
 deadline, at what cost, and what stops the rest?
 
+![A time axis from 08:00 to 12:30 with lanes ORIGIN and DEST and a deadline at 12:00. Ground carries 8 pallets from 08:00 to 12:00:00, on time; 12 pallets wait at ORIGIN until the early flight at 09:00, which lands at 11:30; the late flight lands at 12:15 and is excluded. Status partial, on time 20, unmet by cutoff 10, cost 680 usd, limited by early-flight and ground.](../assets/figures/logistics-timeline.svg)
+
+[Learn 6](../learn/06-logistics.md) teaches this solver step by step.
+
 ## The network
 
 A vertex is a **facility at an instant** (UTC, whole seconds). Every declared arc runs from one facility-time
@@ -77,7 +81,7 @@ capacity turns out to be there. `assumptions` then says the plan uses known capa
 
 ## Statuses
 
-`complete`, `partial`, `unknown`, `resource_limited`. `complete` means every unit of supply arrives on time
+`complete`, `partial`, `unknown`, `resource_limited` (since 0.1.1). `complete` means every unit of supply arrives on time
 (`on_time` equals `supply`); `partial` means some supply does not. The supply is what has to arrive: a
 delivery's `quantity` only caps what that delivery accepts, it is not a demand. So a delivery that receives its
 whole `quantity` while other supply stays at its origin is still `partial`, with that supply in
@@ -90,10 +94,50 @@ The flow solves count the arcs their shortest-path searches examine. The scenari
 the total supply (at most), `budget` gives `max_flow_work` and `work_done`, and the plan fields (`on_time`,
 `flows`, `cost.total`) are `null`. Unknown inputs are then listed in `missing_inputs`.
 
+[`examples/logistics_budget.py`](../../examples/logistics_budget.py) runs the cancelled-flight network of the
+example below with `max_flow_work=20`:
+
+<!-- include: examples/expected/logistics_budget.txt -->
+```text
+status:     resource_limited
+decided by: work_budget
+budget:     {'max_flow_work': 20, 'work_done': 22}
+bounds:     {'on_time_at_least': 8, 'on_time_at_most': 30}
+on_time: None, cost: None
+flows: [('early-flight', None), ('ground', None), ('late-flight', None)]
+default budget: partial, 20 of 30 on time
+```
+
+The first search examined 22 arcs, passing the budget of 20, so no second search started; `bounds` keeps the 8
+pallets that search routed and the supply of 30. `work_done` can exceed `max_flow_work` by the work of the one
+search that crossed it.
+
 ## Example
 
 Thirty pallets at ORIGIN from 08:00, due at DEST by noon. An early flight carries 12 (arrives 11:30), ground
 carries 8 (arrives 12:00:00), and a later flight carries 20 but lands at 12:15. Result: 20 on time, 10 unmet by
-the cutoff, and the late flight in `excluded_late`. Add a shared dock of 15 in front of both on-time routes:
+the cutoff, and the late flight in `excluded_late`. [`examples/logistics_flight.py`](../../examples/logistics_flight.py)
+prints:
+
+<!-- include: examples/expected/logistics_flight.txt -->
+```text
+status: partial
+on time: 20 of 30 pallets
+unmet by cutoff: 10
+cost: 680 usd
+  early-flight: carries 12
+  ground: carries 8
+  late-flight: carries 0
+  late-flight is not used: it arrives 900 s after the deadline
+  12 wait at ORIGIN from 08:00:00 to 09:00:00
+limited by: arc 'early-flight' (capacity 12)
+limited by: arc 'ground' (capacity 8)
+```
+
+Step through five variations of it (fewer pallets, one second late, an unknown capacity):
+
+<!-- explainer: logistics -->
+
+ Add a shared dock of 15 in front of both on-time routes:
 15 on time, 15 unmet, and the dock in `limiting`. The fixtures are in `acceptance/fixtures/projects/models/`
 (`logistics-*.json`).

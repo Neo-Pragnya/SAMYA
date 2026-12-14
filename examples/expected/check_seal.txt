@@ -1,0 +1,6 @@
+stored:     76e600937e0386fa874739da8c9196f330d0a62e190be9387c24c831f3d2804e
+recomputed: 76e600937e0386fa874739da8c9196f330d0a62e190be9387c24c831f3d2804e
+seal holds: True
+after an edit: False
+input seal holds: True
+compare refused the edited result: validation.result_digest_mismatch

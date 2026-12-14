@@ -1,8 +1,12 @@
-# Open questions and assumptions (0.1.0)
+# Open questions and assumptions
 
 Each item is a decision 0.1 makes where the specification leaves room, or a gap that is known.
 
 ## Capacity and allocation
+
+In plain words: when a route is lost, SAMYA decides how much demand fits on the approved fallback routes. The
+specification leaves some choices open: what to call "no room at all", how to order routes, what to do when
+the search runs long or a measurement is missing. These are the choices 0.1 made, then the gaps still open.
 
 Decisions:
 
@@ -58,6 +62,10 @@ Open:
 
 ## Geometry and benchmarking
 
+In plain words: two analysis tools sit beside the solvers. Component counts tell how many pieces a set of
+points forms at each distance; the benchmark protocol compares a new method with a simple one on fixed cases.
+These are the two choices made where the specification left room.
+
 Decisions:
 
 1. **Geometry distances are exact decimals**, and tied distances form one filtration level. Mechanical fields
@@ -70,6 +78,11 @@ Decisions:
    verdict to `adopt` by itself.
 
 ## Mechanics
+
+In plain words: the mechanics solvers break members of a bundle or a network and follow the load. Where the
+specification does not say exactly which member breaks first, how close to its strength counts as "at" it, or
+how the elastic experiment pushes on its lattice, 0.1 made the choices below. The open items are what still
+does not work well, mostly cascades on very large lattices after heavy breakage.
 
 Decisions:
 
@@ -128,6 +141,9 @@ Open:
   more than linear time in the digits.
 
 ## Questions for the specification owner
+
+In plain words: three of the choices above change answers, so they are put back to whoever owns the
+specification to confirm or change.
 
 - Should "largest overload" be absolute or relative to strength?
 - Should a fallback route with zero spare capacity be `partial` (as the vectors say) or `infeasible`?

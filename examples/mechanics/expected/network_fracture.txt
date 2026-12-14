@@ -1,0 +1,22 @@
+weight 90 N: equilibrium
+  round 1 (converged): a 39.71, b 39.71, c 23.85, d 23.85
+    removed: []  pruned: []
+  removed_batches: []
+  surviving: ['a', 'b', 'c', 'd']
+  unmet load: [0.0, 0.0] N
+weight 100 N: equilibrium
+  round 1 (converged): a 44.12, b 44.12, c 26.50!, d 26.50
+    removed: ['c']  pruned: [('d', 'dangling')]
+  round 2 (underdetermined): a 60.00, b 60.00
+    removed: []  pruned: []
+  removed_batches: [['c']]
+  surviving: ['a', 'b']
+  unmet load: [0.0, 0.0] N
+weight 115 N: no_load_path
+  round 1 (converged): a 50.73, b 50.73, c 30.47!, d 30.47
+    removed: ['c']  pruned: [('d', 'dangling')]
+  round 2 (underdetermined): a 68.99!, b 68.99!
+    removed: ['a', 'b']  pruned: []
+  removed_batches: [['c'], ['a', 'b']]
+  surviving: []
+  unmet load: [0.0, -115.0] N

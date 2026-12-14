@@ -1,0 +1,6 @@
+budget 2: partial (proved_by_bounds); recovered 24
+   bounds 24 to 24
+   search: 2 nodes, budget 2, exhausted True
+budget 1000: partial (optimum); recovered 24
+   bounds 24 to 24
+   search: 3 nodes, budget 1000, exhausted False

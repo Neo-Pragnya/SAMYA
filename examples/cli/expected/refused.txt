@@ -1,0 +1,1 @@
+{"error": {"code": "validation.negative_quantity", "message": "must be a nonnegative integer, found -50", "path": "/model/routes/0/capacity"}}

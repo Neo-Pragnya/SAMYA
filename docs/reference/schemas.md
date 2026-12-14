@@ -1,7 +1,9 @@
 # Schemas
 
 Every document names its schema as `samya.<kind>/<major>`. 0.1 supports major 1. A newer major is refused
-with `unsupported.schema_version` before any other field is read. Unknown fields are refused.
+with `unsupported.schema_version` before any other field is read. From 0.1.1 the name is strict: only
+`samya.<kind>/<major>` is read; forms such as `/1.4`, `/1.x` or `/01` are `validation.schema`, and any other
+major is `unsupported.schema_version`. Unknown fields are refused.
 
 | Schema | Role |
 |---|---|
@@ -14,6 +16,11 @@ with `unsupported.schema_version` before any other field is read. Unknown fields
 | `samya.member-report/1` | output of `evaluate_members` |
 | `samya.comparison/1` | output of `compare` |
 
+The discrete solvers add `samya.logistics-model/1`, `samya.shipment-scenario/1`, `samya.logistics-result/1`,
+`samya.allocation-batch/1`, `samya.distance-graph/1`, `samya.threshold-query/1`, `samya.component-result/1`,
+`samya.benchmark-manifest/1`, `samya.benchmark-observations/1` and `samya.benchmark-report/1`
+([discrete solvers reference](discrete.md)).
+
 ## Numbers
 
 - Counts and capacity measurements are non-negative integers, or `null` for unknown.
@@ -22,7 +29,42 @@ with `unsupported.schema_version` before any other field is read. Unknown fields
 - Geometry (positions, rest lengths) and tolerances are finite JSON numbers.
 - Timestamps are `YYYY-MM-DDTHH:MM:SSZ` (UTC).
 
-## Example
+## Example: a capacity model and an outage
+
+[`examples/cli/mirror-model.json`](../../examples/cli/mirror-model.json), the guide mirror:
+
+<!-- include: examples/cli/mirror-model.json -->
+```json
+{
+  "schema": "samya.capacity-model/1",
+  "model_id": "guide-mirror",
+  "unit": "reads/min",
+  "routes": [
+    {"id": "mirror", "capacity": 50, "used": 35}
+  ]
+}
+```
+
+[`examples/cli/outage.json`](../../examples/cli/outage.json):
+
+<!-- include: examples/cli/outage.json -->
+```json
+{
+  "schema": "samya.outage-scenario/1",
+  "scenario_id": "primary-lost",
+  "lost_route": "primary",
+  "demand": 30,
+  "unit": "reads/min",
+  "fallback_routes": ["mirror"],
+  "eligibility": {"mirror": true}
+}
+```
+
+`samya capacity --model mirror-model.json --scenario outage.json` turns these into a
+`samya.allocation-result/1`, saved in [`examples/cli/expected/capacity.txt`](../../examples/cli/expected/capacity.txt).
+A model naming major 2 is refused with `unsupported.schema_version` ([`examples/cli/future.cmd`](../../examples/cli/future.cmd)).
+
+## Example: an elastic model
 
 ```json
 {

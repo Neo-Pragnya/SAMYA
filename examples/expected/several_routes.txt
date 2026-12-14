@@ -1,0 +1,11 @@
+status: partial (optimum)
+recovered 11, unmet 19
+  route B: spare 10, takes 10
+  route C: spare 10, takes 1
+  constraint demand 'demand': used 11 of 30 reads/min (slack 19)
+  constraint route_capacity 'B': used 10 of 10 reads/min (binding)
+  constraint route_capacity 'C': used 1 of 10 reads/min (slack 9)
+  constraint shared_resource 'index': used 12 of 12 index-calls/min (binding)
+status: unknown (missing_measurement)
+  missing: resources/index/headroom (unknown)
+  recovered is at least 0, at most 20

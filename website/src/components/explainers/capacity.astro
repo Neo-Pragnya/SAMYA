@@ -1,0 +1,9 @@
+---
+// Capacity allocation of the guide-mirror case, stepped through for five real inputs.
+// Data: website/src/data/capacity-explainer.json (scripts/docs_figures/data_capacity.py).
+import Explainer from "../Explainer.astro";
+import data from "../../data/capacity-explainer.json";
+import type { ExplainerData } from "../../lib/explainer";
+---
+
+<Explainer data={data as ExplainerData} />

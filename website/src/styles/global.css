@@ -690,6 +690,15 @@ pre .copy:focus {
   border-radius: 14px;
 }
 
+/* On a phone a wide table scrolls sideways; without a floor the browser squeezes the last column to a few
+   letters per line (the long words in the other columns cannot wrap). */
+@media (max-width: 640px) {
+  .doc-article th,
+  .doc-article td {
+    min-width: 9rem;
+  }
+}
+
 .prose blockquote {
   margin: 16px 0;
   padding: 10px 16px;

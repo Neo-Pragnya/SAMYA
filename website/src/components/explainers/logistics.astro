@@ -1,0 +1,9 @@
+---
+// The logistics explainer, stepped through for real inputs.
+// Data: website/src/data/logistics-explainer.json (scripts/docs_figures/data_logistics.py).
+import Explainer from "../Explainer.astro";
+import data from "../../data/logistics-explainer.json";
+import type { ExplainerData } from "../../lib/explainer";
+---
+
+<Explainer data={data as ExplainerData} />

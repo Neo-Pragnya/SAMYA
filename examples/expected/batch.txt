@@ -1,0 +1,9 @@
+rows: 4
+row 0: {'status': 'partial', 'recovered': 15, 'unmet': 15}
+row 1: {'status': 'complete', 'recovered': 10, 'unmet': 0}
+row 2: {'status': 'unknown', 'recovered': None, 'unmet': None}
+row 3: {'status': 'partial', 'recovered': 0, 'unmet': 30}
+counts: {'complete': 1, 'partial': 2, 'unknown': 1}
+row 0 limited by: [('route_capacity', 15)]
+row 0 result_sha256: be4d1f7feff40fadb36b4857000bc409923fcf7905f72889423b1f2cdd1073ad
+refused: validation.negative_quantity at /columns/demand/1

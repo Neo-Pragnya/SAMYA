@@ -6,6 +6,21 @@ each solver whose work can grow faster than its input a work budget. A budget th
 program passes untrusted input to SAMYA, set your own limits as well: a process memory limit, a time limit, and
 limits on the number of members, arcs, routes and digits you accept.
 
+In plain words: SAMYA refuses inputs that are wrong, and it refuses a few inputs that are small to write but
+huge to compute (a lattice described in a few bytes that would expand to millions of bonds, for example). Solvers
+whose work can run away stop on their own when a budget runs out and say so with the status `resource_limited`.
+Other costs simply grow with the size of what you ask for. This page lists all three, with what to do about each.
+The beginner version, with real runs of `resource_limited`, is
+[limits and what `resource_limited` means](../mechanics/09-limits.md).
+
+The words used below:
+
+- A **limit** is a size SAMYA refuses to go past; going past it raises `samya.ValidationError` with
+  `validation.domain` (or the parser's own error) before any work starts.
+- A **budget** is how much work a solver may do before it stops and returns `resource_limited`, a status, not an
+  error.
+- A **cost that grows with the request** has no budget; only your own time and memory limits bound it.
+
 All figures were measured on one machine (Apple M3 Ultra, Python 3.12, release build). The scripts are in the
 review workbench, not in `benchmarks/`; treat them as orders of magnitude.
 
@@ -19,6 +34,18 @@ review workbench, not in `benchmarks/`; treat them as orders of magnitude.
 | Logistics quantities | each quantity and the total supply at most 2^53 − 1; supply × the sum of arc costs below 2^120 | The flow arithmetic stays exact. |
 | Exact decimal text | at most 4096 characters, exponents at most 4096 | The size of each exact number. |
 | JSON nesting | 128 levels | The parser's own limit. |
+
+What to do when you hit one:
+
+- **`samya.lattice/1` over 580,400 bonds**: build the network yourself and pass it as an explicit
+  `samya.elastic-model/1`, or use a coarser lattice. Budget about 3.7 KB of memory per bond.
+- **More than 2^25 vertices in columns**: split the graph, or reduce it first; the count is refused before
+  anything is allocated.
+- **More than 16 bandwidths or a grid outside 8 to 512**: split the bandwidths over several displays; keep the
+  grid at the default 64 unless you need detail (cost is tracers × grid² per bandwidth).
+- **Logistics quantities over 2^53 − 1**: change the unit (thousands instead of units) so the numbers fit.
+- **Decimal text over 4096 characters**: round to the precision you actually measured.
+- **JSON nested deeper than 128 levels**: flatten the document; no SAMYA schema needs that depth.
 
 ## Work budgets
 
@@ -41,11 +68,45 @@ The exact-fracture machine-integer run is not budgeted: its numbers fit 128 bits
 and the input pays for it. The multi-route time per search node grows with the number of routes (10^6 nodes: about
 1.7 s with 800 routes, 6.4 s with 3,200).
 
+The mechanics solvers also have solve and iteration budgets:
+
+| Solver | Budget | Default | When it runs out |
+|---|---|---|---|
+| Exact fracture | `LoadScenario(max_equilibrium_solves=…)` | none | `resource_limited`; `surviving` and `reaction_n` are `None`; `diagnostics.pending_active` lists the members still present. |
+| Network equilibrium | `SolverSettings(max_iterations=…, max_linear_iterations=…)` | 200 Newton, 20,000 CG | `resource_limited` with `stop_reason` (`iteration_budget_exhausted`, `line_search_stalled`, `non_finite_values`) and the partial state. |
+| Network fracture | `NetworkScenario(max_equilibrium_solves=…)` and the solver settings | none; 200; 20,000 | `resource_limited`; no fracture is claimed from the unsolved state. |
+
+What to do: read the diagnostics first. A residual that was still falling when the budget ran out (the truss
+at 1 and 2 Newton iterations: 6.4e-01 N, then 1.9e-05 N) needs a larger budget; a stalled line search or a
+residual that does not fall points at the model (a mechanism, a cable asked to push), and a larger budget will
+not help. A digit-budget stop on the exact engine means the inputs carry more digits than the question needs:
+write strengths and stiffnesses with the digits you measured. [Page 9](../mechanics/09-limits.md) runs the
+solve and iteration budgets.
+
 ## Costs that grow with the request
 
 | Case | Measured | Grows with |
 |---|---|---|
 | Batch capacity with sealed rows | 10^6 rows: 1.27 GB peak memory with `seal=True` (the default; 3.73 GB before 0.1.1), 143 MB with `seal=False` | Rows × about 1.1 KB of sealed text, now held about once while crossing into Python. |
+| Fracture cascade, `summary` or `full` record | 10^4 members, every member overloaded every round: a 4.24 GB result, 7.27 GB peak memory in Python; 2.1 MB and 48.5 MB with `record: "events"` ([details](exact-fracture-performance.md)) | Members × rounds. |
+| The same cascade through `samya fracture` | 94 s, a 4.69 GB output and a **122 GB** peak memory; with `record: "events"` 0.2 s, 2.28 MB and 98 MB | The command line parses the whole result into Python objects and writes it again, indented. |
 
 Geometry vertex names no longer have a crafted worst case: the name index uses the standard library's randomly keyed
 hasher (before 0.1.1, 40,000 names chosen to collide took 2.8 s, against 0.04 s for ordinary names).
+
+What to do about it: pass `seal=False` for large batches you do not need to seal row by row. For very large
+fracture cascades use `record="events"`, or call the Python API instead of `samya fracture`: the command line
+needs many times the memory of the result itself. If you build geometry
+from untrusted vertex names on a version before 0.1.1, rename vertices to your own IDs (`v0`, `v1`, …) first.
+
+## What you learned
+
+- Limits refuse a few blow-up inputs before work starts; budgets stop solvers with `resource_limited`; other
+  costs grow with the request and need your own time and memory limits.
+- Each limit and budget above comes with what to change in your input.
+
+## Next
+
+- [Exact fracture performance](exact-fracture-performance.md): measured speeds, including where SAMYA is slower.
+- [Open questions](../open-questions.md#mechanics): the known gaps, including cascades that end
+  `resource_limited` on large lattices.

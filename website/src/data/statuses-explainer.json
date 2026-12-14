@@ -1,0 +1,740 @@
+{
+  "id": "statuses",
+  "title": "Step through each status",
+  "intro": "Pick a status, then step from the input to what your code can do with the answer. Every number is from a real run of samya.allocate_capacity (0.1.1).",
+  "source": "scripts/docs_figures/data_statuses.py",
+  "scenarios": [
+    {
+      "id": "complete",
+      "label": "complete",
+      "summary": "All demand fits.",
+      "steps": [
+        {
+          "title": "The input",
+          "text": "The guide mirror (capacity 50, used 35, so 15 spare) takes 10 reads/min from the lost route.",
+          "facts": [
+            [
+              "demand",
+              "10 reads/min"
+            ]
+          ]
+        },
+        {
+          "title": "The status: complete",
+          "text": "status says how far to trust the numbers; decided_by (capacity_bound) says which check settled it.",
+          "facts": [
+            [
+              "status",
+              "complete"
+            ],
+            [
+              "decided_by",
+              "capacity_bound"
+            ]
+          ],
+          "verdict": {
+            "text": "complete",
+            "tone": "verdigris"
+          }
+        },
+        {
+          "title": "The numbers",
+          "text": "recovered + unmet = demand whenever both are known. A null is unknown, never zero.",
+          "bars": [
+            {
+              "label": "demand 10 reads/min",
+              "max": 10,
+              "segments": [
+                {
+                  "value": 10,
+                  "tone": "verdigris",
+                  "label": "recovered 10"
+                }
+              ],
+              "limit_label": "demand 10"
+            }
+          ],
+          "facts": [
+            [
+              "demand",
+              "10 reads/min"
+            ],
+            [
+              "recovered",
+              "10 reads/min"
+            ],
+            [
+              "unmet",
+              "0 reads/min"
+            ]
+          ]
+        },
+        {
+          "title": "What to read next",
+          "text": "limiting is empty: no constraint stopped the allocation. allocations shows where the demand went.",
+          "bars": [
+            {
+              "label": "demand 10 reads/min",
+              "max": 10,
+              "segments": [
+                {
+                  "value": 10,
+                  "tone": "verdigris",
+                  "label": "recovered 10"
+                }
+              ],
+              "limit_label": "demand 10"
+            }
+          ],
+          "facts": [
+            [
+              "limiting",
+              "[]"
+            ],
+            [
+              "allocations",
+              "mirror: 10"
+            ]
+          ]
+        },
+        {
+          "title": "What your code can do",
+          "text": "Act on it. Every unit of demand has a place, and the result is sealed, so you can store it as the record of the decision.",
+          "bars": [
+            {
+              "label": "demand 10 reads/min",
+              "max": 10,
+              "segments": [
+                {
+                  "value": 10,
+                  "tone": "verdigris",
+                  "label": "recovered 10"
+                }
+              ],
+              "limit_label": "demand 10"
+            }
+          ],
+          "facts": [
+            [
+              "status",
+              "complete"
+            ],
+            [
+              "decided_by",
+              "capacity_bound"
+            ],
+            [
+              "result_sha256",
+              "c75374c97e96adb4020ad5e185141d8f92a8af4b1be3dafcef5520ac3de25241"
+            ]
+          ],
+          "verdict": {
+            "text": "complete",
+            "tone": "verdigris"
+          }
+        }
+      ]
+    },
+    {
+      "id": "partial",
+      "label": "partial",
+      "summary": "Some demand fits; the rest is unmet.",
+      "steps": [
+        {
+          "title": "The input",
+          "text": "The same mirror takes 30 reads/min. It has 15 spare.",
+          "facts": [
+            [
+              "demand",
+              "30 reads/min"
+            ]
+          ]
+        },
+        {
+          "title": "The status: partial",
+          "text": "status says how far to trust the numbers; decided_by (capacity_bound) says which check settled it.",
+          "facts": [
+            [
+              "status",
+              "partial"
+            ],
+            [
+              "decided_by",
+              "capacity_bound"
+            ]
+          ],
+          "verdict": {
+            "text": "partial",
+            "tone": "saffron"
+          }
+        },
+        {
+          "title": "The numbers",
+          "text": "recovered + unmet = demand whenever both are known. A null is unknown, never zero.",
+          "bars": [
+            {
+              "label": "demand 30 reads/min",
+              "max": 30,
+              "segments": [
+                {
+                  "value": 15,
+                  "tone": "verdigris",
+                  "label": "recovered 15"
+                },
+                {
+                  "value": 15,
+                  "tone": "carmine",
+                  "label": "unmet 15",
+                  "hatched": true
+                }
+              ],
+              "limit_label": "demand 30"
+            }
+          ],
+          "facts": [
+            [
+              "demand",
+              "30 reads/min"
+            ],
+            [
+              "recovered",
+              "15 reads/min"
+            ],
+            [
+              "unmet",
+              "15 reads/min"
+            ]
+          ]
+        },
+        {
+          "title": "What to read next",
+          "text": "limiting names what stopped the allocation and how much it had left. Raise that limit, or shed the unmet demand.",
+          "bars": [
+            {
+              "label": "demand 30 reads/min",
+              "max": 30,
+              "segments": [
+                {
+                  "value": 15,
+                  "tone": "verdigris",
+                  "label": "recovered 15"
+                },
+                {
+                  "value": 15,
+                  "tone": "carmine",
+                  "label": "unmet 15",
+                  "hatched": true
+                }
+              ],
+              "limit_label": "demand 30"
+            }
+          ],
+          "facts": [
+            [
+              "limiting",
+              "route_capacity 'mirror' (15 available)"
+            ]
+          ]
+        },
+        {
+          "title": "What your code can do",
+          "text": "Move the 15 that fit and plan for the 15 that do not. The answer is exact: no other allocation recovers more.",
+          "bars": [
+            {
+              "label": "demand 30 reads/min",
+              "max": 30,
+              "segments": [
+                {
+                  "value": 15,
+                  "tone": "verdigris",
+                  "label": "recovered 15"
+                },
+                {
+                  "value": 15,
+                  "tone": "carmine",
+                  "label": "unmet 15",
+                  "hatched": true
+                }
+              ],
+              "limit_label": "demand 30"
+            }
+          ],
+          "facts": [
+            [
+              "status",
+              "partial"
+            ],
+            [
+              "decided_by",
+              "capacity_bound"
+            ],
+            [
+              "result_sha256",
+              "76e600937e0386fa874739da8c9196f330d0a62e190be9387c24c831f3d2804e"
+            ]
+          ],
+          "verdict": {
+            "text": "partial",
+            "tone": "saffron"
+          }
+        }
+      ]
+    },
+    {
+      "id": "unknown",
+      "label": "unknown",
+      "summary": "An input the answer needs is null.",
+      "steps": [
+        {
+          "title": "The input",
+          "text": "The mirror's current load (used) is null: nobody measured it.",
+          "facts": [
+            [
+              "demand",
+              "30 reads/min"
+            ]
+          ]
+        },
+        {
+          "title": "The status: unknown",
+          "text": "status says how far to trust the numbers; decided_by (missing_measurement) says which check settled it.",
+          "facts": [
+            [
+              "status",
+              "unknown"
+            ],
+            [
+              "decided_by",
+              "missing_measurement"
+            ]
+          ],
+          "verdict": {
+            "text": "unknown",
+            "tone": "indigo"
+          }
+        },
+        {
+          "title": "The numbers",
+          "text": "recovered + unmet = demand whenever both are known. A null is unknown, never zero.",
+          "bars": [
+            {
+              "label": "demand 30 reads/min",
+              "max": 30,
+              "segments": [
+                {
+                  "value": 0,
+                  "tone": "indigo",
+                  "label": "recovered: null (unknown)"
+                }
+              ],
+              "limit_label": "demand 30"
+            }
+          ],
+          "facts": [
+            [
+              "demand",
+              "30 reads/min"
+            ],
+            [
+              "recovered",
+              "null"
+            ],
+            [
+              "unmet",
+              "null"
+            ]
+          ]
+        },
+        {
+          "title": "What to read next",
+          "text": "missing_inputs names each null input that the answer depends on, with the reason (unknown, or expired for a stale measurement).",
+          "bars": [
+            {
+              "label": "demand 30 reads/min",
+              "max": 30,
+              "segments": [
+                {
+                  "value": 0,
+                  "tone": "indigo",
+                  "label": "recovered: null (unknown)"
+                }
+              ],
+              "limit_label": "demand 30"
+            }
+          ],
+          "facts": [
+            [
+              "missing_inputs",
+              "routes/mirror/used (unknown)"
+            ]
+          ]
+        },
+        {
+          "title": "What your code can do",
+          "text": "Do not treat the numbers as zero. Measure the missing input and run again, or fall back to your own safe default.",
+          "bars": [
+            {
+              "label": "demand 30 reads/min",
+              "max": 30,
+              "segments": [
+                {
+                  "value": 0,
+                  "tone": "indigo",
+                  "label": "recovered: null (unknown)"
+                }
+              ],
+              "limit_label": "demand 30"
+            }
+          ],
+          "facts": [
+            [
+              "status",
+              "unknown"
+            ],
+            [
+              "decided_by",
+              "missing_measurement"
+            ],
+            [
+              "result_sha256",
+              "2637716bb046c74fd6f8a6b6f63a2e3060cc4953836723c08dc912354759e5fd"
+            ]
+          ],
+          "verdict": {
+            "text": "unknown",
+            "tone": "indigo"
+          }
+        }
+      ]
+    },
+    {
+      "id": "unknown-range",
+      "label": "unknown, with bounds",
+      "summary": "The answer is a range.",
+      "steps": [
+        {
+          "title": "The input",
+          "text": "Two mirrors, B and C (10 spare each), share an index whose headroom is null.",
+          "facts": [
+            [
+              "demand",
+              "30 reads/min"
+            ]
+          ]
+        },
+        {
+          "title": "The status: unknown",
+          "text": "status says how far to trust the numbers; decided_by (missing_measurement) says which check settled it.",
+          "facts": [
+            [
+              "status",
+              "unknown"
+            ],
+            [
+              "decided_by",
+              "missing_measurement"
+            ]
+          ],
+          "verdict": {
+            "text": "unknown",
+            "tone": "indigo"
+          }
+        },
+        {
+          "title": "The numbers",
+          "text": "recovered + unmet = demand whenever both are known. A null is unknown, never zero.",
+          "bars": [
+            {
+              "label": "demand 30 reads/min",
+              "max": 30,
+              "segments": [
+                {
+                  "value": 20,
+                  "tone": "indigo",
+                  "label": "open: 0 to 20",
+                  "hatched": true
+                },
+                {
+                  "value": 10,
+                  "tone": "carmine",
+                  "label": "above the most possible: 10"
+                }
+              ],
+              "limit_label": "demand 30"
+            }
+          ],
+          "facts": [
+            [
+              "demand",
+              "30 reads/min"
+            ],
+            [
+              "recovered",
+              "null"
+            ],
+            [
+              "unmet",
+              "null"
+            ]
+          ]
+        },
+        {
+          "title": "What to read next",
+          "text": "bounds gives the range the true answer lies in: at least 0, at most 20. SAMYA solved once with the worst and once with the best value of the unknown input.",
+          "bars": [
+            {
+              "label": "demand 30 reads/min",
+              "max": 30,
+              "segments": [
+                {
+                  "value": 20,
+                  "tone": "indigo",
+                  "label": "open: 0 to 20",
+                  "hatched": true
+                },
+                {
+                  "value": 10,
+                  "tone": "carmine",
+                  "label": "above the most possible: 10"
+                }
+              ],
+              "limit_label": "demand 30"
+            }
+          ],
+          "facts": [
+            [
+              "missing_inputs",
+              "resources/index/headroom (unknown)"
+            ],
+            [
+              "bounds.recovered_at_least",
+              "0"
+            ],
+            [
+              "bounds.recovered_at_most",
+              "20"
+            ]
+          ]
+        },
+        {
+          "title": "What your code can do",
+          "text": "Plan for 0 if you must act now; measure the index headroom to get one number.",
+          "bars": [
+            {
+              "label": "demand 30 reads/min",
+              "max": 30,
+              "segments": [
+                {
+                  "value": 20,
+                  "tone": "indigo",
+                  "label": "open: 0 to 20",
+                  "hatched": true
+                },
+                {
+                  "value": 10,
+                  "tone": "carmine",
+                  "label": "above the most possible: 10"
+                }
+              ],
+              "limit_label": "demand 30"
+            }
+          ],
+          "facts": [
+            [
+              "status",
+              "unknown"
+            ],
+            [
+              "decided_by",
+              "missing_measurement"
+            ],
+            [
+              "result_sha256",
+              "a55e5dd6d659dabfdedee21153d7132273f2ed38fce5a44e98a9c27e81f0009c"
+            ]
+          ],
+          "verdict": {
+            "text": "unknown",
+            "tone": "indigo"
+          }
+        }
+      ]
+    },
+    {
+      "id": "resource-limited",
+      "label": "resource_limited",
+      "summary": "The search stopped at its budget.",
+      "steps": [
+        {
+          "title": "The input",
+          "text": "Eight routes share three resources; 200 jobs/min to place; max_search_nodes is 5.",
+          "facts": [
+            [
+              "demand",
+              "200 jobs/min"
+            ]
+          ]
+        },
+        {
+          "title": "The status: resource_limited",
+          "text": "status says how far to trust the numbers; decided_by (budget_exhausted) says which check settled it.",
+          "facts": [
+            [
+              "status",
+              "resource_limited"
+            ],
+            [
+              "decided_by",
+              "budget_exhausted"
+            ]
+          ],
+          "verdict": {
+            "text": "resource_limited",
+            "tone": "carmine"
+          }
+        },
+        {
+          "title": "The numbers",
+          "text": "recovered + unmet = demand whenever both are known. A null is unknown, never zero.",
+          "bars": [
+            {
+              "label": "demand 200 jobs/min",
+              "max": 200,
+              "segments": [
+                {
+                  "value": 26,
+                  "tone": "verdigris",
+                  "label": "recovered 26"
+                },
+                {
+                  "value": 3,
+                  "tone": "indigo",
+                  "label": "maybe 3 more (up to 29)",
+                  "hatched": true
+                },
+                {
+                  "value": 171,
+                  "tone": "carmine",
+                  "label": "not possible 171"
+                }
+              ],
+              "limit_label": "demand 200"
+            }
+          ],
+          "facts": [
+            [
+              "demand",
+              "200 jobs/min"
+            ],
+            [
+              "recovered",
+              "26 jobs/min"
+            ],
+            [
+              "unmet",
+              "174 jobs/min"
+            ]
+          ]
+        },
+        {
+          "title": "What to read next",
+          "text": "search shows the budget was used up (5 nodes counted against a budget of 5). recovered 26 is the best allocation found; bounds says the best possible is at most 29.",
+          "bars": [
+            {
+              "label": "demand 200 jobs/min",
+              "max": 200,
+              "segments": [
+                {
+                  "value": 26,
+                  "tone": "verdigris",
+                  "label": "recovered 26"
+                },
+                {
+                  "value": 3,
+                  "tone": "indigo",
+                  "label": "maybe 3 more (up to 29)",
+                  "hatched": true
+                },
+                {
+                  "value": 171,
+                  "tone": "carmine",
+                  "label": "not possible 171"
+                }
+              ],
+              "limit_label": "demand 200"
+            }
+          ],
+          "facts": [
+            [
+              "search.nodes",
+              "5"
+            ],
+            [
+              "search.budget",
+              "5"
+            ],
+            [
+              "search.exhausted",
+              "true"
+            ],
+            [
+              "bounds.recovered_at_least",
+              "26"
+            ],
+            [
+              "bounds.recovered_at_most",
+              "29"
+            ]
+          ]
+        },
+        {
+          "title": "What your code can do",
+          "text": "The allocation found is valid and can be used. To close the gap, raise max_search_nodes: with 1000 the same input is partial (optimum), recovered 29, after 123 nodes.",
+          "bars": [
+            {
+              "label": "demand 200 jobs/min",
+              "max": 200,
+              "segments": [
+                {
+                  "value": 26,
+                  "tone": "verdigris",
+                  "label": "recovered 26"
+                },
+                {
+                  "value": 3,
+                  "tone": "indigo",
+                  "label": "maybe 3 more (up to 29)",
+                  "hatched": true
+                },
+                {
+                  "value": 171,
+                  "tone": "carmine",
+                  "label": "not possible 171"
+                }
+              ],
+              "limit_label": "demand 200"
+            }
+          ],
+          "facts": [
+            [
+              "status",
+              "resource_limited"
+            ],
+            [
+              "decided_by",
+              "budget_exhausted"
+            ],
+            [
+              "result_sha256",
+              "09a97eb252ffe230a7628ad60b80ede3930aa2d813c24cebdecab4d897ef6654"
+            ]
+          ],
+          "verdict": {
+            "text": "resource_limited",
+            "tone": "carmine"
+          }
+        }
+      ]
+    }
+  ]
+}

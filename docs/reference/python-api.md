@@ -6,10 +6,13 @@ Everything is importable from `samya`. The package is typed (`py.typed`); datacl
 
 ```python
 allocate_capacity(model: CapacityModel, scenario: OutageScenario) -> AllocationResult
+allocate_capacity_many(demand, capacity, used, eligible, shared_headroom=None, shared_modeled=None, *,
+                       unit="reads/min", model_id="capacity-batch", scenario_prefix="row-", seal=True) -> CapacityBatch
+solve_logistics(model: LogisticsModel, scenario: ShipmentScenario) -> LogisticsResult
 solve_fracture(model: ElasticModel, scenario: LoadScenario) -> FractureResult
 evaluate_members(model: ElasticModel, scenario: LoadScenario) -> MemberReport
 compare(baseline: AllocationResult | FractureResult, candidate: AllocationResult | FractureResult) -> Comparison
-digest(document: dict[str, Any]) -> str  # SHA-256 of the canonical JSON; ints must fit in 64 bits
+digest(document: JSONDict) -> str  # SHA-256 of the canonical JSON; ints outside [-2**63, 2**64) are refused
 run_conformance(operation: str, data: Any) -> dict[str, Any]
 __version__: str
 ```
@@ -20,7 +23,7 @@ The functions release the GIL while the Rust core runs.
 
 | Enum | Values |
 |---|---|
-| `AllocationStatus` | `COMPLETE`, `PARTIAL`, `UNKNOWN` |
+| `AllocationStatus` | `COMPLETE`, `PARTIAL`, `UNKNOWN`, `RESOURCE_LIMITED` |
 | `FractureState` | `EQUILIBRIUM`, `NO_LOAD_PATH`, `RESOURCE_LIMITED` |
 | `BalanceStatus` | `BALANCED`, `UNBALANCED` |
 | `Protocol` | `BATCH`, `SEQUENTIAL_LARGEST_OVERLOAD` |
@@ -32,7 +35,10 @@ The functions release the GIL while the Rust core runs.
 
 ## Inputs
 
-- Capacity: `CapacityModel`, `Route`, `Resource`, `Measurement`, `Window`, `OutageScenario`, `SourceRef`.
+- Capacity: `CapacityModel`, `Route`, `Resource`, `Use`, `LatencyComponent`, `Measurement`, `Window`,
+  `OutageScenario`, `SourceRef`. `Route(id, capacity, used, ...)` has no default for `capacity` or `used`: pass
+  an integer, `None` (unknown) or a `Measurement`.
+- Logistics: `LogisticsModel`, `Facility`, `Arc`, `VertexCapacity`, `ShipmentScenario`, `Supply`, `Delivery`.
 - Mechanics: `ElasticModel` (`ElasticModel.parallel(model_id, members)`), `Member`, `Node`, `Units`,
   `LoadScenario`, `Control` (`Control.force(value)`, `Control.extension(value)`), `Load`, `Tolerance`.
 
@@ -41,9 +47,13 @@ or `"21/2"`. Floats are refused where the value must be exact. Each input has `t
 
 ## Results
 
-- `AllocationResult`: `status`, `decided_by`, `demand`, `recovered`, `unmet`, `allocations`
+- `AllocationResult`: `status`, `decided_by`, `unit`, `demand`, `recovered`, `unmet`, `allocations`
   (`Allocation`), `limiting` (`LimitingConstraint`), `missing_inputs` (`MissingInput`), `assumptions`,
-  `solver` (`Solver`), and the digests.
+  `model_id`, `scenario_id`, `solver` (`Solver`), and the digests; multi-route results also fill
+  `unresolved_inputs`, `constraints`, `routes`, `bounds`, `search`, `cost_total` and `cost_unit`.
+  [`examples/read_result.py`](../../examples/read_result.py) prints each field.
+- `CapacityBatch` (from `allocate_capacity_many`) and `LogisticsResult`: see the
+  [discrete solvers reference](discrete.md).
 - `FractureResult`: `state`, `removed_batches`, `reaction_n`, `extension_m`, `surviving`, `rounds`
   (`FractureRound` with `MemberForce`), `ledger` and `diagnostics`; exact values are `Fraction`. Python attribute
   names are lower case (`reaction_n`, `force_n`); the JSON keys keep the unit suffix (`reaction_N`, `force_N`).
@@ -56,7 +66,8 @@ produced it.
 
 ## Errors
 
-`SamyaError(code, message, path, details)` and its subclasses `ValidationError` (`validation.*`),
+[`examples/errors.py`](../../examples/errors.py) shows three refused inputs with their `code`, `path` and
+`message`. `SamyaError(code, message, path, details)` and its subclasses `ValidationError` (`validation.*`),
 `UnsupportedVersionError` (`unsupported.schema_version`) and `UnsupportedFeatureError`
 (`unsupported.feature`, `unsupported.operation`).
 

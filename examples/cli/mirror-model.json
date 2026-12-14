@@ -1,0 +1,8 @@
+{
+  "schema": "samya.capacity-model/1",
+  "model_id": "guide-mirror",
+  "unit": "reads/min",
+  "routes": [
+    {"id": "mirror", "capacity": 50, "used": 35}
+  ]
+}

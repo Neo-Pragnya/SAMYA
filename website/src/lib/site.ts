@@ -13,9 +13,10 @@ export const site = {
   highlight: "and which constraints decide the answer?",
   lede: "SAMYA computes how a connected system redistributes load when part of it is lost or overloaded, and says plainly when it cannot decide. It validates a versioned model, runs a solver on a frozen scenario, and returns a portable result with its assumptions, event history and SHA-256 digests.",
   install: "pip install samya",
-  version: "0.1.0",
+  version: import.meta.env.SAMYA_VERSION,
   ctas: [
-    { label: "Get started →", href: "docs/guides/getting-started/" },
+    { label: "Start learning →", href: "docs/learn/01-what-samya-is/" },
+    { label: "Get started", href: "docs/guides/getting-started/" },
     { label: "Python API", href: "docs/reference/python-api/" },
     { label: "GitHub", href: "https://github.com/Neo-Pragnya/SAMYA" },
   ],
@@ -28,6 +29,7 @@ export const site = {
 } as const;
 
 export const NAV: { label: string; href: string }[] = [
+  { label: "Learn", href: "docs/learn/01-what-samya-is/" },
   { label: "Docs", href: "docs/" },
   { label: "Python API", href: "docs/reference/python-api/" },
   { label: "PyPI ↗", href: "https://pypi.org/project/samya/" },
@@ -40,7 +42,56 @@ export const NAV: { label: string; href: string }[] = [
  * Tints come from src/styles/samya.css: verdigris carmine indigo saffron graphite.
  */
 export const DOC_NAV: { section: string; items: string[]; shapes: string; tint: string }[] = [
+  {
+    section: "Learn",
+    items: [
+      "learn/01-what-samya-is",
+      "learn/02-first-run",
+      "learn/03-reading-a-result",
+      "learn/04-first-capacity-question",
+      "learn/05-several-routes",
+      "learn/06-logistics",
+      "learn/07-when-not-ok",
+      "learn/08-checking-a-seal",
+      "learn/09-command-line",
+      "learn/10-scripts-and-services",
+      "learn/11-where-next",
+      "learn/glossary",
+      "learn/faq",
+      "learn/troubleshooting",
+    ],
+    shapes: "triangle>diamond",
+    tint: "verdigris",
+  },
+  {
+    section: "Mechanics",
+    items: [
+      "mechanics/01-a-rope-of-strands",
+      "mechanics/02-first-fracture",
+      "mechanics/03-bundle-to-network",
+      "mechanics/04-solve-a-truss",
+      "mechanics/05-network-fracture",
+      "mechanics/06-elastic-experiment",
+      "mechanics/07-counting-pieces",
+      "mechanics/08-how-fast",
+      "mechanics/09-limits",
+      "mechanics/glossary",
+    ],
+    shapes: "triangle>octagon",
+    tint: "carmine",
+  },
   { section: "Overview", items: ["index"], shapes: "triangle>hex", tint: "verdigris" },
+  {
+    section: "Where this applies",
+    items: [
+      "applications/shared-rate-limit",
+      "applications/worker-fleet",
+      "applications/stock-before-deadline",
+      "applications/load-redistribution",
+    ],
+    shapes: "hex>diamond",
+    tint: "saffron",
+  },
   {
     section: "Guides",
     items: ["guides/getting-started", "guides/elastic-experiment", "guides/release", "guides/security-findings"],
@@ -57,6 +108,8 @@ export const DOC_NAV: { section: string; items: string[]; shapes: string; tint: 
       "concepts/component-counts",
       "concepts/benchmark-protocol",
       "concepts/network-equilibrium",
+      "concepts/network-fracture",
+      "concepts/exact-fracture",
       "concepts/exact-fracture-performance",
       "concepts/resource-use",
     ],
@@ -80,15 +133,45 @@ export const DOC_NAV: { section: string; items: string[]; shapes: string; tint: 
 /** Titles for the sidebar (the first heading, shortened where it is long). */
 export const DOC_TITLES: Record<string, string> = {
   index: "Overview",
+  "learn/01-what-samya-is": "1. What SAMYA is",
+  "learn/02-first-run": "2. Install and first run",
+  "learn/03-reading-a-result": "3. Reading a result",
+  "learn/04-first-capacity-question": "4. Your first capacity question",
+  "learn/05-several-routes": "5. Several routes",
+  "learn/06-logistics": "6. Moving things over time",
+  "learn/07-when-not-ok": "7. When the answer is not \"ok\"",
+  "learn/08-checking-a-seal": "8. Checking a seal yourself",
+  "learn/09-command-line": "9. The command line",
+  "learn/10-scripts-and-services": "10. From a script or a service",
+  "learn/11-where-next": "11. Where to go next",
+  "learn/glossary": "Glossary",
+  "learn/faq": "FAQ",
+  "learn/troubleshooting": "Troubleshooting",
+  "mechanics/01-a-rope-of-strands": "1. A rope made of strands",
+  "mechanics/02-first-fracture": "2. Your first fracture",
+  "mechanics/03-bundle-to-network": "3. From a bundle to a network",
+  "mechanics/04-solve-a-truss": "4. Solve a small truss",
+  "mechanics/05-network-fracture": "5. Break it: network fracture",
+  "mechanics/06-elastic-experiment": "6. The elastic experiment",
+  "mechanics/07-counting-pieces": "7. Counting pieces",
+  "mechanics/08-how-fast": "8. How fast, and when it is slower",
+  "mechanics/09-limits": "9. Limits and resource_limited",
+  "mechanics/glossary": "Mechanics words",
+  "applications/shared-rate-limit": "Sharing a rate-limited service",
+  "applications/worker-fleet": "A worker fleet with a concurrency limit",
+  "applications/stock-before-deadline": "Stock that must arrive by a deadline",
+  "applications/load-redistribution": "When one of several parallel supports fails",
   "adr/0001-rust-core": "ADR 0001: Rust core",
   "adr/0002-network-solver": "ADR 0002: network solver",
   "concepts/architecture": "Architecture",
   "concepts/benchmark-protocol": "Paired benchmark comparison",
   "concepts/component-counts": "Component counts",
+  "concepts/exact-fracture": "Exact fracture of a bundle",
   "concepts/exact-fracture-performance": "Exact fracture performance",
   "concepts/logistics": "Time-expanded logistics",
   "concepts/multi-route-allocation": "Several routes, shared resources",
   "concepts/network-equilibrium": "Network equilibrium and cascade",
+  "concepts/network-fracture": "Network fracture",
   "concepts/resource-use": "Resource use",
   "concepts/results-and-statuses": "Results and statuses",
   "guides/elastic-experiment": "Elastic data-space experiment",
@@ -202,20 +285,19 @@ export const NOT_DONE: { title: string; text: string }[] = [
 ];
 
 /**
- * Counted from the repository at 0.1.0 (commands run from the repository root):
+ * Counted from the repository (commands run from the repository root). tests/test_docs_site.py recounts each with
+ * the method stated here and fails when one is wrong, so the landing page stays true for every version.
  * - Acceptance criteria: data rows of the table in docs/traceability.md, every one with status "pass" and named
- *   tests = 41. `grep -cE '^\| [A-Z-]+ \| `[A-Z-]+-AC[0-9]+` \| pass \|' docs/traceability.md` gives 41, and
- *   conformance/acceptance.json lists the same 41 criteria.
- * - Golden vectors: entries of "vectors" in conformance/vectors.json = 15 (capacity C01–C09, fracture F01–F06).
+ *   tests: `grep -cE '^\| [A-Z-]+ \| `[A-Z-]+-AC[0-9]+` \| pass \|' docs/traceability.md`.
+ * - Golden vectors: entries of "vectors" in conformance/vectors.json (capacity C01–C09, fracture F01–F06).
  * - Public API functions: lower-case names in samya.__all__ (python/samya/__init__.py) that are top-level `def`s
- *   in python/samya/*.py = 16 (__version__ excluded).
+ *   in python/samya/*.py (__version__ excluded).
  * - Versioned record schemas: distinct `samya.<kind>` envelope names in crates/samya-core/src
- *   (`grep -rhoE '"samya\.[a-z-]+(/1)?"' crates/samya-core/src | sed 's#/1##' | sort -u | wc -l`) = 24; the same 24
- *   `samya.<kind>/1` names appear in docs/.
- * - CLI commands: subcommands registered in python/samya/cli.py (_COMMANDS, its update, _SINGLE and
- *   conformance-adapter) = 13, the same 13 listed in the README.
- * - Rust and Python tests: `#[test]` functions in crates/ (115, proptest blocks included) plus `def test_`
- *   functions in tests/ (169) = 284. Parametrized cases and the 41 Gherkin scenarios in acceptance/ are not counted.
+ *   (`grep -rhoE '"samya\.[a-z-]+(/1)?"' crates/samya-core/src | sed 's#/1##' | sort -u | wc -l`).
+ * - CLI commands: the subcommands `samya --help` lists, the same list as in the README.
+ * - Rust and Python tests: a floor. `#[test]` functions in crates/ (proptest blocks included) plus `def test_`
+ *   functions in tests/ were 119 + 203 = 322 on 2026-12-14 at 0.1.1; the test checks the count is at least the
+ *   value shown. Parametrized cases and the Gherkin scenarios in acceptance/ are not counted.
  */
 export const STATS: { label: string; value: string; tint: string }[] = [
   { label: "Acceptance criteria, each with passing named tests", value: "41", tint: "verdigris" },
@@ -223,7 +305,7 @@ export const STATS: { label: string; value: string; tint: string }[] = [
   { label: "Public API functions", value: "16", tint: "indigo" },
   { label: "Versioned record schemas", value: "24", tint: "saffron" },
   { label: "CLI commands", value: "13", tint: "graphite" },
-  { label: "Rust and Python test functions", value: "284", tint: "verdigris" },
+  { label: "Rust and Python test functions, at least", value: "320", tint: "verdigris" },
 ];
 
 /**

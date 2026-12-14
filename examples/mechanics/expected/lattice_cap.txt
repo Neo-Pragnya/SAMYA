@@ -1,0 +1,2 @@
+validation.domain /model
+the lattice would exceed 580400 bonds (about 2 GiB of working memory at 3700 bytes per bond)

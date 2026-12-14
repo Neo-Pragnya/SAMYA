@@ -1,0 +1,1 @@
+{"error": {"code": "validation.schema", "message": "expected `samya.outage-scenario/1`, found `samya.capacity-model/1`", "path": "/scenario/schema"}}

@@ -675,3 +675,78 @@ tr.sm-slower td {
     animation: none !important;
   }
 }
+
+/* ---------------------------------------------------------------- figures from docs/assets */
+/* Animated SVG figures and terminal walkthroughs draw their own card, so they sit on the page as they are.
+   Each is wrapped in a link to the full-size file (remark-doc-links): on a phone, tap to open and zoom. */
+.doc-article a:has(> img[src*="/docs/assets/"]) {
+  display: block;
+  margin: 1.4rem 0;
+  border-radius: 16px;
+}
+.doc-article img[src*="/docs/assets/"] {
+  display: block;
+  width: 100%;
+  border-radius: 16px;
+}
+.doc-article a:has(> img[src*="/docs/assets/"]):focus-visible {
+  outline: 3px solid var(--saffron);
+  outline-offset: 3px;
+}
+/* On a phone a 1000-px figure would shrink its 13-px text to 5 px: keep it at least 680 px wide and let the
+   reader swipe sideways (or tap to open it full size). */
+@media (max-width: 700px) {
+  .doc-article a:has(> img[src*="/docs/assets/"]) {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .doc-article img[src*="/docs/assets/"] {
+    width: 680px;
+    max-width: none;
+  }
+}
+:root[data-theme="dark"] .doc-article img[src*="/docs/assets/"] {
+  /* the cards are light; soften them a little on the dark page without changing their colours */
+  filter: brightness(0.94);
+}
+
+/* ---------------------------------------------------------------- diagram hover (diagram-fx) */
+svg.dfx {
+  --fx-hot: var(--saffron);
+  --fx-dim: 0.25;
+}
+
+/* explainers that wait for their slot (they stay here, finished, when JavaScript is off) */
+.explainer-pool {
+  margin-top: 2rem;
+}
+
+/* Landing page: "How it works, in one minute" and "Where to start". */
+.sm-minute-steps {
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1rem;
+}
+.sm-minute-steps li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.sm-minute-figure {
+  margin: 1.5rem 0 0;
+}
+.sm-minute-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 16px;
+}
+:root[data-theme="dark"] .sm-minute-figure img {
+  filter: brightness(0.92);
+}
+.sm-paths .feature strong {
+  font-size: 1.05rem;
+}

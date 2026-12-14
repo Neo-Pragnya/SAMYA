@@ -1,0 +1,6 @@
+{
+  "schema": "samya.load-scenario/1",
+  "scenario_id": "press-down",
+  "loads": [{"node": "T", "force": [0.0, -120.0], "unit": "N"}],
+  "tolerance": {"absolute_N": 1e-09, "relative": 1e-09, "reference_force_N": 100.0}
+}

@@ -1,0 +1,12 @@
+load 9 N: equilibrium
+  broke:     nothing
+  surviving: A, B, C
+  carried:   9 N
+load 9.6 N: equilibrium
+  broke:     A
+  surviving: B, C
+  carried:   48/5 N
+load 10.5 N: no_load_path
+  broke:     A then B then C
+  surviving: none
+  carried:   0 N

@@ -1,0 +1,15 @@
+inclusive (an edge joins when distance <= threshold):
+  threshold    0: 6 piece(s)  {p1} {p2} {p3} {p4} {p5} {p6}
+  threshold    1: 2 piece(s)  {p1,p2,p3} {p4,p5,p6}
+  threshold 3.99: 2 piece(s)  {p1,p2,p3} {p4,p5,p6}
+  threshold    4: 1 piece(s)  {p1,p2,p3,p4,p5,p6}
+strict (an edge joins when distance < threshold):
+  threshold    0: 6 piece(s)  {p1} {p2} {p3} {p4} {p5} {p6}
+  threshold    1: 6 piece(s)  {p1} {p2} {p3} {p4} {p5} {p6}
+  threshold 3.99: 2 piece(s)  {p1,p2,p3} {p4,p5,p6}
+  threshold    4: 2 piece(s)  {p1,p2,p3} {p4,p5,p6}
+levels (distance, pieces after it): [('0', 6), ('1', 2), ('4', 1)]
+merges (birth, death, how many): [('0', '1', 4), ('0', '4', 1)]
+pieces that never merge: 1
+topology_sha256: 72cfc11ef63bbe6e2a0f422d58024aa1c43313b9437ef7fa2eb98c81a6607b93
+with strengths added, same topology_sha256: True

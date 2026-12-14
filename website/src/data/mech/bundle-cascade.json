@@ -1,0 +1,1158 @@
+{
+  "id": "mech-bundle-cascade",
+  "title": "Step through a bundle cascade",
+  "intro": "Pick a load. Each step is one round of samya.solve_fracture on the three-strand rope: the forces every strand carries, measured before anything is removed, then who is removed.",
+  "source": "scripts/docs_figures/mech_bundle.py",
+  "scenarios": [
+    {
+      "id": "f9",
+      "label": "9 N",
+      "summary": "9 N: each strand carries exactly 3 N. A is exactly at its strength, and under the strict rule equality survives.",
+      "steps": [
+        {
+          "title": "Round 1",
+          "text": "The plate is held at 9 N. 3 strand(s) share it: A 3 N, B 3 N, C 3 N. No strand is over its strength, so nothing breaks: this is the final equilibrium.",
+          "bars": [
+            {
+              "label": "strand A",
+              "max": 3.0,
+              "segments": [
+                {
+                  "value": 3.0,
+                  "tone": "verdigris",
+                  "label": "force 3 N"
+                }
+              ],
+              "limit_label": "strength 3 N"
+            },
+            {
+              "label": "strand B",
+              "max": 5.0,
+              "segments": [
+                {
+                  "value": 3.0,
+                  "tone": "verdigris",
+                  "label": "force 3 N"
+                }
+              ],
+              "limit_label": "strength 5 N"
+            },
+            {
+              "label": "strand C",
+              "max": 8.0,
+              "segments": [
+                {
+                  "value": 3.0,
+                  "tone": "verdigris",
+                  "label": "force 3 N"
+                }
+              ],
+              "limit_label": "strength 8 N"
+            }
+          ],
+          "facts": [
+            [
+              "active",
+              "A, B, C"
+            ],
+            [
+              "extension_m",
+              "3/10"
+            ],
+            [
+              "reaction_N",
+              "9"
+            ],
+            [
+              "removed",
+              "[]"
+            ]
+          ],
+          "state": {
+            "round": 1,
+            "extension_m": "3/10",
+            "extension": 0.3,
+            "strands": [
+              {
+                "id": "A",
+                "force": "3",
+                "strength": "3",
+                "overloaded": false
+              },
+              {
+                "id": "B",
+                "force": "3",
+                "strength": "5",
+                "overloaded": false
+              },
+              {
+                "id": "C",
+                "force": "3",
+                "strength": "8",
+                "overloaded": false
+              }
+            ],
+            "gone": [],
+            "load": "9 N",
+            "mode": "force"
+          }
+        },
+        {
+          "title": "Result: equilibrium",
+          "text": "1 round(s), 1 equilibrium solve(s). The survivors carry 9 N.",
+          "facts": [
+            [
+              "state",
+              "equilibrium"
+            ],
+            [
+              "removed_batches",
+              "[]"
+            ],
+            [
+              "surviving",
+              "A, B, C"
+            ],
+            [
+              "reaction_N",
+              "9"
+            ],
+            [
+              "ledger",
+              "applied 9 N, carried 9 N, unmet 0 N"
+            ],
+            [
+              "result_sha256",
+              "7c0ffd02535ff3e9d793a9b2624a14c65fee8c87065520fd3f4785ed31f0c4f2"
+            ]
+          ],
+          "verdict": {
+            "text": "equilibrium",
+            "tone": "verdigris"
+          },
+          "state": {
+            "round": 0,
+            "final": "equilibrium",
+            "extension": 0.3,
+            "extension_m": "3/10",
+            "strands": [
+              {
+                "id": "A",
+                "force": "",
+                "strength": "3",
+                "overloaded": false
+              },
+              {
+                "id": "B",
+                "force": "",
+                "strength": "5",
+                "overloaded": false
+              },
+              {
+                "id": "C",
+                "force": "",
+                "strength": "8",
+                "overloaded": false
+              }
+            ],
+            "gone": [],
+            "load": "9 N",
+            "mode": "force"
+          }
+        }
+      ]
+    },
+    {
+      "id": "f9-6",
+      "label": "9.6 N",
+      "summary": "9.6 N: A breaks; B and C then carry 24/5 N each and hold.",
+      "steps": [
+        {
+          "title": "Round 1",
+          "text": "The plate is held at 48/5 N. 3 strand(s) share it: A 16/5 N, B 16/5 N, C 16/5 N. Over strength: A; removed: A.",
+          "bars": [
+            {
+              "label": "strand A",
+              "max": 3.0,
+              "segments": [
+                {
+                  "value": 3.2,
+                  "tone": "carmine",
+                  "label": "force 16/5 N"
+                }
+              ],
+              "limit_label": "strength 3 N"
+            },
+            {
+              "label": "strand B",
+              "max": 5.0,
+              "segments": [
+                {
+                  "value": 3.2,
+                  "tone": "verdigris",
+                  "label": "force 16/5 N"
+                }
+              ],
+              "limit_label": "strength 5 N"
+            },
+            {
+              "label": "strand C",
+              "max": 8.0,
+              "segments": [
+                {
+                  "value": 3.2,
+                  "tone": "verdigris",
+                  "label": "force 16/5 N"
+                }
+              ],
+              "limit_label": "strength 8 N"
+            }
+          ],
+          "facts": [
+            [
+              "active",
+              "A, B, C"
+            ],
+            [
+              "extension_m",
+              "8/25"
+            ],
+            [
+              "reaction_N",
+              "48/5"
+            ],
+            [
+              "removed",
+              "A"
+            ]
+          ],
+          "state": {
+            "round": 1,
+            "extension_m": "8/25",
+            "extension": 0.32,
+            "strands": [
+              {
+                "id": "A",
+                "force": "16/5",
+                "strength": "3",
+                "overloaded": true
+              },
+              {
+                "id": "B",
+                "force": "16/5",
+                "strength": "5",
+                "overloaded": false
+              },
+              {
+                "id": "C",
+                "force": "16/5",
+                "strength": "8",
+                "overloaded": false
+              }
+            ],
+            "gone": [],
+            "load": "48/5 N",
+            "mode": "force"
+          }
+        },
+        {
+          "title": "Round 2",
+          "text": "The plate is held at 48/5 N. 2 strand(s) share it: B 24/5 N, C 24/5 N. No strand is over its strength, so nothing breaks: this is the final equilibrium.",
+          "bars": [
+            {
+              "label": "strand B",
+              "max": 5.0,
+              "segments": [
+                {
+                  "value": 4.8,
+                  "tone": "verdigris",
+                  "label": "force 24/5 N"
+                }
+              ],
+              "limit_label": "strength 5 N"
+            },
+            {
+              "label": "strand C",
+              "max": 8.0,
+              "segments": [
+                {
+                  "value": 4.8,
+                  "tone": "verdigris",
+                  "label": "force 24/5 N"
+                }
+              ],
+              "limit_label": "strength 8 N"
+            }
+          ],
+          "facts": [
+            [
+              "active",
+              "B, C"
+            ],
+            [
+              "extension_m",
+              "12/25"
+            ],
+            [
+              "reaction_N",
+              "48/5"
+            ],
+            [
+              "removed",
+              "[]"
+            ]
+          ],
+          "state": {
+            "round": 2,
+            "extension_m": "12/25",
+            "extension": 0.48,
+            "strands": [
+              {
+                "id": "B",
+                "force": "24/5",
+                "strength": "5",
+                "overloaded": false
+              },
+              {
+                "id": "C",
+                "force": "24/5",
+                "strength": "8",
+                "overloaded": false
+              }
+            ],
+            "gone": [
+              "A"
+            ],
+            "load": "48/5 N",
+            "mode": "force"
+          }
+        },
+        {
+          "title": "Result: equilibrium",
+          "text": "2 round(s), 2 equilibrium solve(s). The survivors carry 48/5 N.",
+          "facts": [
+            [
+              "state",
+              "equilibrium"
+            ],
+            [
+              "removed_batches",
+              "A"
+            ],
+            [
+              "surviving",
+              "B, C"
+            ],
+            [
+              "reaction_N",
+              "48/5"
+            ],
+            [
+              "ledger",
+              "applied 48/5 N, carried 48/5 N, unmet 0 N"
+            ],
+            [
+              "result_sha256",
+              "690f755a55c694b352ce1b4401e5c3093f4efcb747b7ca8a59e2490ca2a3b51b"
+            ]
+          ],
+          "verdict": {
+            "text": "equilibrium",
+            "tone": "verdigris"
+          },
+          "state": {
+            "round": 0,
+            "final": "equilibrium",
+            "extension": 0.48,
+            "extension_m": "12/25",
+            "strands": [
+              {
+                "id": "B",
+                "force": "",
+                "strength": "5",
+                "overloaded": false
+              },
+              {
+                "id": "C",
+                "force": "",
+                "strength": "8",
+                "overloaded": false
+              }
+            ],
+            "gone": [
+              "A"
+            ],
+            "load": "48/5 N",
+            "mode": "force"
+          }
+        }
+      ]
+    },
+    {
+      "id": "f10-5",
+      "label": "10.5 N",
+      "summary": "10.5 N: A breaks, then B, then C. Each break hands more load to fewer strands.",
+      "steps": [
+        {
+          "title": "Round 1",
+          "text": "The plate is held at 21/2 N. 3 strand(s) share it: A 7/2 N, B 7/2 N, C 7/2 N. Over strength: A; removed: A.",
+          "bars": [
+            {
+              "label": "strand A",
+              "max": 3.0,
+              "segments": [
+                {
+                  "value": 3.5,
+                  "tone": "carmine",
+                  "label": "force 7/2 N"
+                }
+              ],
+              "limit_label": "strength 3 N"
+            },
+            {
+              "label": "strand B",
+              "max": 5.0,
+              "segments": [
+                {
+                  "value": 3.5,
+                  "tone": "verdigris",
+                  "label": "force 7/2 N"
+                }
+              ],
+              "limit_label": "strength 5 N"
+            },
+            {
+              "label": "strand C",
+              "max": 8.0,
+              "segments": [
+                {
+                  "value": 3.5,
+                  "tone": "verdigris",
+                  "label": "force 7/2 N"
+                }
+              ],
+              "limit_label": "strength 8 N"
+            }
+          ],
+          "facts": [
+            [
+              "active",
+              "A, B, C"
+            ],
+            [
+              "extension_m",
+              "7/20"
+            ],
+            [
+              "reaction_N",
+              "21/2"
+            ],
+            [
+              "removed",
+              "A"
+            ]
+          ],
+          "state": {
+            "round": 1,
+            "extension_m": "7/20",
+            "extension": 0.35,
+            "strands": [
+              {
+                "id": "A",
+                "force": "7/2",
+                "strength": "3",
+                "overloaded": true
+              },
+              {
+                "id": "B",
+                "force": "7/2",
+                "strength": "5",
+                "overloaded": false
+              },
+              {
+                "id": "C",
+                "force": "7/2",
+                "strength": "8",
+                "overloaded": false
+              }
+            ],
+            "gone": [],
+            "load": "21/2 N",
+            "mode": "force"
+          }
+        },
+        {
+          "title": "Round 2",
+          "text": "The plate is held at 21/2 N. 2 strand(s) share it: B 21/4 N, C 21/4 N. Over strength: B; removed: B.",
+          "bars": [
+            {
+              "label": "strand B",
+              "max": 5.0,
+              "segments": [
+                {
+                  "value": 5.25,
+                  "tone": "carmine",
+                  "label": "force 21/4 N"
+                }
+              ],
+              "limit_label": "strength 5 N"
+            },
+            {
+              "label": "strand C",
+              "max": 8.0,
+              "segments": [
+                {
+                  "value": 5.25,
+                  "tone": "verdigris",
+                  "label": "force 21/4 N"
+                }
+              ],
+              "limit_label": "strength 8 N"
+            }
+          ],
+          "facts": [
+            [
+              "active",
+              "B, C"
+            ],
+            [
+              "extension_m",
+              "21/40"
+            ],
+            [
+              "reaction_N",
+              "21/2"
+            ],
+            [
+              "removed",
+              "B"
+            ]
+          ],
+          "state": {
+            "round": 2,
+            "extension_m": "21/40",
+            "extension": 0.525,
+            "strands": [
+              {
+                "id": "B",
+                "force": "21/4",
+                "strength": "5",
+                "overloaded": true
+              },
+              {
+                "id": "C",
+                "force": "21/4",
+                "strength": "8",
+                "overloaded": false
+              }
+            ],
+            "gone": [
+              "A"
+            ],
+            "load": "21/2 N",
+            "mode": "force"
+          }
+        },
+        {
+          "title": "Round 3",
+          "text": "The plate is held at 21/2 N. 1 strand(s) share it: C 21/2 N. Over strength: C; removed: C.",
+          "bars": [
+            {
+              "label": "strand C",
+              "max": 8.0,
+              "segments": [
+                {
+                  "value": 10.5,
+                  "tone": "carmine",
+                  "label": "force 21/2 N"
+                }
+              ],
+              "limit_label": "strength 8 N"
+            }
+          ],
+          "facts": [
+            [
+              "active",
+              "C"
+            ],
+            [
+              "extension_m",
+              "21/20"
+            ],
+            [
+              "reaction_N",
+              "21/2"
+            ],
+            [
+              "removed",
+              "C"
+            ]
+          ],
+          "state": {
+            "round": 3,
+            "extension_m": "21/20",
+            "extension": 1.05,
+            "strands": [
+              {
+                "id": "C",
+                "force": "21/2",
+                "strength": "8",
+                "overloaded": true
+              }
+            ],
+            "gone": [
+              "A",
+              "B"
+            ],
+            "load": "21/2 N",
+            "mode": "force"
+          }
+        },
+        {
+          "title": "Result: no_load_path",
+          "text": "3 round(s), 3 equilibrium solve(s). Nothing is left to carry the load.",
+          "facts": [
+            [
+              "state",
+              "no_load_path"
+            ],
+            [
+              "removed_batches",
+              "A, B, C"
+            ],
+            [
+              "surviving",
+              "[]"
+            ],
+            [
+              "reaction_N",
+              "0"
+            ],
+            [
+              "ledger",
+              "applied 21/2 N, carried 0 N, unmet 21/2 N"
+            ],
+            [
+              "result_sha256",
+              "2aad80462425ce17417b3999487267ca001a7251066e9ed75992551f7deff83e"
+            ]
+          ],
+          "verdict": {
+            "text": "no_load_path",
+            "tone": "carmine"
+          },
+          "state": {
+            "round": 0,
+            "final": "no_load_path",
+            "extension": 1.05,
+            "extension_m": "21/20",
+            "strands": [],
+            "gone": [
+              "A",
+              "B",
+              "C"
+            ],
+            "load": "21/2 N",
+            "mode": "force"
+          }
+        }
+      ]
+    },
+    {
+      "id": "x0-35",
+      "label": "0.35 m held",
+      "summary": "The plate is held at 0.35 m of stretch instead of a fixed load. A breaks, but B and C keep their own 7/2 N: the support reaction drops instead.",
+      "steps": [
+        {
+          "title": "Round 1",
+          "text": "The plate is held at 7/20 m of stretch. 3 strand(s) share it: A 7/2 N, B 7/2 N, C 7/2 N. Over strength: A; removed: A.",
+          "bars": [
+            {
+              "label": "strand A",
+              "max": 3.0,
+              "segments": [
+                {
+                  "value": 3.5,
+                  "tone": "carmine",
+                  "label": "force 7/2 N"
+                }
+              ],
+              "limit_label": "strength 3 N"
+            },
+            {
+              "label": "strand B",
+              "max": 5.0,
+              "segments": [
+                {
+                  "value": 3.5,
+                  "tone": "verdigris",
+                  "label": "force 7/2 N"
+                }
+              ],
+              "limit_label": "strength 5 N"
+            },
+            {
+              "label": "strand C",
+              "max": 8.0,
+              "segments": [
+                {
+                  "value": 3.5,
+                  "tone": "verdigris",
+                  "label": "force 7/2 N"
+                }
+              ],
+              "limit_label": "strength 8 N"
+            }
+          ],
+          "facts": [
+            [
+              "active",
+              "A, B, C"
+            ],
+            [
+              "extension_m",
+              "7/20"
+            ],
+            [
+              "reaction_N",
+              "21/2"
+            ],
+            [
+              "removed",
+              "A"
+            ]
+          ],
+          "state": {
+            "round": 1,
+            "extension_m": "7/20",
+            "extension": 0.35,
+            "strands": [
+              {
+                "id": "A",
+                "force": "7/2",
+                "strength": "3",
+                "overloaded": true
+              },
+              {
+                "id": "B",
+                "force": "7/2",
+                "strength": "5",
+                "overloaded": false
+              },
+              {
+                "id": "C",
+                "force": "7/2",
+                "strength": "8",
+                "overloaded": false
+              }
+            ],
+            "gone": [],
+            "load": "7/20 m",
+            "mode": "extension"
+          }
+        },
+        {
+          "title": "Round 2",
+          "text": "The plate is held at 7/20 m of stretch. 2 strand(s) share it: B 7/2 N, C 7/2 N. No strand is over its strength, so nothing breaks: this is the final equilibrium.",
+          "bars": [
+            {
+              "label": "strand B",
+              "max": 5.0,
+              "segments": [
+                {
+                  "value": 3.5,
+                  "tone": "verdigris",
+                  "label": "force 7/2 N"
+                }
+              ],
+              "limit_label": "strength 5 N"
+            },
+            {
+              "label": "strand C",
+              "max": 8.0,
+              "segments": [
+                {
+                  "value": 3.5,
+                  "tone": "verdigris",
+                  "label": "force 7/2 N"
+                }
+              ],
+              "limit_label": "strength 8 N"
+            }
+          ],
+          "facts": [
+            [
+              "active",
+              "B, C"
+            ],
+            [
+              "extension_m",
+              "7/20"
+            ],
+            [
+              "reaction_N",
+              "7"
+            ],
+            [
+              "removed",
+              "[]"
+            ]
+          ],
+          "state": {
+            "round": 2,
+            "extension_m": "7/20",
+            "extension": 0.35,
+            "strands": [
+              {
+                "id": "B",
+                "force": "7/2",
+                "strength": "5",
+                "overloaded": false
+              },
+              {
+                "id": "C",
+                "force": "7/2",
+                "strength": "8",
+                "overloaded": false
+              }
+            ],
+            "gone": [
+              "A"
+            ],
+            "load": "7/20 m",
+            "mode": "extension"
+          }
+        },
+        {
+          "title": "Result: equilibrium",
+          "text": "2 round(s), 2 equilibrium solve(s). The survivors carry 7 N.",
+          "facts": [
+            [
+              "state",
+              "equilibrium"
+            ],
+            [
+              "removed_batches",
+              "A"
+            ],
+            [
+              "surviving",
+              "B, C"
+            ],
+            [
+              "reaction_N",
+              "7"
+            ],
+            [
+              "ledger",
+              "reaction 21/2 N at first, 7 N at the end"
+            ],
+            [
+              "result_sha256",
+              "1bcd6a1d9c21b91112b7b25212689041131f61532f9e2791540b2ffb7a9f41e0"
+            ]
+          ],
+          "verdict": {
+            "text": "equilibrium",
+            "tone": "verdigris"
+          },
+          "state": {
+            "round": 0,
+            "final": "equilibrium",
+            "extension": 0.35,
+            "extension_m": "7/20",
+            "strands": [
+              {
+                "id": "B",
+                "force": "",
+                "strength": "5",
+                "overloaded": false
+              },
+              {
+                "id": "C",
+                "force": "",
+                "strength": "8",
+                "overloaded": false
+              }
+            ],
+            "gone": [
+              "A"
+            ],
+            "load": "7/20 m",
+            "mode": "extension"
+          }
+        }
+      ]
+    },
+    {
+      "id": "seq",
+      "label": "3, 3, 8 N one at a time",
+      "summary": "Strengths 3, 3 and 8 N at 9.6 N, sequential protocol: only the most overloaded strand (ties: the smallest ID) is removed per round, then the rest is re-solved.",
+      "steps": [
+        {
+          "title": "Round 1",
+          "text": "The plate is held at 48/5 N. 3 strand(s) share it: A 16/5 N, B 16/5 N, C 16/5 N. Over strength: A, B; removed: A.",
+          "bars": [
+            {
+              "label": "strand A",
+              "max": 3.0,
+              "segments": [
+                {
+                  "value": 3.2,
+                  "tone": "carmine",
+                  "label": "force 16/5 N"
+                }
+              ],
+              "limit_label": "strength 3 N"
+            },
+            {
+              "label": "strand B",
+              "max": 3.0,
+              "segments": [
+                {
+                  "value": 3.2,
+                  "tone": "carmine",
+                  "label": "force 16/5 N"
+                }
+              ],
+              "limit_label": "strength 3 N"
+            },
+            {
+              "label": "strand C",
+              "max": 8.0,
+              "segments": [
+                {
+                  "value": 3.2,
+                  "tone": "verdigris",
+                  "label": "force 16/5 N"
+                }
+              ],
+              "limit_label": "strength 8 N"
+            }
+          ],
+          "facts": [
+            [
+              "active",
+              "A, B, C"
+            ],
+            [
+              "extension_m",
+              "8/25"
+            ],
+            [
+              "reaction_N",
+              "48/5"
+            ],
+            [
+              "removed",
+              "A"
+            ]
+          ],
+          "state": {
+            "round": 1,
+            "extension_m": "8/25",
+            "extension": 0.32,
+            "strands": [
+              {
+                "id": "A",
+                "force": "16/5",
+                "strength": "3",
+                "overloaded": true
+              },
+              {
+                "id": "B",
+                "force": "16/5",
+                "strength": "3",
+                "overloaded": true
+              },
+              {
+                "id": "C",
+                "force": "16/5",
+                "strength": "8",
+                "overloaded": false
+              }
+            ],
+            "gone": [],
+            "load": "48/5 N",
+            "mode": "force"
+          }
+        },
+        {
+          "title": "Round 2",
+          "text": "The plate is held at 48/5 N. 2 strand(s) share it: B 24/5 N, C 24/5 N. Over strength: B; removed: B.",
+          "bars": [
+            {
+              "label": "strand B",
+              "max": 3.0,
+              "segments": [
+                {
+                  "value": 4.8,
+                  "tone": "carmine",
+                  "label": "force 24/5 N"
+                }
+              ],
+              "limit_label": "strength 3 N"
+            },
+            {
+              "label": "strand C",
+              "max": 8.0,
+              "segments": [
+                {
+                  "value": 4.8,
+                  "tone": "verdigris",
+                  "label": "force 24/5 N"
+                }
+              ],
+              "limit_label": "strength 8 N"
+            }
+          ],
+          "facts": [
+            [
+              "active",
+              "B, C"
+            ],
+            [
+              "extension_m",
+              "12/25"
+            ],
+            [
+              "reaction_N",
+              "48/5"
+            ],
+            [
+              "removed",
+              "B"
+            ]
+          ],
+          "state": {
+            "round": 2,
+            "extension_m": "12/25",
+            "extension": 0.48,
+            "strands": [
+              {
+                "id": "B",
+                "force": "24/5",
+                "strength": "3",
+                "overloaded": true
+              },
+              {
+                "id": "C",
+                "force": "24/5",
+                "strength": "8",
+                "overloaded": false
+              }
+            ],
+            "gone": [
+              "A"
+            ],
+            "load": "48/5 N",
+            "mode": "force"
+          }
+        },
+        {
+          "title": "Round 3",
+          "text": "The plate is held at 48/5 N. 1 strand(s) share it: C 48/5 N. Over strength: C; removed: C.",
+          "bars": [
+            {
+              "label": "strand C",
+              "max": 8.0,
+              "segments": [
+                {
+                  "value": 9.6,
+                  "tone": "carmine",
+                  "label": "force 48/5 N"
+                }
+              ],
+              "limit_label": "strength 8 N"
+            }
+          ],
+          "facts": [
+            [
+              "active",
+              "C"
+            ],
+            [
+              "extension_m",
+              "24/25"
+            ],
+            [
+              "reaction_N",
+              "48/5"
+            ],
+            [
+              "removed",
+              "C"
+            ]
+          ],
+          "state": {
+            "round": 3,
+            "extension_m": "24/25",
+            "extension": 0.96,
+            "strands": [
+              {
+                "id": "C",
+                "force": "48/5",
+                "strength": "8",
+                "overloaded": true
+              }
+            ],
+            "gone": [
+              "A",
+              "B"
+            ],
+            "load": "48/5 N",
+            "mode": "force"
+          }
+        },
+        {
+          "title": "Result: no_load_path",
+          "text": "3 round(s), 3 equilibrium solve(s). Nothing is left to carry the load.",
+          "facts": [
+            [
+              "state",
+              "no_load_path"
+            ],
+            [
+              "removed_batches",
+              "A, B, C"
+            ],
+            [
+              "surviving",
+              "[]"
+            ],
+            [
+              "reaction_N",
+              "0"
+            ],
+            [
+              "ledger",
+              "applied 48/5 N, carried 0 N, unmet 48/5 N"
+            ],
+            [
+              "result_sha256",
+              "c7266175867dcd28537223d668c44a4e7067802748b934a3046da68fc2ff97e5"
+            ]
+          ],
+          "verdict": {
+            "text": "no_load_path",
+            "tone": "carmine"
+          },
+          "state": {
+            "round": 0,
+            "final": "no_load_path",
+            "extension": 0.96,
+            "extension_m": "24/25",
+            "strands": [],
+            "gone": [
+              "A",
+              "B",
+              "C"
+            ],
+            "load": "48/5 N",
+            "mode": "force"
+          }
+        }
+      ]
+    }
+  ]
+}
