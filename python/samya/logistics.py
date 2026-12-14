@@ -158,6 +158,9 @@ class ShipmentScenario:
     as_of: str | None = None
     model_sha256: str | None = None
     schema: str = SHIPMENT_SCENARIO_SCHEMA
+    #: Arcs the flow solves' shortest-path searches may examine (``None``: the core's default, 10^8). Past
+    #: it the result is ``resource_limited`` with bounds.
+    max_flow_work: int | None = None
 
     def to_dict(self) -> dict[str, Any]:
         out: dict[str, Any] = {
@@ -169,7 +172,7 @@ class ShipmentScenario:
         }
         if self.tie_order is not None:
             out["tie_order"] = list(self.tie_order)
-        for key in ("as_of", "model_sha256"):
+        for key in ("as_of", "model_sha256", "max_flow_work"):
             value = getattr(self, key)
             if value is not None:
                 out[key] = value
