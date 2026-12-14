@@ -10,6 +10,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 from fractions import Fraction
+from itertools import accumulate
 from typing import Any, ParamSpec, TypeVar
 
 from samya.errors import SamyaError, ValidationError
@@ -73,20 +74,24 @@ def _no_constant(name: str) -> Any:
 
 
 _MAX_DEPTH = 128
-_DROP_REST = bytes(i for i in range(256) if i not in b'[]{}"\\')
-_JSON_STRING = re.compile(rb'"(?:[^"\\]|\\.)*"')
+_DROP_REST = bytes(i for i in range(256) if i not in b"[]{}")
+_STEPS = bytes.maketrans(b"[{]}", b"\x02\x02\x00\x00")
+_JSON_STRING = re.compile(rb'"[^"\\]*(?:\\.[^"\\]*)*"')
 
 
 def _too_deep(text: str) -> bool:
-    """Whether well-formed JSON text nests arrays and objects more than ``_MAX_DEPTH`` deep. Everything but
-    brackets, quotes and backslashes is dropped first, then the strings, then innermost empty pairs once per
-    level, so an ordinary document takes a few passes over a short string."""
-    brackets = _JSON_STRING.sub(b"", text.encode("utf-8").translate(None, _DROP_REST))
-    for _ in range(_MAX_DEPTH):
-        if not brackets:
-            return False
-        brackets = brackets.replace(b"[]", b"").replace(b"{}", b"")
-    return bool(brackets)
+    """Whether well-formed JSON text nests arrays and objects more than ``_MAX_DEPTH`` deep. Only structure
+    counts: the strings are removed first, whole and with their escapes, then every character but brackets and
+    braces; the depth is the deepest running count of opened minus closed ones.
+
+    Before 0.1.2 the characters were dropped before the strings, which broke escapes such as ``\\u00e9`` apart
+    and refused valid documents, and innermost pairs were removed ``[]`` then ``{}`` once per pass, so a document
+    alternating arrays and objects lost two levels per pass and could nest up to 256 deep unnoticed."""
+    brackets = _JSON_STRING.sub(b"", text.encode("utf-8")).translate(None, _DROP_REST)
+    if len(brackets) <= 2 * _MAX_DEPTH:  # too few brackets to nest past the limit
+        return False
+    steps = brackets.translate(_STEPS)  # an opening bracket is 2, a closing one 0
+    return max(accumulate(step - 1 for step in steps), default=0) > _MAX_DEPTH
 
 
 def loads_strict(data: str | bytes) -> Any:

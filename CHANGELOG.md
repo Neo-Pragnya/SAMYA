@@ -22,6 +22,16 @@ same input; `input_sha256` and the other input digests do not.
   `samya lattice`, `elastic`, `elastic-display`, `members` and `compare` gain less: the core still builds those
   results as a JSON tree (`samya lattice` printing 104 MB: 1.99 GB before, 1.49 GB after). Measurements:
   `docs/concepts/resource-use.md`.
+- **The command line and the conformance adapter read strings with escapes.** Before: their nesting check counted
+  characters inside strings, so valid input whose strings held an escape (`\t`, `\n`, `\"`, `\\`, `\uXXXX`, such
+  as a `model_id` of "café" written by `json.dumps`) could be refused with `validation.invalid_json`, "nested more
+  than 128 deep". A string holding `[` or `{` could also count as depth. After: strings are set aside first and
+  only arrays and objects count, so that input reaches the core and is answered for what it is. The check also
+  undercounted documents that alternate arrays and objects, by two levels per pass: a document 200 levels deep got
+  past it and was refused by the core's parser with a different message ("recursion limit exceeded"). Now every
+  level counts, and every document deeper than 128 levels gets "nested more than 128 deep". The Python API never
+  used this check: it writes the request with `json.dumps` and hands the text to the core, whose parser counts
+  arrays and objects only.
 
 ### Changed
 
