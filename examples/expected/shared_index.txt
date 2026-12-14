@@ -1,0 +1,4 @@
+status: partial, recovered 6, unmet 24
+limited by: shared_resource 'index', 6 available
+status: partial, recovered 15, unmet 15
+limited by: route_capacity 'mirror', 15 available

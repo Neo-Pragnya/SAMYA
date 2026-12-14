@@ -1,0 +1,12 @@
+negative capacity
+  code:    validation.negative_quantity
+  path:    /model/routes/0/capacity
+  message: must be a nonnegative integer, found -50
+units differ
+  code:    validation.units
+  path:    /scenario/unit
+  message: demand is in `reads/min` but the model is in `reads/s`; convert before allocating
+fallback route not in the model
+  code:    validation.unknown_reference
+  path:    /scenario/fallback_routes/0
+  message: fallback route `mirror` is not in the model

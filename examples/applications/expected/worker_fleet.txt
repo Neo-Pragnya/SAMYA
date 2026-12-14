@@ -1,0 +1,10 @@
+status: partial (optimum)
+recovered 65, unmet 25 jobs/min
+  east: spare 50, takes 50
+  west: spare 30, takes 15
+  db: 240 of 240 connections*s per min used, binding True
+    a job on east holds 3 s, so it uses 3 slot-seconds
+    a job on west holds 6 s, so it uses 6 slot-seconds
+assumes: concurrency resource `db`: a request holds `amount` slots for occupancy_s seconds with no stalls; capacity is slots times the unit period
+occupancy unknown: unknown, missing ['routes/west/uses/db/occupancy_s']
+  recovered between 50 and 80

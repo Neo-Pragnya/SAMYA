@@ -1,0 +1,13 @@
+status: partial (optimum)
+on time: 40 (the store asked for 60); supply 65
+unmet by cutoff: 25; cost 90 eur
+  shuttle: 0
+  truck-a: 30
+  truck-b: 0
+  van-b: 10
+  a-stock: dispatched 30, held at origin 10
+  b-stock: dispatched 10, held at origin 15
+  truck-b arrives 900 s late
+limited by: arc 'truck-a' (capacity 30)
+limited by: arc 'van-b' (capacity 10)
+order of 35: partial, on time 35, unmet by cutoff 30, cost 75

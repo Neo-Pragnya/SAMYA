@@ -1,0 +1,3 @@
+{"ok": true, "status": "partial", "recovered": 15, "unmet": 15, "action": "move what fits, shed or queue the rest", "result_sha256": "5568ea7294032fd79accf37e1a71e45c00b40ac6f7f2e6f5233843997dd324bc"}
+{"ok": true, "status": "unknown", "recovered": null, "unmet": null, "action": "measure the missing inputs, then ask again", "result_sha256": "1103796c346b0a1d9a89fbf76047425c36aef5f6ccb73de6471280fc6140f6ec"}
+{"ok": false, "code": "validation.negative_quantity", "path": "/model/routes/0/capacity"}
