@@ -23,7 +23,8 @@
 //!
 //! Unknown measurements: the optimum is monotone in every input (more spare or headroom never lowers it; a larger
 //! coefficient never raises it). The solver evaluates a pessimistic instance (unknown capacity and headroom 0,
-//! unknown coefficients and on-time checks exclude the route) and an optimistic one (unknown limits removed).
+//! unknown coefficients and on-time checks exclude the route) and an optimistic one (unknown limits removed; an
+//! unknown `used` counts as 0, so a route's spare stays within its known capacity).
 //! Missing measurements are decided before bounds, as on the single-route path: when the pessimistic allocation
 //! meets the whole demand, the unknowns cannot change the answer, the pessimistic allocation is returned (it is
 //! feasible whatever the unknown values are) and the unknowns are listed as unresolved. Otherwise the result is
@@ -637,6 +638,8 @@ struct RouteView {
     eligible: bool,
     timeliness: Timeliness,
     spare: Option<u64>,
+    /// The known capacity, kept when `used` is unknown: `used` is a count, so the spare is at most this.
+    capacity: Option<u64>,
     cost: Option<u64>,
     incidences: Vec<Incidence>,
     /// Eligible and not excluded by a known deadline check.
@@ -731,6 +734,7 @@ fn views(model: &CapacityModel, scenario: &OutageScenario) -> (Vec<RouteView>, V
                 eligible,
                 timeliness,
                 spare,
+                capacity: route.capacity.value,
                 cost: route.cost,
                 incidences,
                 active: eligible && !excluded,
@@ -786,7 +790,7 @@ fn problem(
         let mut cap = match (r.spare, mode) {
             (Some(s), _) => s.min(demand),
             (None, Mode::Pessimistic) => 0,
-            (None, Mode::Optimistic) => demand,
+            (None, Mode::Optimistic) => r.capacity.map_or(demand, |c| c.min(demand)),
         };
         if mode == Mode::Pessimistic
             && (r.timeliness == Timeliness::Unknown

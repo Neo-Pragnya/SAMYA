@@ -405,3 +405,73 @@ def test_costed_search_that_grows_with_demand_stops_at_its_node_budget() -> None
         assert r.search.exhausted and r.search.nodes == 10**6 + 1
         assert r.bounds.recovered_at_least == r.bounds.recovered_at_most == demand
     assert solve(10**5, budget=1000).status is AllocationStatus.RESOURCE_LIMITED
+
+
+def test_unknown_used_keeps_the_known_capacity_in_the_upper_bound() -> None:
+    """Review #21: ``used`` is a count, so a route's spare is at most its known capacity even when ``used`` is
+    unknown. Two routes of capacity 5 and 3 cannot recover more than 8 of a demand of 20."""
+    model = samya.CapacityModel(
+        model_id="m", unit="r", routes=(Route("a", 5, None), Route("b", 3, 0))
+    )
+    scenario = samya.OutageScenario("s", 20, "r", ("a", "b"), {"a": True, "b": True})
+    r = samya.allocate_capacity(model, scenario)
+    assert r.status is AllocationStatus.UNKNOWN
+    assert r.bounds == samya.Bounds(recovered_at_least=3, recovered_at_most=8)
+
+
+_UNKNOWN = st.one_of(st.none(), st.integers(0, 5))
+
+
+@settings(max_examples=150, deadline=None)
+@given(
+    st.integers(0, 10),
+    st.lists(st.tuples(_UNKNOWN, _UNKNOWN, st.integers(0, 2)), min_size=2, max_size=3),
+    st.lists(st.tuples(_UNKNOWN, st.lists(st.integers(0, 2), min_size=3, max_size=3)), max_size=2),
+)
+def test_bounds_with_unknown_inputs_bracket_every_completion(
+    demand: int,
+    routes: list[tuple[int | None, int | None, int]],
+    rows: list[tuple[int | None, list[int]]],
+) -> None:
+    """Review #21, property: ``recovered_at_least`` is the optimum with every unknown at its least (capacity 0,
+    used unbounded, headroom 0) and ``recovered_at_most`` the optimum with every unknown at its most (capacity
+    unbounded, used 0, headroom unbounded), each by brute force: so the bounds bracket the optimum of every
+    completion of the unknowns, and neither is looser than it must be."""
+    n = len(routes)
+    ids = [f"r{i}" for i in range(n)]
+    model = samya.CapacityModel(
+        "random",
+        "r",
+        tuple(
+            Route(
+                ids[i],
+                cap,
+                used,
+                uses=tuple(Use(f"j{k}", c[i]) for k, (_, c) in enumerate(rows) if c[i] > 0),
+                cost=cost,
+            )
+            for i, (cap, used, cost) in enumerate(routes)
+        ),
+        tuple(Resource(f"j{k}", h) for k, (h, _) in enumerate(rows)),
+        cost_unit="usd",
+    )
+    scenario = samya.OutageScenario("s", demand, "r", tuple(ids), dict.fromkeys(ids, True))
+    r = samya.allocate_capacity(model, scenario)
+
+    def optimum(most: bool) -> int:
+        spares = []
+        for cap, used, _ in routes:
+            if cap is None:
+                spares.append(demand if most else 0)
+            elif used is None:
+                spares.append(cap if most else 0)
+            else:
+                spares.append(max(0, cap - used))
+        limits = [((10 * demand + 10 if most else 0) if h is None else h, c[:n]) for h, c in rows]
+        return sum(_brute(demand, spares, [c for _, _, c in routes], limits))
+
+    low, high = optimum(False), optimum(True)
+    if r.status is AllocationStatus.UNKNOWN:
+        assert r.bounds == samya.Bounds(low, high)
+    else:
+        assert r.recovered == low == high or (r.recovered == low == demand)
