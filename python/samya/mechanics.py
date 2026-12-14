@@ -23,6 +23,7 @@ from samya._common import (
     converted,
     document_reader,
     encode_json,
+    enum_value,
     exact_to_json,
     fraction_or_none,
     parse_fraction,
@@ -153,7 +154,7 @@ class Member:
     def to_dict(self) -> dict[str, Any]:
         out: dict[str, Any] = {
             "id": self.id,
-            "law": self.law.value,
+            "law": enum_value(MemberLaw, self.law, "/model/members"),
             "stiffness": exact_to_json(self.stiffness),
         }
         if self.strength is not None:
@@ -212,7 +213,7 @@ class ElasticModel:
             "schema": self.schema,
             "model_id": self.model_id,
             "units": self.units.to_dict(),
-            "topology": self.topology.value,
+            "topology": enum_value(Topology, self.topology, "/model/topology"),
             "members": [m.to_dict() for m in self.members],
         }
         if self.topology is Topology.NETWORK:
@@ -268,7 +269,11 @@ class Control:
         return "N" if self.mode is ControlMode.FORCE else "m"
 
     def to_dict(self) -> dict[str, Any]:
-        return {"mode": self.mode.value, "value": exact_to_json(self.value), "unit": self.unit}
+        return {
+            "mode": enum_value(ControlMode, self.mode, "/scenario/control/mode"),
+            "value": exact_to_json(self.value),
+            "unit": self.unit,
+        }
 
 
 @dataclass(frozen=True)
@@ -321,9 +326,11 @@ class LoadScenario:
         if self.control is not None:
             out["control"] = self.control.to_dict()
         if self.protocol is not None:
-            out["protocol"] = self.protocol.value
+            out["protocol"] = enum_value(Protocol, self.protocol, "/scenario/protocol")
         if self.overload_rule is not None:
-            out["overload_rule"] = self.overload_rule.value
+            out["overload_rule"] = enum_value(
+                OverloadRule, self.overload_rule, "/scenario/overload_rule"
+            )
         budget = {
             key: value
             for key, value in (
@@ -336,7 +343,7 @@ class LoadScenario:
         if budget:
             out["budget"] = budget
         if self.record is not None:
-            out["record"] = self.record.value
+            out["record"] = enum_value(Record, self.record, "/scenario/record")
         if self.loads:
             out["loads"] = [
                 {"node": ld.node, "force": list(ld.force), "unit": "N"} for ld in self.loads

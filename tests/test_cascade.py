@@ -5,6 +5,7 @@ from __future__ import annotations
 import random
 from fractions import Fraction
 
+import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
@@ -108,3 +109,33 @@ def test_protocols_reach_the_same_survivors(members: list[tuple[int, int]], load
     )
     assert batch.surviving == seq.surviving
     assert batch.state == seq.state
+
+
+def test_enum_fields_given_as_their_text_are_read_and_wrong_text_is_a_validation_error() -> None:
+    """Enum fields are ``StrEnum``: their wire text (``record="events"``) works like the member when the scenario
+    is written or solved, and an unknown text raises ``ValidationError`` (in 0.1.0 ``to_dict()`` raised a bare
+    ``AttributeError``)."""
+    import dataclasses
+
+    from samya.errors import ValidationError
+
+    as_text = dataclasses.replace(
+        load(Control.force("10.5")),
+        record="events",  # type: ignore[arg-type]
+        protocol="batch",  # type: ignore[arg-type]
+        overload_rule="strict",  # type: ignore[arg-type]
+    )
+    as_enum = dataclasses.replace(
+        load(Control.force("10.5")),
+        record=samya.Record.EVENTS,
+        protocol=samya.Protocol.BATCH,
+        overload_rule=samya.OverloadRule.STRICT,
+    )
+    assert as_text.to_dict() == as_enum.to_dict()
+    assert samya.solve_fracture(three_cables(), as_text) == samya.solve_fracture(
+        three_cables(), as_enum
+    )
+    bad = dataclasses.replace(load(Control.force("10.5")), record="every-round")  # type: ignore[arg-type]
+    with pytest.raises(ValidationError) as exc:
+        bad.to_dict()
+    assert (exc.value.code, exc.value.path) == ("validation.field", "/scenario/record")

@@ -122,6 +122,11 @@ and existing tests pass unchanged, except the deliberate changes listed under Ch
   does `run_result_sha256` in a display of it; `run_id` does not). Runs saved by 0.1.0 still verify (the canonical writer is unchanged), and no golden
   vector holds a float. Other float fields can still be `-0.0` where arithmetic gives it (for example the
   reaction at an unloaded support); it equals 0.
+- **Exact-engine enum fields written as text.** `LoadScenario(record="events")` (and a text `protocol`,
+  `overload_rule`, control `mode`, member `law` or model `topology`) raised a bare `AttributeError` from
+  `to_dict()`; solving already raised `ValidationError` in 0.1.1. These fields now accept their wire text like
+  the enum member, as the network classes already did, and an unknown text raises `ValidationError`
+  (`validation.field`, path such as `/scenario/record`), as `docs/reference/python-api.md` states.
 - **Release downloads.** The release workflows downloaded every artifact of the run into `dist/`, acceptance
   and scan reports included. They now download only the `wheels-*` artifacts.
 
