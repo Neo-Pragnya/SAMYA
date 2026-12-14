@@ -377,3 +377,29 @@ def test_budget_exhausted_with_an_unknown_that_could_matter_lists_it_as_missing(
     assert r.recovered is not None and r.recovered < 20
     assert [m.input for m in r.missing_inputs] == ["routes/r0/capacity"]
     assert r.to_dict()["unresolved_inputs"] == []
+
+
+def test_costed_search_that_grows_with_demand_stops_at_its_node_budget() -> None:
+    """Review #15: with costs the search takes about 2 x demand nodes; it is bounded by ``max_search_nodes``
+    (default 10^6) and ends ``resource_limited`` with the incumbent and its bounds, never a long run."""
+
+    def solve(demand: int, budget: int | None = None) -> samya.AllocationResult:
+        model = samya.CapacityModel(
+            model_id="m",
+            unit="r",
+            cost_unit="USD",
+            routes=(Route("b", demand, 0, cost=2), Route("c", demand, 0, cost=1)),
+        )
+        scenario = samya.OutageScenario(
+            "s", demand, "r", ("b", "c"), {"b": True, "c": True}, max_search_nodes=budget
+        )
+        return samya.allocate_capacity(model, scenario)
+
+    small = solve(1000)
+    assert (small.status, small.search.nodes) == (AllocationStatus.COMPLETE, 2002)
+    for demand in (10**6, 2**40):
+        r = solve(demand)
+        assert r.status is AllocationStatus.RESOURCE_LIMITED
+        assert r.search.exhausted and r.search.nodes == 10**6 + 1
+        assert r.bounds.recovered_at_least == r.bounds.recovered_at_most == demand
+    assert solve(10**5, budget=1000).status is AllocationStatus.RESOURCE_LIMITED
