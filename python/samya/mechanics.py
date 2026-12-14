@@ -292,8 +292,9 @@ class Tolerance:
 
 @dataclass(frozen=True)
 class LoadScenario:
-    """A frozen load case. Fracture uses ``control``/``protocol``/``overload_rule``/``max_equilibrium_solves``;
-    member evaluation uses ``loads`` and ``tolerance``."""
+    """A frozen load case. Fracture uses ``control``/``protocol``/``overload_rule``/``max_equilibrium_solves``
+    and the digit budgets ``max_denominator_digits``/``max_scaled_digits`` (``None``: the core's defaults,
+    20,000 and 10^8); member evaluation uses ``loads`` and ``tolerance``."""
 
     scenario_id: str
     control: Control | None = None
@@ -305,6 +306,8 @@ class LoadScenario:
     tolerance: Tolerance | None = None
     model_sha256: str | None = None
     schema: str = LOAD_SCENARIO_SCHEMA
+    max_denominator_digits: int | None = None
+    max_scaled_digits: int | None = None
 
     def to_dict(self) -> dict[str, Any]:
         out: dict[str, Any] = {"schema": self.schema, "scenario_id": self.scenario_id}
@@ -316,8 +319,17 @@ class LoadScenario:
             out["protocol"] = self.protocol.value
         if self.overload_rule is not None:
             out["overload_rule"] = self.overload_rule.value
-        if self.max_equilibrium_solves is not None:
-            out["budget"] = {"max_equilibrium_solves": self.max_equilibrium_solves}
+        budget = {
+            key: value
+            for key, value in (
+                ("max_equilibrium_solves", self.max_equilibrium_solves),
+                ("max_denominator_digits", self.max_denominator_digits),
+                ("max_scaled_digits", self.max_scaled_digits),
+            )
+            if value is not None
+        }
+        if budget:
+            out["budget"] = budget
         if self.record is not None:
             out["record"] = self.record.value
         if self.loads:
@@ -349,6 +361,8 @@ class LoadScenario:
             ),
             model_sha256=data.get("model_sha256"),
             schema=str(data.get("schema", LOAD_SCENARIO_SCHEMA)),
+            max_denominator_digits=budget.get("max_denominator_digits"),
+            max_scaled_digits=budget.get("max_scaled_digits"),
         )
 
 
