@@ -1,0 +1,951 @@
+{
+  "id": "capacity",
+  "title": "Step through a capacity allocation",
+  "intro": "Pick an input, then step through the checks in the order SAMYA applies them. Every number is from a real run of samya.allocate_capacity (0.1.0) on the guide-mirror model.",
+  "source": "scripts/docs_figures/data_capacity.py",
+  "scenarios": [
+    {
+      "id": "fits",
+      "label": "10 reads/min",
+      "summary": "Less demand than spare: complete.",
+      "steps": [
+        {
+          "title": "The model and the outage",
+          "text": "The mirror can serve 50 reads/min and already serves 35. The outage moves 10 reads/min.",
+          "bars": [
+            {
+              "label": "route mirror",
+              "max": 50,
+              "segments": [
+                {
+                  "value": 35,
+                  "tone": "graphite",
+                  "label": "used 35"
+                }
+              ],
+              "limit_label": "capacity 50"
+            }
+          ],
+          "facts": [
+            [
+              "demand",
+              "10 reads/min"
+            ],
+            [
+              "eligibility.mirror",
+              "true"
+            ]
+          ]
+        },
+        {
+          "title": "1. Is there demand to place?",
+          "text": "Zero demand is complete at once (decided_by zero_demand). Here demand is 10, so the check moves on.",
+          "bars": [
+            {
+              "label": "route mirror",
+              "max": 50,
+              "segments": [
+                {
+                  "value": 35,
+                  "tone": "graphite",
+                  "label": "used 35"
+                }
+              ],
+              "limit_label": "capacity 50"
+            }
+          ]
+        },
+        {
+          "title": "2. Is the fallback approved?",
+          "text": "Eligibility comes from the caller. An ineligible route recovers nothing, whatever its numbers say. The mirror is approved.",
+          "bars": [
+            {
+              "label": "route mirror",
+              "max": 50,
+              "segments": [
+                {
+                  "value": 35,
+                  "tone": "graphite",
+                  "label": "used 35"
+                }
+              ],
+              "limit_label": "capacity 50"
+            }
+          ],
+          "facts": [
+            [
+              "eligibility.mirror",
+              "true"
+            ]
+          ]
+        },
+        {
+          "title": "3. Is every number that matters measured?",
+          "text": "Yes. Every capacity, load and headroom the answer depends on is a known integer.",
+          "bars": [
+            {
+              "label": "route mirror",
+              "max": 50,
+              "segments": [
+                {
+                  "value": 35,
+                  "tone": "graphite",
+                  "label": "used 35"
+                }
+              ],
+              "limit_label": "capacity 50"
+            }
+          ],
+          "facts": [
+            [
+              "missing_inputs",
+              "[]"
+            ]
+          ]
+        },
+        {
+          "title": "4. Fill the spare, up to the smallest limit",
+          "text": "All 10 fit, so nothing limits the answer and unmet is 0.",
+          "bars": [
+            {
+              "label": "route mirror",
+              "max": 50,
+              "segments": [
+                {
+                  "value": 35,
+                  "tone": "graphite",
+                  "label": "used 35"
+                },
+                {
+                  "value": 10,
+                  "tone": "verdigris",
+                  "label": "recovered 10"
+                }
+              ],
+              "limit_label": "capacity 50"
+            }
+          ]
+        },
+        {
+          "title": "Answer: complete",
+          "text": "The result carries its status, why it was decided, the numbers and two SHA-256 digests.",
+          "bars": [
+            {
+              "label": "route mirror",
+              "max": 50,
+              "segments": [
+                {
+                  "value": 35,
+                  "tone": "graphite",
+                  "label": "used 35"
+                },
+                {
+                  "value": 10,
+                  "tone": "verdigris",
+                  "label": "recovered 10"
+                }
+              ],
+              "limit_label": "capacity 50"
+            }
+          ],
+          "facts": [
+            [
+              "status",
+              "complete"
+            ],
+            [
+              "decided_by",
+              "capacity_bound"
+            ],
+            [
+              "demand",
+              "10 reads/min"
+            ],
+            [
+              "recovered",
+              "10 reads/min"
+            ],
+            [
+              "unmet",
+              "0 reads/min"
+            ],
+            [
+              "limiting",
+              "[]"
+            ],
+            [
+              "missing_inputs",
+              "[]"
+            ],
+            [
+              "input_sha256",
+              "b417eca29aef604f820ba012fe720b950c1bd89f198060310f1fd481ce74125a"
+            ],
+            [
+              "result_sha256",
+              "b15f674d240eb74e7f851fa5ef7b1dd04a5a201b7d33e4e4e40744acec20ccdb"
+            ]
+          ],
+          "verdict": {
+            "text": "complete",
+            "tone": "verdigris"
+          }
+        }
+      ]
+    },
+    {
+      "id": "too-much",
+      "label": "30 reads/min",
+      "summary": "More demand than spare: partial, the route binds.",
+      "steps": [
+        {
+          "title": "The model and the outage",
+          "text": "The mirror can serve 50 reads/min and already serves 35. The outage moves 30 reads/min.",
+          "bars": [
+            {
+              "label": "route mirror",
+              "max": 50,
+              "segments": [
+                {
+                  "value": 35,
+                  "tone": "graphite",
+                  "label": "used 35"
+                }
+              ],
+              "limit_label": "capacity 50"
+            }
+          ],
+          "facts": [
+            [
+              "demand",
+              "30 reads/min"
+            ],
+            [
+              "eligibility.mirror",
+              "true"
+            ]
+          ]
+        },
+        {
+          "title": "1. Is there demand to place?",
+          "text": "Zero demand is complete at once (decided_by zero_demand). Here demand is 30, so the check moves on.",
+          "bars": [
+            {
+              "label": "route mirror",
+              "max": 50,
+              "segments": [
+                {
+                  "value": 35,
+                  "tone": "graphite",
+                  "label": "used 35"
+                }
+              ],
+              "limit_label": "capacity 50"
+            }
+          ]
+        },
+        {
+          "title": "2. Is the fallback approved?",
+          "text": "Eligibility comes from the caller. An ineligible route recovers nothing, whatever its numbers say. The mirror is approved.",
+          "bars": [
+            {
+              "label": "route mirror",
+              "max": 50,
+              "segments": [
+                {
+                  "value": 35,
+                  "tone": "graphite",
+                  "label": "used 35"
+                }
+              ],
+              "limit_label": "capacity 50"
+            }
+          ],
+          "facts": [
+            [
+              "eligibility.mirror",
+              "true"
+            ]
+          ]
+        },
+        {
+          "title": "3. Is every number that matters measured?",
+          "text": "Yes. Every capacity, load and headroom the answer depends on is a known integer.",
+          "bars": [
+            {
+              "label": "route mirror",
+              "max": 50,
+              "segments": [
+                {
+                  "value": 35,
+                  "tone": "graphite",
+                  "label": "used 35"
+                }
+              ],
+              "limit_label": "capacity 50"
+            }
+          ],
+          "facts": [
+            [
+              "missing_inputs",
+              "[]"
+            ]
+          ]
+        },
+        {
+          "title": "4. Fill the spare, up to the smallest limit",
+          "text": "Recovered 15, unmet 15. The binding limit: route_capacity 'mirror' with 15 available.",
+          "bars": [
+            {
+              "label": "route mirror",
+              "max": 50,
+              "segments": [
+                {
+                  "value": 35,
+                  "tone": "graphite",
+                  "label": "used 35"
+                },
+                {
+                  "value": 15,
+                  "tone": "verdigris",
+                  "label": "recovered 15"
+                },
+                {
+                  "value": 15,
+                  "tone": "carmine",
+                  "label": "unmet 15",
+                  "hatched": true
+                }
+              ],
+              "limit_label": "capacity 50"
+            }
+          ]
+        },
+        {
+          "title": "Answer: partial",
+          "text": "The result carries its status, why it was decided, the numbers and two SHA-256 digests.",
+          "bars": [
+            {
+              "label": "route mirror",
+              "max": 50,
+              "segments": [
+                {
+                  "value": 35,
+                  "tone": "graphite",
+                  "label": "used 35"
+                },
+                {
+                  "value": 15,
+                  "tone": "verdigris",
+                  "label": "recovered 15"
+                },
+                {
+                  "value": 15,
+                  "tone": "carmine",
+                  "label": "unmet 15",
+                  "hatched": true
+                }
+              ],
+              "limit_label": "capacity 50"
+            }
+          ],
+          "facts": [
+            [
+              "status",
+              "partial"
+            ],
+            [
+              "decided_by",
+              "capacity_bound"
+            ],
+            [
+              "demand",
+              "30 reads/min"
+            ],
+            [
+              "recovered",
+              "15 reads/min"
+            ],
+            [
+              "unmet",
+              "15 reads/min"
+            ],
+            [
+              "limiting",
+              "route_capacity 'mirror' (15 available)"
+            ],
+            [
+              "missing_inputs",
+              "[]"
+            ],
+            [
+              "input_sha256",
+              "82c8a001772b5c8adbd6ab747074fd2730cba1838ce27bdebca14e48e6e9eeda"
+            ],
+            [
+              "result_sha256",
+              "5568ea7294032fd79accf37e1a71e45c00b40ac6f7f2e6f5233843997dd324bc"
+            ]
+          ],
+          "verdict": {
+            "text": "partial",
+            "tone": "saffron"
+          }
+        }
+      ]
+    },
+    {
+      "id": "shared-index",
+      "label": "Shared index",
+      "summary": "A shared index with 6 spare binds first.",
+      "steps": [
+        {
+          "title": "The model and the outage",
+          "text": "The mirror can serve 50 reads/min and already serves 35. The outage moves 30 reads/min. The mirror also uses a shared index with 6 spare.",
+          "bars": [
+            {
+              "label": "route mirror",
+              "max": 50,
+              "segments": [
+                {
+                  "value": 35,
+                  "tone": "graphite",
+                  "label": "used 35"
+                }
+              ],
+              "limit_label": "capacity 50"
+            },
+            {
+              "label": "shared index",
+              "max": 6,
+              "segments": [],
+              "limit_label": "headroom 6"
+            }
+          ],
+          "facts": [
+            [
+              "demand",
+              "30 reads/min"
+            ],
+            [
+              "eligibility.mirror",
+              "true"
+            ]
+          ]
+        },
+        {
+          "title": "1. Is there demand to place?",
+          "text": "Zero demand is complete at once (decided_by zero_demand). Here demand is 30, so the check moves on.",
+          "bars": [
+            {
+              "label": "route mirror",
+              "max": 50,
+              "segments": [
+                {
+                  "value": 35,
+                  "tone": "graphite",
+                  "label": "used 35"
+                }
+              ],
+              "limit_label": "capacity 50"
+            },
+            {
+              "label": "shared index",
+              "max": 6,
+              "segments": [],
+              "limit_label": "headroom 6"
+            }
+          ]
+        },
+        {
+          "title": "2. Is the fallback approved?",
+          "text": "Eligibility comes from the caller. An ineligible route recovers nothing, whatever its numbers say. The mirror is approved.",
+          "bars": [
+            {
+              "label": "route mirror",
+              "max": 50,
+              "segments": [
+                {
+                  "value": 35,
+                  "tone": "graphite",
+                  "label": "used 35"
+                }
+              ],
+              "limit_label": "capacity 50"
+            },
+            {
+              "label": "shared index",
+              "max": 6,
+              "segments": [],
+              "limit_label": "headroom 6"
+            }
+          ],
+          "facts": [
+            [
+              "eligibility.mirror",
+              "true"
+            ]
+          ]
+        },
+        {
+          "title": "3. Is every number that matters measured?",
+          "text": "Yes. Every capacity, load and headroom the answer depends on is a known integer.",
+          "bars": [
+            {
+              "label": "route mirror",
+              "max": 50,
+              "segments": [
+                {
+                  "value": 35,
+                  "tone": "graphite",
+                  "label": "used 35"
+                }
+              ],
+              "limit_label": "capacity 50"
+            },
+            {
+              "label": "shared index",
+              "max": 6,
+              "segments": [],
+              "limit_label": "headroom 6"
+            }
+          ],
+          "facts": [
+            [
+              "missing_inputs",
+              "[]"
+            ]
+          ]
+        },
+        {
+          "title": "4. Fill the spare, up to the smallest limit",
+          "text": "Recovered 6, unmet 24. The binding limit: shared_resource 'index' with 6 available.",
+          "bars": [
+            {
+              "label": "route mirror",
+              "max": 50,
+              "segments": [
+                {
+                  "value": 35,
+                  "tone": "graphite",
+                  "label": "used 35"
+                },
+                {
+                  "value": 6,
+                  "tone": "verdigris",
+                  "label": "recovered 6"
+                }
+              ],
+              "limit_label": "capacity 50"
+            },
+            {
+              "label": "shared index",
+              "max": 6,
+              "segments": [
+                {
+                  "value": 6,
+                  "tone": "verdigris",
+                  "label": "recovered 6"
+                },
+                {
+                  "value": 24,
+                  "tone": "carmine",
+                  "label": "unmet 24",
+                  "hatched": true
+                }
+              ],
+              "limit_label": "headroom 6"
+            }
+          ]
+        },
+        {
+          "title": "Answer: partial",
+          "text": "The result carries its status, why it was decided, the numbers and two SHA-256 digests.",
+          "bars": [
+            {
+              "label": "route mirror",
+              "max": 50,
+              "segments": [
+                {
+                  "value": 35,
+                  "tone": "graphite",
+                  "label": "used 35"
+                },
+                {
+                  "value": 6,
+                  "tone": "verdigris",
+                  "label": "recovered 6"
+                }
+              ],
+              "limit_label": "capacity 50"
+            },
+            {
+              "label": "shared index",
+              "max": 6,
+              "segments": [
+                {
+                  "value": 6,
+                  "tone": "verdigris",
+                  "label": "recovered 6"
+                },
+                {
+                  "value": 24,
+                  "tone": "carmine",
+                  "label": "unmet 24",
+                  "hatched": true
+                }
+              ],
+              "limit_label": "headroom 6"
+            }
+          ],
+          "facts": [
+            [
+              "status",
+              "partial"
+            ],
+            [
+              "decided_by",
+              "capacity_bound"
+            ],
+            [
+              "demand",
+              "30 reads/min"
+            ],
+            [
+              "recovered",
+              "6 reads/min"
+            ],
+            [
+              "unmet",
+              "24 reads/min"
+            ],
+            [
+              "limiting",
+              "shared_resource 'index' (6 available)"
+            ],
+            [
+              "missing_inputs",
+              "[]"
+            ],
+            [
+              "input_sha256",
+              "15acfba05e870b31b403480cfdbabe97b5c92828ee21bfe419a8c3ed963f84b7"
+            ],
+            [
+              "result_sha256",
+              "c75e428e2c0c10fbe9e447af7eaab27635265e660fc6afcb9545f4d9238a9e66"
+            ]
+          ],
+          "verdict": {
+            "text": "partial",
+            "tone": "saffron"
+          }
+        }
+      ]
+    },
+    {
+      "id": "unknown-load",
+      "label": "Load unknown",
+      "summary": "The mirror's current load is null: unknown.",
+      "steps": [
+        {
+          "title": "The model and the outage",
+          "text": "The mirror can serve 50 reads/min and already serves an unknown amount. The outage moves 30 reads/min.",
+          "bars": [
+            {
+              "label": "route mirror",
+              "max": 50,
+              "segments": [
+                {
+                  "value": 0,
+                  "tone": "graphite",
+                  "label": "used: unknown (null)"
+                }
+              ],
+              "limit_label": "capacity 50"
+            }
+          ],
+          "facts": [
+            [
+              "demand",
+              "30 reads/min"
+            ],
+            [
+              "eligibility.mirror",
+              "true"
+            ]
+          ]
+        },
+        {
+          "title": "1. Is there demand to place?",
+          "text": "Zero demand is complete at once (decided_by zero_demand). Here demand is 30, so the check moves on.",
+          "bars": [
+            {
+              "label": "route mirror",
+              "max": 50,
+              "segments": [
+                {
+                  "value": 0,
+                  "tone": "graphite",
+                  "label": "used: unknown (null)"
+                }
+              ],
+              "limit_label": "capacity 50"
+            }
+          ]
+        },
+        {
+          "title": "2. Is the fallback approved?",
+          "text": "Eligibility comes from the caller. An ineligible route recovers nothing, whatever its numbers say. The mirror is approved.",
+          "bars": [
+            {
+              "label": "route mirror",
+              "max": 50,
+              "segments": [
+                {
+                  "value": 0,
+                  "tone": "graphite",
+                  "label": "used: unknown (null)"
+                }
+              ],
+              "limit_label": "capacity 50"
+            }
+          ],
+          "facts": [
+            [
+              "eligibility.mirror",
+              "true"
+            ]
+          ]
+        },
+        {
+          "title": "3. Is every number that matters measured?",
+          "text": "No: routes/mirror/used is null (unknown). SAMYA will not treat it as zero, so the answer is unknown and names the missing input.",
+          "bars": [
+            {
+              "label": "route mirror",
+              "max": 50,
+              "segments": [
+                {
+                  "value": 0,
+                  "tone": "graphite",
+                  "label": "used: unknown (null)"
+                }
+              ],
+              "limit_label": "capacity 50"
+            }
+          ],
+          "facts": [
+            [
+              "missing_inputs",
+              "routes/mirror/used"
+            ]
+          ]
+        },
+        {
+          "title": "Answer: unknown",
+          "text": "The result carries its status, why it was decided, the numbers and two SHA-256 digests.",
+          "bars": [
+            {
+              "label": "route mirror",
+              "max": 50,
+              "segments": [
+                {
+                  "value": 0,
+                  "tone": "graphite",
+                  "label": "used: unknown (null)"
+                }
+              ],
+              "limit_label": "capacity 50"
+            }
+          ],
+          "facts": [
+            [
+              "status",
+              "unknown"
+            ],
+            [
+              "decided_by",
+              "missing_measurement"
+            ],
+            [
+              "demand",
+              "30 reads/min"
+            ],
+            [
+              "recovered",
+              "null"
+            ],
+            [
+              "unmet",
+              "null"
+            ],
+            [
+              "limiting",
+              "[]"
+            ],
+            [
+              "missing_inputs",
+              "routes/mirror/used (unknown)"
+            ],
+            [
+              "input_sha256",
+              "8f989cc7e147ed5553ecebf255d5b2966e01aa8f48e93315eadc4465dc232097"
+            ],
+            [
+              "result_sha256",
+              "1103796c346b0a1d9a89fbf76047425c36aef5f6ccb73de6471280fc6140f6ec"
+            ]
+          ],
+          "verdict": {
+            "text": "unknown",
+            "tone": "indigo"
+          }
+        }
+      ]
+    },
+    {
+      "id": "not-approved",
+      "label": "Not approved",
+      "summary": "The caller did not approve the mirror.",
+      "steps": [
+        {
+          "title": "The model and the outage",
+          "text": "The mirror can serve 50 reads/min and already serves 35. The outage moves 30 reads/min.",
+          "bars": [
+            {
+              "label": "route mirror",
+              "max": 50,
+              "segments": [
+                {
+                  "value": 35,
+                  "tone": "graphite",
+                  "label": "used 35"
+                }
+              ],
+              "limit_label": "capacity 50"
+            }
+          ],
+          "facts": [
+            [
+              "demand",
+              "30 reads/min"
+            ],
+            [
+              "eligibility.mirror",
+              "false"
+            ]
+          ]
+        },
+        {
+          "title": "1. Is there demand to place?",
+          "text": "Zero demand is complete at once (decided_by zero_demand). Here demand is 30, so the check moves on.",
+          "bars": [
+            {
+              "label": "route mirror",
+              "max": 50,
+              "segments": [
+                {
+                  "value": 35,
+                  "tone": "graphite",
+                  "label": "used 35"
+                }
+              ],
+              "limit_label": "capacity 50"
+            }
+          ]
+        },
+        {
+          "title": "2. Is the fallback approved?",
+          "text": "Eligibility comes from the caller. An ineligible route recovers nothing, whatever its numbers say. The mirror is not approved: decided_by ineligible.",
+          "bars": [
+            {
+              "label": "route mirror",
+              "max": 50,
+              "segments": [
+                {
+                  "value": 35,
+                  "tone": "graphite",
+                  "label": "used 35"
+                }
+              ],
+              "limit_label": "capacity 50"
+            }
+          ],
+          "facts": [
+            [
+              "eligibility.mirror",
+              "false"
+            ]
+          ]
+        },
+        {
+          "title": "Answer: partial",
+          "text": "The result carries its status, why it was decided, the numbers and two SHA-256 digests.",
+          "bars": [
+            {
+              "label": "route mirror",
+              "max": 50,
+              "segments": [
+                {
+                  "value": 35,
+                  "tone": "graphite",
+                  "label": "used 35"
+                },
+                {
+                  "value": 30,
+                  "tone": "carmine",
+                  "label": "unmet 30",
+                  "hatched": true
+                }
+              ],
+              "limit_label": "capacity 50"
+            }
+          ],
+          "facts": [
+            [
+              "status",
+              "partial"
+            ],
+            [
+              "decided_by",
+              "ineligible"
+            ],
+            [
+              "demand",
+              "30 reads/min"
+            ],
+            [
+              "recovered",
+              "0 reads/min"
+            ],
+            [
+              "unmet",
+              "30 reads/min"
+            ],
+            [
+              "limiting",
+              "eligibility 'mirror' (0 available)"
+            ],
+            [
+              "missing_inputs",
+              "[]"
+            ],
+            [
+              "input_sha256",
+              "ce679b44a490e85015cba9a4232c727258f2bd6237629a2817b65c1d889dbcf1"
+            ],
+            [
+              "result_sha256",
+              "02102bf13282c2b0d96cd69394932cdcfceb69661ed9d2bd78da1957868d2a6f"
+            ]
+          ],
+          "verdict": {
+            "text": "partial",
+            "tone": "saffron"
+          }
+        }
+      ]
+    }
+  ]
+}

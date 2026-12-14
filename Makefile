@@ -1,7 +1,8 @@
 .PHONY: check-uv install develop fmt fmt-check clippy rust-test deny audit lint format format-check typecheck \
         test coverage traceability conformance spec-conformance verify build build-check wheel dist dist-linux \
         py-compat py-compat-wheel acceptance acceptance-wheel acceptance-dist conformance-wheel scan scan-dist \
-        sbom trivy-scan security bench docs-site docs-check clean release-paths-check publish-testpypi publish-pypi
+        sbom trivy-scan security bench docs-site docs-check clean release-paths-check publish-testpypi publish-pypi \
+        docs-figures docs-figures-check examples-check examples-update
 
 UV ?= uv
 CARGO ?= cargo
@@ -190,6 +191,21 @@ docs-site:
 	cd website && npm ci && $(if $(SITE_BASE),SITE_BASE=$(SITE_BASE) )npm run build
 docs-check: docs-site
 	python3 website/scripts/check_site.py website/dist --base $(or $(SITE_BASE),/)
+
+# ── Documentation figures, walkthroughs and examples (scripts/docs_figures/README.md) ─────────────────────────
+# Every figure, terminal walkthrough, explainer data file and example output is generated from real runs of the
+# package. The *-check targets regenerate in memory and fail on any difference (tests/test_docs_figures.py runs
+# them in CI). DOCS_PY must be a Python where `import samya` works: the project venv by default, or for example
+# DOCS_PY=/path/to/venv/bin/python with the released wheel installed.
+DOCS_PY ?= $(UV) run python
+docs-figures:
+	$(DOCS_PY) scripts/docs_figures/build.py
+docs-figures-check:
+	$(DOCS_PY) scripts/docs_figures/build.py --check
+examples-check:
+	$(DOCS_PY) scripts/docs_figures/examples_check.py
+examples-update:
+	$(DOCS_PY) scripts/docs_figures/examples_check.py --update
 
 clean:
 	rm -rf build dist .pytest_cache .mypy_cache .ruff_cache htmlcov coverage.xml .coverage scan-report scan-dist \
