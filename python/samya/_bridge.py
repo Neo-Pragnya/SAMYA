@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import json
+import math
+from collections.abc import Callable
 from typing import Any
 
 from samya import _native
 from samya._common import check_integers, encode_json
+from samya._layout import Layout, write_text, write_texts
 from samya.errors import SamyaError, error_from_payload
 
 JSONDict = dict[str, Any]
@@ -52,6 +55,43 @@ def call_text(operation: str, request: JSONDict) -> JSONDict:
 
 
 _OK_TEXT = '{"ok":true,"result":'
+# The member the core returns apart from the result, one text per element (``_native.execute_parts``).
+_DETACHED = {"solve_fracture": "rounds", "allocate_capacity_many": "results"}
+
+
+def write_result(
+    operation: str, request: JSONDict, write: Callable[[str], object], indent: int | None
+) -> None:
+    """Write the result of ``operation`` as ``json.dumps(result, indent=indent, sort_keys=True)`` would, or raise
+    the typed error before writing anything.
+
+    The result is laid out from the core's own text a piece at a time (:mod:`samya._layout`), so the whole result
+    is never held as Python objects: the command line needs about one copy of its output, not many.
+    """
+    envelope_text, detached = _native.execute_parts(operation, encode_json(request))
+    if not (envelope_text.startswith(_OK_TEXT) and envelope_text.endswith("}")):
+        envelope = json.loads(envelope_text)
+        if envelope.get("ok") is True:  # pragma: no cover - ok envelopes start with _OK_TEXT
+            write(json.dumps(envelope["result"], indent=indent, sort_keys=True))
+            return
+        raise error_from_payload(envelope.get("error") or {})
+    start, end = len(_OK_TEXT), len(envelope_text) - 1
+    if detached is None:
+        write_text(envelope_text, write, Layout(indent), start, end)
+        return
+    # The rest of the result is small: write it with a NaN where the detached member goes. ``json.dumps`` writes
+    # NaN only for a float NaN, which no result holds, so the key followed by NaN occurs exactly once.
+    key = _DETACHED[operation]
+    head = json.loads(envelope_text[start:end])
+    del envelope_text
+    head[key] = math.nan
+    place = f'"{key}": NaN'
+    before, found, after = json.dumps(head, indent=indent, sort_keys=True).partition(place)
+    if not found:  # pragma: no cover - the head is an object
+        raise SamyaError("internal", f"the core returned a result without a place for {key}")
+    write(f'{before}"{key}": ')
+    write_texts(detached, write, Layout(indent, depth=1))
+    write(after)
 
 
 def call_sealed_text(operation: str, request: JSONDict) -> str:

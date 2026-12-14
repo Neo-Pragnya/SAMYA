@@ -9,12 +9,12 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
 from samya import __version__
-from samya._bridge import call
+from samya._bridge import write_result
 from samya._common import loads_strict
 from samya.conformance import adapter_main
 from samya.errors import SamyaError
@@ -42,6 +42,25 @@ def _error(exc: SamyaError | OSError, indent: int | None) -> int:
         payload = {"code": "io", "message": message, "path": ""}
     sys.stderr.write(json.dumps({"error": payload}, indent=indent) + "\n")
     return 2
+
+
+def _print(operation: str, request: Callable[[], dict[str, Any]], indent: int | None) -> int:
+    """Run ``operation`` and print its result as ``json.dumps(result, indent=indent, sort_keys=True)`` and a newline.
+
+    The result is written a piece at a time from the core's own text, never parsed into Python objects, so a large
+    result needs about one copy of its size in memory. An error prints nothing on stdout: the core reports it
+    before any of the result is written. A failure to write stdout itself is not caught, as before.
+    """
+    try:
+        document = request()
+    except (SamyaError, OSError) as exc:
+        return _error(exc, indent)
+    try:
+        write_result(operation, document, sys.stdout.write, indent)
+    except SamyaError as exc:
+        return _error(exc, indent)
+    sys.stdout.write("\n")
+    return 0
 
 
 def _pair(args: argparse.Namespace, first: str, second: str) -> dict[str, Any]:
@@ -125,12 +144,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "conformance-adapter":
         return adapter_main()
     operation, first, second, _ = _COMMANDS[args.command]
-    try:
-        result = call(operation, _pair(args, first, second))
-    except (SamyaError, OSError) as exc:
-        return _error(exc, args.indent)
-    sys.stdout.write(json.dumps(result, indent=args.indent, sort_keys=True) + "\n")
-    return 0
+    return _print(operation, lambda: _pair(args, first, second), args.indent)
 
 
 # --- mechanics ---
@@ -188,12 +202,7 @@ def main(argv: Sequence[str] | None = None) -> int:  # type: ignore[no-redef]
         return _two_document_main(argv)
     args = _parser().parse_args(words)
     operation, doc, _ = _SINGLE[args.command]
-    try:
-        result = call(operation, {doc: _load(args.a)})
-    except (SamyaError, OSError) as exc:
-        return _error(exc, args.indent)
-    sys.stdout.write(json.dumps(result, indent=args.indent, sort_keys=True) + "\n")
-    return 0
+    return _print(operation, lambda: {doc: _load(args.a)}, args.indent)
 
 
 if __name__ == "__main__":  # pragma: no cover
