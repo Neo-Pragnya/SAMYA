@@ -55,18 +55,21 @@ def test_docs_site_public_function_count() -> None:
     exported: list[str] = []
     for node in init.body:  # __all__ = [...] and the later __all__ += [...] blocks
         value = None
-        if isinstance(node, ast.Assign) and any(
-            isinstance(t, ast.Name) and t.id == "__all__" for t in node.targets
-        ):
-            value = node.value
-        elif (
+        if (
+            isinstance(node, ast.Assign)
+            and any(isinstance(t, ast.Name) and t.id == "__all__" for t in node.targets)
+        ) or (
             isinstance(node, ast.AugAssign)
             and isinstance(node.target, ast.Name)
             and node.target.id == "__all__"
         ):
             value = node.value
         if isinstance(value, ast.List | ast.Tuple):
-            exported += [e.value for e in value.elts if isinstance(e, ast.Constant)]
+            exported += [
+                e.value
+                for e in value.elts
+                if isinstance(e, ast.Constant) and isinstance(e.value, str)
+            ]
     defs: set[str] = set()
     for path in (REPO / "python" / "samya").glob("*.py"):
         tree = ast.parse(path.read_text(encoding="utf-8"))
