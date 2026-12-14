@@ -65,3 +65,79 @@ def require(condition: bool, message: str) -> None:
 def conserved(result: Any) -> bool:
     """recovered + unmet == demand, for a result whose recovered total is known."""
     return result.recovered is not None and result.recovered + result.unmet == result.demand
+
+
+@dataclass(frozen=True)
+class RoutesRun:
+    model: samya.CapacityModel
+    scenario: samya.OutageScenario
+    result: samya.AllocationResult
+
+
+def mirrors(demand: int = 30, headroom: int | None = 12) -> RoutesRun:
+    """Two mirrors B and C (10 spare each) behind one shared index; one read on C costs 2 index calls."""
+    model = samya.CapacityModel(
+        model_id="mirrors",
+        unit="reads/min",
+        routes=(
+            samya.Route(id="B", capacity=10, used=0, uses=(samya.Use("index", amount=1),)),
+            samya.Route(id="C", capacity=10, used=0, uses=(samya.Use("index", amount=2),)),
+        ),
+        resources=(samya.Resource(id="index", headroom=headroom, unit="index-calls/min"),),
+    )
+    scenario = samya.OutageScenario(
+        scenario_id="a-lost",
+        lost_route="A",
+        demand=demand,
+        unit="reads/min",
+        fallback_routes=("B", "C"),
+        eligibility={"B": True, "C": True},
+    )
+    return RoutesRun(model, scenario, samya.allocate_capacity(model, scenario))
+
+
+@dataclass(frozen=True)
+class LogisticsRun:
+    model: samya.LogisticsModel
+    scenario: samya.ShipmentScenario
+    result: samya.LogisticsResult
+
+
+DAY = "2026-03-02T"
+
+
+def cancelled_flight(
+    quantity: int = 30, *, ground_capacity: int | None = 8, ground_arrives: str = "12:00:00"
+) -> LogisticsRun:
+    """Thirty pallets stranded at ORIGIN at 08:00, due at DEST by noon (inclusive). Three ways to get there:
+    an early flight (12 pallets, lands 11:30), ground (8, arrives 12:00:00) and a late flight (20, lands 12:15)."""
+    model = samya.LogisticsModel(
+        model_id="cancelled-flight",
+        quantity_unit="pallets",
+        cost_unit="usd",
+        facilities=(samya.Facility("ORIGIN"), samya.Facility("DEST")),
+        arcs=(
+            samya.Arc(
+                "early-flight", "ORIGIN", DAY + "09:00:00Z", "DEST", DAY + "11:30:00Z", 12, 40
+            ),
+            samya.Arc(
+                "ground",
+                "ORIGIN",
+                DAY + "08:00:00Z",
+                "DEST",
+                DAY + ground_arrives + "Z",
+                ground_capacity,
+                25,
+            ),
+            samya.Arc(
+                "late-flight", "ORIGIN", DAY + "10:00:00Z", "DEST", DAY + "12:15:00Z", 20, 30
+            ),
+        ),
+    )
+    scenario = samya.ShipmentScenario(
+        scenario_id="cancellation",
+        quantity_unit="pallets",
+        supply=(samya.Supply("stranded", "ORIGIN", DAY + "08:00:00Z", quantity),),
+        deliveries=(samya.Delivery("noon", "DEST", DAY + "12:00:00Z"),),
+    )
+    return LogisticsRun(model, scenario, samya.solve_logistics(model, scenario))

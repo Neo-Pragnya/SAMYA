@@ -51,15 +51,22 @@ from svgkit import PALETTE as P
 from svgkit import Figure
 
 
-@figure("my-figure")                      # -> docs/assets/figures/my-figure.svg
+@figure("my-figure")  # -> docs/assets/figures/my-figure.svg
 def my_figure() -> str:
-    r = guide(30).result                   # a real run
+    r = guide(30).result  # a real run
     require(r.status.value == "partial", "drawn for a partial answer")
-    fig = Figure("my-figure", "Title in words", f"Description with the real numbers: {r.recovered} recovered.",
-                 width=1080, height=420, total=12.0, hold=3.5)
+    fig = Figure(
+        "my-figure",
+        "Title in words",
+        f"Description with the real numbers: {r.recovered} recovered.",
+        width=1080,
+        height=420,
+        total=12.0,
+        hold=3.5,
+    )
     fig.heading("Title", "subtitle")
     fig.rect(64, 140, r.recovered * 10, 36, fill=P["verdigris"], cls="bar")
-    fig.grow_x("bar", 1.0, 2.5)            # final state = the static attributes
+    fig.grow_x("bar", 1.0, 2.5)  # final state = the static attributes
     fig.text(64, 200, f"recovered {r.recovered}", size=16, cls="label")
     fig.fade_in("label", 2.7)
     return fig.render()
@@ -119,17 +126,22 @@ Use the `_ink` colour for text on `_soft` fills and on the card (each pair is at
 Capture the real session first (`NO_COLOR=1 COLUMNS=100`). Write a spec in `flows/<topic>.py`:
 
 ```python
-SPECS = [{
-    "id": "cli-capacity",                     # -> docs/assets/flows/cli-capacity.svg
-    "title": "The command line on a capacity file",
-    "subtitle": "Real commands and their real output.",
-    "steps": [{"title": "Run it", "text": "JSON in, JSON out."}],
-    "session": [
-        {"cmd": "cd examples/cli", "step": 0},
-        {"cmd": "samya capacity --model mirror-model.json --scenario outage.json --indent 2", "step": 0,
-         "out": ["{", "…", '  "status": "partial",', "…", "}"]},
-    ],
-}]
+SPECS = [
+    {
+        "id": "cli-capacity",  # -> docs/assets/flows/cli-capacity.svg
+        "title": "The command line on a capacity file",
+        "subtitle": "Real commands and their real output.",
+        "steps": [{"title": "Run it", "text": "JSON in, JSON out."}],
+        "session": [
+            {"cmd": "cd examples/cli", "step": 0},
+            {
+                "cmd": "samya capacity --model mirror-model.json --scenario outage.json --indent 2",
+                "step": 0,
+                "out": ["{", "…", '  "status": "partial",', "…", "}"],
+            },
+        ],
+    }
+]
 ```
 
 - Every `out` line is printed by the command (stdout, then stderr). A line that is exactly `…` stands for lines
@@ -172,17 +184,43 @@ runnable claim.
    from explainer import bar, seg, step
    from registry import data
 
-   @data("my-explainer")                  # -> website/src/data/my-explainer.json ("mech/x" -> data/mech/x.json)
+
+   @data("my-explainer")  # -> website/src/data/my-explainer.json ("mech/x" -> data/mech/x.json)
    def my_explainer() -> dict:
        r = guide(30).result
-       return {"id": "my", "title": "...", "intro": "...", "source": "scripts/docs_figures/data_my.py",
-               "scenarios": [{"id": "a", "label": "30 reads/min", "summary": "...", "steps": [
-                   step("Fill the spare", f"Recovered {r.recovered}.",
-                        bars=[bar("route mirror", 50, [seg(35, "graphite", "used 35"),
-                                                       seg(r.recovered, "verdigris", f"recovered {r.recovered}")],
-                                  "capacity 50")],
-                        facts=[("status", r.status.value)], verdict=(r.status.value, "saffron"),
-                        state={"anything": "a specialised picture needs"})]}]}
+       return {
+           "id": "my",
+           "title": "...",
+           "intro": "...",
+           "source": "scripts/docs_figures/data_my.py",
+           "scenarios": [
+               {
+                   "id": "a",
+                   "label": "30 reads/min",
+                   "summary": "...",
+                   "steps": [
+                       step(
+                           "Fill the spare",
+                           f"Recovered {r.recovered}.",
+                           bars=[
+                               bar(
+                                   "route mirror",
+                                   50,
+                                   [
+                                       seg(35, "graphite", "used 35"),
+                                       seg(r.recovered, "verdigris", f"recovered {r.recovered}"),
+                                   ],
+                                   "capacity 50",
+                               )
+                           ],
+                           facts=[("status", r.status.value)],
+                           verdict=(r.status.value, "saffron"),
+                           state={"anything": "a specialised picture needs"},
+                       )
+                   ],
+               }
+           ],
+       }
    ```
 
 2. Add `website/src/components/explainers/<name>.astro` (a sub-folder gives `mech/<name>`):
